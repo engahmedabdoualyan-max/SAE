@@ -1,8 +1,8 @@
-/* SAE AutoSim Hub service worker — v14
- * v14: Leaflet/OSM maps, honest VISSIM/SUMO exports, localised bundles.
+/* SAE AutoSim Hub service worker — v15
+ * v15: canonical capacity KPI, Leaflet/OSM maps, honest VISSIM/SUMO exports, localised bundles.
  * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v14';
+const CACHE = 'sae-autosim-v15';
 const PRECACHE = [
   '/',
   '/index.html',
