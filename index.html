@@ -1598,7 +1598,7 @@
                                 <div class="flex-shrink-0 w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold">3</div>
                                 <div>
                                     <h4 class="font-semibold text-slate-800" data-key="vissim_s3_title">Select Fleet File</h4>
-                                    <p class="text-sm text-slate-600 mt-1" data-key="vissim_s3_desc">Browse to and select our downloaded <code class="bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded text-xs font-mono">/fleets/custom_egypt_fleet.inpx</code> file. Confirm the import dialog — VISSIM will inject the Wiedemann 99 parameters (CC0-CC9, OP0-OP16) for all Egyptian vehicle types into your vehicle type library.</p>
+                                    <p class="text-sm text-slate-600 mt-1" data-key="vissim_s3_desc">Browse to and select our downloaded <code class="bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded text-xs font-mono">sae_vissim_wiedemann99_params_mpr*.csv</code> file. Confirm the import dialog — VISSIM will inject the Wiedemann 99 parameters (CC0-CC9; documented table, not a PTV .inpx project) for all Egyptian vehicle types into your vehicle type library.</p>
                                 </div>
                             </div>
                             <div class="flex gap-4 items-start">
@@ -1624,21 +1624,21 @@
                                 <div class="flex-shrink-0 w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
                                 <div>
                                     <h4 class="font-semibold text-slate-800" data-key="sumo_s1_title">Place Route File</h4>
-                                    <p class="text-sm text-slate-600 mt-1" data-key="sumo_s1_desc">Copy the downloaded <code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">/fleets/egypt_sumo_fleet.rou.xml</code> file into your core SUMO project folder (the same directory that contains your <code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">.sumocfg</code> and network files).</p>
+                                    <p class="text-sm text-slate-600 mt-1" data-key="sumo_s1_desc">Copy the downloaded <code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">sae_sumo_fleet_mpr*.rou.xml + sae_sumo_ring_mpr*.net.xml</code> file into your core SUMO project folder (the same directory that contains your <code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">.sumocfg</code> and network files).</p>
                                 </div>
                             </div>
                             <div class="flex gap-4 items-start">
                                 <div class="flex-shrink-0 w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center text-sm font-bold">2</div>
                                 <div>
                                     <h4 class="font-semibold text-slate-800" data-key="sumo_s2_title">Edit Master Config</h4>
-                                    <p class="text-sm text-slate-600 mt-1" data-key="sumo_s2_desc">Open your master configuration file (<code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">.sumocfg</code>) in a text editor. Inside the <code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">&lt;input&gt;</code> tag, nest the following route-file reference:<br><code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono block mt-2">&lt;route-files value="egypt_sumo_fleet.rou.xml"/&gt;</code></p>
+                                    <p class="text-sm text-slate-600 mt-1" data-key="sumo_s2_desc">Open your master configuration file (<code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">.sumocfg</code>) in a text editor. Inside the <code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono">&lt;input&gt;</code> tag, nest the following route-file reference:<br><code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono block mt-2">&lt;route-files value="sae_sumo_fleet_mpr30.rou.xml"/&gt;</code></p>
                                 </div>
                             </div>
                             <div class="flex gap-4 items-start">
                                 <div class="flex-shrink-0 w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center text-sm font-bold">3</div>
                                 <div>
                                     <h4 class="font-semibold text-slate-800" data-key="sumo_s3_title">Add Additional Files (Optional)</h4>
-                                    <p class="text-sm text-slate-600 mt-1" data-key="sumo_s3_desc">If using bus stops for microbus dwell-time simulation, add the additional file reference:<br><code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono block mt-2">&lt;additional-files value="egypt_sumo_fleet.rou.xml"/&gt;</code></p>
+                                    <p class="text-sm text-slate-600 mt-1" data-key="sumo_s3_desc">If using bus stops for microbus dwell-time simulation, add the additional file reference:<br><code class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs font-mono block mt-2">&lt;additional-files value="sae_sumo_fleet_mpr30.rou.xml"/&gt;</code></p>
                                 </div>
                             </div>
                             <div class="flex gap-4 items-start">
