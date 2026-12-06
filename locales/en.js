@@ -444,4 +444,20 @@ TRANSLATIONS['en'] = {
     "rp_status": "Ready to record",
 
     "vid_fallback": "Video requires HTTPS — deploy to sae.fimtosoft.com",
-  };
+      "tab_main": "Reference",
+    "tab_case": "Case Study",
+    "nav_countries": "Countries",
+    "nav_field": "Field Data (Case)",
+    "adv_mode": "Advanced IDM Mode",
+    "run_sim": "Run",
+    "pause_sim": "Pause",
+    "reset_sim": "Reset",
+    "rr_mode": "Simulation Mode",
+    "exp_tools": "Export & Tools",
+    "fd_title": "Real Field Data",
+    "cmp_a": "Corridor A",
+    "cmp_speed": "Speed Limit",
+    "cmp_b": "Corridor B",
+    "meta_title": "SAE AutoSim Hub | Pre-Calibrated Traffic Simulation Fleets for Egypt & Arab World",
+    "meta_title_case": "Case Study — Cairo Ring Road • SAE AutoSim Hub",
+};

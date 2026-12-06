@@ -413,7 +413,35 @@ TRANSLATIONS['ja'] = {
     "rp_status": "録画準備完了",
 
     "vid_fallback": "ビデオにはHTTPSが必要です。 sae.fimtosoft.comに部署",
-  "cmp_title": "コリドー比較", "cmp_desc": "同じMPRで2コリドーを比較 — 地图・容量・制限速度がリアルタイム更新", "cmp_a": "コリドー A", "cmp_b": "コリドー B", "cmp_speed": "制限速度" };
+  "cmp_title": "コリドー比較", "cmp_desc": "同じMPRで2コリドーを比較 — 地图・容量・制限速度がリアルタイム更新", "cmp_a": "コリドー A", "cmp_b": "コリドー B", "cmp_speed": "制限速度",
+    "tab_main": "リファレンス",
+    "tab_case": "ケーススタディ",
+    "nav_countries": "国・地域",
+    "nav_field": "現地データ（ケース）",
+    "rr_mode": "シミュレーションモード",
+    "exp_tools": "エクスポートとツール",
+    "fd_title": "実測フィールドデータ",
+    "l5_m2": "世界の理論研究プラットフォーム",
+    "meth_s1e": "例：Mlaiky → 4.5m + 1.8m = 6.3m の有効空間。Naql-Taqeel → 16.5m + 3.5m = 20.0m の有効空間。",
+    "meth_s2e": "これはWiedemann 99安全距離式で、カイロ環状道路の自由流速度（v = 80 km/h = 22.22 m/s）で車両ごとに計算されます。",
+    "meth_s3e": "L0の人間運転シェアは9車種に比例配分されます（Mlaiky 30%、Microbus 20%など）。AVシェアは5つのSAEレベルに均等配分されます。",
+    "nnd": "中型商用配送バン。中程度の制動距離と車線規律。",
+    "nnp": "a:1.8 d:5.2 t:0.9 s:0.40",
+    "rnd": "1/4トン級ピックアップ（Chevrolet T-Series）。高頻度の地域物流、頻繁な停車。",
+    "rnp": "a:2.0 d:5.5 t:0.8 s:0.38",
+    "nttd": "大型貨物トラック。長い制動距離、低いパワーウェイトレシオ、夜間中心。",
+    "nttp": "a:0.7 d:4.0 t:1.4 s:0.60",
+    "motod": "極めて狭い横幅、渋滞すり抜け、高いギャップ受容性。",
+    "motop": "a:3.5 d:6.5 t:0.6 s:0.25",
+    "bicyd": "低速、路肩側走行、最小の横幅。",
+    "bicyp": "a:0.8 d:1.5 t:0.5 s:0.20",
+    "trcd": "三輪貨物車。不規則な追い越し、予測不能な停車パターン。",
+    "trcp": "a:1.5 d:4.5 t:0.65 s:0.22",
+    "ttkd": "小型、急な車線横断、車線規律なし。",
+    "ttkp": "a:1.2 d:4.0 t:0.6 s:0.20",
+    "meta_title": "SAE AutoSim Hub | エジプト・アラブ世界向け事前校正済み交通シミュレーション車両群",
+    "meta_title_case": "ケーススタディ — カイロ環状道路 • SAE AutoSim Hub",
+};
 
 
 /* Advanced platform sections (appended; EN fallback via t()) */

@@ -940,6 +940,8 @@
     const TRANSLATIONS = {
   "en": {
     "t": "SAE AutoSim Hub",
+    "meta_title": "SAE AutoSim Hub | Pre-Calibrated Traffic Simulation Fleets for Egypt & Arab World",
+    "meta_title_case": "Case Study — Cairo Ring Road • SAE AutoSim Hub",
     "m": "To assist traffic simulation researchers worldwide, with a special focus on Arab Countries.",
     "ls": "Language",
     "h1": "Bridging the Local Calibration Deficit",
@@ -1693,6 +1695,7 @@
         });
         try { if (typeof refreshRingRoadLabels === 'function') refreshRingRoadLabels(); } catch (e) {}
         updateDisplay();
+        try { if (typeof updateURL === 'function') updateURL(); } catch (e) {}
     }
 
 // ─── Lazy per-language loader (restored) ───
@@ -1745,11 +1748,15 @@ function setLanguage(lang) {
     }
 
     function updateMPR(value) {
-        mprValue = parseInt(value);
+        mprValue = parseInt(value, 10);
+        if (isNaN(mprValue)) mprValue = 0;
+        mprValue = Math.max(0, Math.min(100, mprValue));
         document.getElementById('mpr-bar').style.width = mprValue + '%';
         document.getElementById('mpr-val').textContent = mprValue + '%';
         updateFleetTable(mprValue);
         updateDisplay();
+        // Keep ring-road scenario/map/metrics in sync with the main slider.
+        try { if (typeof updateRingRoadStyle === 'function') updateRingRoadStyle(mprValue); } catch (e) {}
         if (typeof updateAllModules === 'function') updateAllModules(mprValue);
     }
 
@@ -1757,10 +1764,9 @@ function setLanguage(lang) {
         var pd = document.getElementById('platform-display');
         var gd = document.getElementById('gen-display');
         if (pd) pd.textContent = currentPlatform.toUpperCase();
-        if (gd) gd.textContent = TRANSLATIONS[currentLang].gen + ' ' + currentPlatform.toUpperCase() + ' - ' + mprValue + '%';
+        if (gd) gd.textContent = t('gen') + ' ' + currentPlatform.toUpperCase() + ' - ' + mprValue + '%';
     }
 
-    var GOOGLE_API_KEY = 'AIzaSyBkFu8PekIyzEhmHy1wYc6MgfxgKl6mUcM';
 
 // True analytical corridor: Qalyub Interchange -> Dar Al Salam bottleneck -> Adly Mansour Intermodal Hub
 var RING_ROAD_COORDS = [
@@ -1897,7 +1903,6 @@ window.addEventListener('load', function() {
             console.error('SAE AutoSim Hub initialization error:', err, err.stack);
             console.error('CORRIDORS type:', typeof CORRIDORS, 'value:', CORRIDORS);
             console.error('currentCorridor:', currentCorridor);
-            console.error('GOOGLE_API_KEY:', GOOGLE_API_KEY);
             console.error('Window load handler reached CORRIDORS?', typeof CORRIDORS !== 'undefined');
         }
     });
@@ -1916,68 +1921,9 @@ var liveTraffic = { volume: 0.62, hvShare: 0.22, speed: 45, aqi: 120, co2: 0, no
 var airQuality = { aqi: null, pm25: null, co: null, no2: null, pm25u: '', cou: '', no2u: '', ts: 0 };
 var airPCEmult = 1;
 
-function corridorCentroid() {
-  var cor = CORRIDORS[currentCorridor] || CORRIDORS.egypt;
-  var coords = cor.coords;
-  var la = 0, lo = 0;
-  coords.forEach(function (p) { la += p.lat; lo += p.lng; });
-  return { lat: la / coords.length, lng: lo / coords.length };
-}
-function fetchAirQuality() {
-  if (!GOOGLE_API_KEY) return;
-  var now = Date.now();
-  if (API_RATE_LIMIT.lastCall['aq'] && (now - API_RATE_LIMIT.lastCall['aq']) < API_RATE_LIMIT.minInterval) return;
-  API_RATE_LIMIT.lastCall['aq'] = now;
-  var c = corridorCentroid();
-  var url = 'https://airquality.googleapis.com/v1/currentConditions:lookup?key=' + GOOGLE_API_KEY;
-  var body = JSON.stringify({
-    location: { latitude: c.lat, longitude: c.lng },
-    extraComputations: ['LOCAL_AQI', 'POLLUTANT_CONCENTRATION', 'HEALTH_RECOMMENDATIONS'],
-    languageCode: 'en', universalAqi: true
-  });
-  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
-    .then(function (r) { if (!r.ok) throw new Error('aq' + r.status); return r.json(); })
-    .then(function (data) {
-      var aqi = null;
-      if (data.indexes && data.indexes.length) {
-        var u = data.indexes.filter(function (i) { return i.code === 'uaqi'; })[0] || data.indexes[0];
-        aqi = u.aqi;
-      }
-      var pm25 = null, co = null, no2 = null, pm25u = '', cou = '', no2u = '';
-      if (data.pollutants) {
-        data.pollutants.forEach(function (p) {
-          if (!p.concentration) return;
-          if (p.code === 'pm25') { pm25 = p.concentration.value; pm25u = p.concentration.units || ''; }
-          else if (p.code === 'co') { co = p.concentration.value; cou = p.concentration.units || ''; }
-          else if (p.code === 'no2') { no2 = p.concentration.value; no2u = p.concentration.units || ''; }
-        });
-      }
-      airQuality.aqi = aqi; airQuality.pm25 = pm25; airQuality.co = co; airQuality.no2 = no2;
-      airQuality.pm25u = pm25u; airQuality.cou = cou; airQuality.no2u = no2u; airQuality.ts = Date.now();
-      airPCEmult = 1 + (pm25 != null ? Math.min(2.5, pm25 / 120) : 0);
-      if (typeof updateEnvTracker === 'function') updateEnvTracker(rrMPR);
-      if (typeof updatePhysicsBox === 'function') updatePhysicsBox(rrMPR);
-    })
-    .catch(function () { /* keep computed eco metrics on failure */ });
-}
-function fetchWeather() {
-  if (!GOOGLE_API_KEY) return;
-  var now = Date.now();
-  if (API_RATE_LIMIT.lastCall['wx'] && (now - API_RATE_LIMIT.lastCall['wx']) < API_RATE_LIMIT.minInterval) return;
-  API_RATE_LIMIT.lastCall['wx'] = now;
-  var c = corridorCentroid();
-  var url = 'https://weather.googleapis.com/v1/currentConditions:lookup?key=' + GOOGLE_API_KEY
-    + '&location.latitude=' + c.lat + '&location.longitude=' + c.lng;
-  fetch(url)
-    .then(function (r) { if (!r.ok) throw new Error('wx' + r.status); return r.json(); })
-    .then(function (data) {
-      var cond = (data.weatherCondition && data.weatherCondition.description && data.weatherCondition.description.text) || null;
-      if (cond) liveTraffic.weather = cond;
-      if (typeof updateLiveTelemetry === 'function') updateLiveTelemetry();
-    })
-    .catch(function () { /* keep simulated weather on failure */ });
-}
-
+// NOTE: Live Google Air Quality / Weather API calls and the embedded API key
+// were removed. Weather/AQ values shown in the UI are illustrative, local
+// model outputs (see label in the live panel), not third-party telemetry.
 
 function markerContent(mk) {
   var G = countryGrade();
@@ -2791,9 +2737,7 @@ function updateURL() {
         if (v === 'case') url = '/case' + (q.length ? '?' + q.join('&') : '');
         else if (q.length) url = '/?' + q.join('&');
         history.replaceState(null, '', url);
-        document.title = (v === 'case'
-            ? '\u062f\u0631\u0627\u0633\u0629 \u0627\u0644\u062d\u0627\u0644\u0629 \u2014 \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u062f\u0627\u0626\u0631\u064a \u2022 SAE AutoSim Hub'
-            : BASE_TITLE);
+        document.title = t(v === 'case' ? 'meta_title_case' : 'meta_title');
     } catch (e) {}
 }
 ['setScenario','switchCorridor','setLanguage'].forEach(function(fn){
@@ -3272,7 +3216,23 @@ function playReplay() {
 
 // ─── 0. EVENT DELEGATION (CSP-friendly, zero inline handlers) ───
 function saeScroll(id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
-function saeCloseSandboxOnOverlay(e, el) { if (e.target === el) closeSandbox(); }
+function saeCloseSandboxOnOverlay(e, el) {
+    el = el || this;
+    if (e && el && e.target === el) closeSandbox();
+}
+// Close the sandbox when the dark backdrop itself is clicked (event is not
+// passed through the generic data-call-click delegation).
+(function () {
+    function wire() {
+        var ov = document.getElementById('sandbox-modal');
+        if (ov && !ov.__saeOverlayWired) {
+            ov.__saeOverlayWired = true;
+            ov.addEventListener('click', function (e) { if (e.target === ov) closeSandbox(); });
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+    else wire();
+})();
 (function () {
     function argsOf(el) {
         var raw = el.getAttribute('data-args');
@@ -3346,7 +3306,12 @@ function toggleMobileNav() {
 }
 function menuGoMobile(href) {
     toggleMobileNav();
-    var el = document.querySelector(href);
+    var sel = href;
+    if (sel && typeof sel !== 'string' && sel.getAttribute) sel = sel.getAttribute('href');
+    if (!sel && this && this.getAttribute) sel = this.getAttribute('href');
+    if (!sel || typeof sel !== 'string') return;
+    if (/^https?:/i.test(sel) && sel.indexOf('#') >= 0) sel = sel.slice(sel.indexOf('#'));
+    var el = document.querySelector(sel);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
 }
 document.addEventListener('click', function (e) {
@@ -3359,8 +3324,8 @@ function _go(sel, caseV) {
     var el = document.querySelector(sel);
     if (el) setTimeout(function () { el.scrollIntoView({ behavior: 'smooth' }); }, 160);
 }
-function menuGo(el) { _go(el.getAttribute('href'), false); }
-function menuGoCase(el) { _go(el.getAttribute('href'), true); }
+function menuGo(el) { el = el || this; if (!el || !el.getAttribute) return; _go(el.getAttribute('href'), false); }
+function menuGoCase(el) { el = el || this; if (!el || !el.getAttribute) return; _go(el.getAttribute('href'), true); }
 
 // ─── 3. THEME ENGINE ───
 function applyTheme(theme) {
@@ -3766,7 +3731,14 @@ function cmpDraw(side) {
     var av = document.getElementById('cmp-av-' + side.toLowerCase());
     if (av) { try { av.textContent = Math.round((COUNTRY_DATA[key].fleet.av || 0) * 100) + '%'; } catch (e) {} }
 }
-function setCmpSide(side, val) { cmpSel[side] = val; cmpDraw(side); }
+function setCmpSide(side, val) {
+    // Dropdowns call this via data-call-change with the side in data-args and
+    // the chosen corridor as this.value (no data-pass-value), so read `this`.
+    if (val == null && this && this.value != null) val = this.value;
+    if (!val) return;
+    cmpSel[side] = val;
+    cmpDraw(side);
+}
 function initCompareMaps() {
     if (cmpInited || typeof L === 'undefined') return;
     cmpInited = true;
@@ -3830,15 +3802,28 @@ function exportFleetCSV() {
     rows.push('');
     rows.push('vehicle_type,fleet_share,reaction_factor,safety_index,accel,decel,sigma');
     var cd = (typeof COUNTRY_DATA !== 'undefined' && COUNTRY_DATA[currentCountry]) ? COUNTRY_DATA[currentCountry] : null;
-    var P = (typeof PHYS !== 'undefined') ? PHYS : { reaction:{}, safety:{}, accel:{}, decel:{}, sigma:{} };
+    // Source of truth is the FLEET profile table (same values shown on the cards).
+    function cfOf(k) {
+        if (k === 'av') {
+            var arr = [FLEET.av_l1, FLEET.av_l2, FLEET.av_l3, FLEET.av_l4, FLEET.av_l5].filter(Boolean);
+            if (!arr.length) return null;
+            function avg(sel) { var s = 0; arr.forEach(function (p) { s += sel(p); }); return s / arr.length; }
+            return {
+                reaction: avg(function (p) { return p.cf.reaction; }),
+                safety: avg(function (p) { return p.cf.safety; }),
+                accel: avg(function (p) { return p.cf.accel; }),
+                decel: avg(function (p) { return p.cf.decel; }),
+                sigma: avg(function (p) { return p.cf.sigma; })
+            };
+        }
+        return FLEET[k] ? FLEET[k].cf : null;
+    }
+    function fmt(v) { return v != null ? (Math.round(v * 100) / 100) : ''; }
     if (cd && cd.fleet) {
         Object.keys(cd.fleet).forEach(function (k) {
+            var cf = cfOf(k) || {};
             rows.push([k, (cd.fleet[k] * 100).toFixed(1) + '%',
-                P.reaction[k] != null ? P.reaction[k] : '',
-                P.safety[k] != null ? P.safety[k] : '',
-                P.accel[k] != null ? P.accel[k] : '',
-                P.decel[k] != null ? P.decel[k] : '',
-                P.sigma[k] != null ? P.sigma[k] : ''].join(','));
+                fmt(cf.reaction), fmt(cf.safety), fmt(cf.accel), fmt(cf.decel), fmt(cf.sigma)].join(','));
         });
     }
     if (typeof computeWeightedFleet === 'function') {

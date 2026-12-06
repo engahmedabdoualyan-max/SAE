@@ -437,7 +437,21 @@ TRANSLATIONS['de'] = {
     "rp_status": "Bereit zum Aufnehmen",
 
     "vid_fallback": "Video erfordert HTTPS — auf sae.fimtosoft.com bereitstellen",
-  "cmp_title": "Korridor-Vergleich", "cmp_desc": "Zwei Korridore bei gleichem MPR vergleichen — Karten, Kapazität und Tempo live", "cmp_a": "Korridor A", "cmp_b": "Korridor B", "cmp_speed": "Tempolimit" };
+  "cmp_title": "Korridor-Vergleich", "cmp_desc": "Zwei Korridore bei gleichem MPR vergleichen — Karten, Kapazität und Tempo live", "cmp_a": "Korridor A", "cmp_b": "Korridor B", "cmp_speed": "Tempolimit",
+    "tab_main": "Referenz",
+    "tab_case": "Fallstudie",
+    "nav_countries": "Länder",
+    "nav_field": "Felddaten (Fall)",
+    "rr_mode": "Simulationsmodus",
+    "exp_tools": "Export & Werkzeuge",
+    "fd_title": "Reale Felddaten",
+    "l5_m2": "Globale theoretische Forschungsplattformen",
+    "meth_s1e": "Beispiel: Mlaiky → 4,5 m + 1,8 m = 6,3 m effektiver Raum. Naql-Taqeel → 16,5 m + 3,5 m = 20,0 m effektiver Raum.",
+    "meth_s2e": "Dies ist die Wiedemann-99-Sicherheitsabstandsformel, pro Fahrzeug für die Freiflussgeschwindigkeit des Kairoer Ring Roads berechnet (v = 80 km/h = 22,22 m/s).",
+    "meth_s3e": "Der menschliche L0-Anteil wird proportional auf 9 Fahrzeugtypen verteilt (Mlaiky 30 %, Microbus 20 % usw.). Der AV-Anteil wird gleichmäßig auf 5 SAE-Stufen aufgeteilt.",
+    "meta_title": "SAE AutoSim Hub | Vorkalibrierte Verkehrssimulationsflotten für Ägypten & die Arabische Welt",
+    "meta_title_case": "Fallstudie — Kairo Ringstraße • SAE AutoSim Hub",
+};
 
 
 /* Advanced platform sections (appended; EN fallback via t()) */

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t d">
+  <title id="t">Vision-only end-to-end driving architecture (schematic)</title>
+  <desc id="d">Illustrative diagram of a Level 5 vision-only stack: camera inputs feed a shared neural backbone and multiple driving heads.</desc>
+  <rect width="800" height="450" fill="#f0fdf4"/>
+  <g stroke="#bbf7d0" stroke-width="1">
+    <path d="M0 90h800M0 180h800M0 270h800M0 360h800M100 0v450M200 0v450M300 0v450M400 0v450M500 0v450M600 0v450M700 0v450" opacity=".55"/>
+  </g>
+
+  <g font-family="Lato, Arial, sans-serif">
+    <!-- inputs -->
+    <text x="90" y="52" font-size="14" font-weight="700" fill="#166534">CAMERA INPUTS</text>
+    <g>
+      <rect x="40" y="72" width="100" height="54" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="90" y="104" text-anchor="middle" font-size="12" fill="#166534">Front · 3×</text>
+      <rect x="40" y="140" width="100" height="54" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="90" y="172" text-anchor="middle" font-size="12" fill="#166534">Side · 4×</text>
+      <rect x="40" y="208" width="100" height="54" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="90" y="240" text-anchor="middle" font-size="12" fill="#166534">Rear · 2×</text>
+    </g>
+
+    <!-- backbone -->
+    <rect x="200" y="96" width="180" height="172" rx="16" fill="#16a34a"/>
+    <text x="290" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Vision</text>
+    <text x="290" y="176" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Backbone</text>
+    <text x="290" y="204" text-anchor="middle" font-size="11" fill="#dcfce7">end-to-end neural net</text>
+    <text x="290" y="224" text-anchor="middle" font-size="11" fill="#dcfce7">no LiDAR · no radar</text>
+
+    <!-- heads -->
+    <g>
+      <rect x="440" y="52" width="150" height="46" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+      <text x="515" y="80" text-anchor="middle" font-size="12" fill="#166534">Lane / path</text>
+      <rect x="440" y="112" width="150" height="46" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+      <text x="515" y="140" text-anchor="middle" font-size="12" fill="#166534">Objects</text>
+      <rect x="440" y="172" width="150" height="46" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+      <text x="515" y="200" text-anchor="middle" font-size="12" fill="#166534">Trajectory</text>
+      <rect x="440" y="232" width="150" height="46" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+      <text x="515" y="260" text-anchor="middle" font-size="12" fill="#166534">Control</text>
+    </g>
+
+    <!-- arrows -->
+    <g stroke="#16a34a" stroke-width="3" fill="none" marker-end="url(#a)">
+      <path d="M142 99 C170 99 176 150 198 160"/>
+      <path d="M142 167 h54"/>
+      <path d="M142 235 C170 235 176 190 198 184"/>
+      <path d="M382 140 C410 120 420 84 438 76"/>
+      <path d="M382 166 h54"/>
+      <path d="M382 196 C410 206 420 196 438 196"/>
+      <path d="M382 216 C410 230 420 244 438 254"/>
+    </g>
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#16a34a"/>
+      </marker>
+    </defs>
+
+    <!-- output vehicle -->
+    <g transform="translate(680 165)">
+      <path d="M-26 -44 C-14 -52 14 -52 26 -44 L30 8 C28 30 22 46 14 52 C4 56 -4 56 -14 52 C-22 46 -28 30 -30 8 Z" fill="#ffffff" stroke="#15803d" stroke-width="3"/>
+      <path d="M-19 -24 C-10 -29 10 -29 19 -24 L16 14 C6 19 -6 19 -16 14 Z" fill="#bbf7d0"/>
+      <text x="0" y="74" text-anchor="middle" font-size="11" fill="#166534">Full self-driving</text>
+    </g>
+  </g>
+
+  <text x="400" y="428" text-anchor="middle" font-family="Lato, Arial, sans-serif" font-size="12" fill="#64748b">Illustrative architecture — not a manufacturer system diagram</text>
+</svg>

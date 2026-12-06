@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t d">
+  <title id="t">Waymo 5th-generation Driver sensor layout (schematic)</title>
+  <desc id="d">Illustrative top-down schematic of a Level 4 sensor set: roof 360-degree LiDAR, perimeter LiDARs, camera array, and radar units.</desc>
+  <rect width="800" height="450" fill="#ecfdf5"/>
+  <g stroke="#a7f3d0" stroke-width="1">
+    <path d="M0 90h800M0 180h800M0 270h800M0 360h800M100 0v450M200 0v450M300 0v450M400 0v450M500 0v450M600 0v450M700 0v450" opacity=".55"/>
+  </g>
+
+  <g transform="translate(400 222)">
+    <!-- 360 LiDAR sweep -->
+    <circle cx="0" cy="-92" r="58" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5 6" opacity=".8"/>
+    <!-- car body -->
+    <path d="M-120 -148 C-72 -174 72 -174 120 -148 L136 -26 C140 44 132 120 108 158 C72 178 -72 178 -108 158 C-132 120 -140 44 -136 -26 Z"
+          fill="#ffffff" stroke="#047857" stroke-width="4"/>
+    <path d="M-92 -84 C-48 -102 48 -102 92 -84 L84 22 C54 36 -54 36 -84 22 Z" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+    <text x="0" y="-46" text-anchor="middle" font-family="Lato, Arial, sans-serif" font-size="14" font-weight="700" fill="#065f46">WAYMO DRIVER</text>
+    <text x="0" y="8" text-anchor="middle" font-family="Lato, Arial, sans-serif" font-size="12" fill="#047857">Jaguar I-PACE · L4</text>
+
+    <!-- central LiDAR dome -->
+    <circle cx="0" cy="-92" r="18" fill="#047857"/>
+    <circle cx="0" cy="-92" r="8" fill="#d1fae5"/>
+    <!-- 4 perimeter LiDARs -->
+    <circle cx="-128" cy="-108" r="7" fill="#10b981"/>
+    <circle cx="128" cy="-108" r="7" fill="#10b981"/>
+    <circle cx="-128" cy="110" r="7" fill="#10b981"/>
+    <circle cx="128" cy="110" r="7" fill="#10b981"/>
+    <!-- cameras around -->
+    <g fill="#065f46">
+      <rect x="-60" y="-150" width="14" height="9" rx="3"/>
+      <rect x="46" y="-150" width="14" height="9" rx="3"/>
+      <rect x="-150" y="-30" width="9" height="14" rx="3"/>
+      <rect x="141" y="-30" width="9" height="14" rx="3"/>
+      <rect x="-150" y="56" width="9" height="14" rx="3"/>
+      <rect x="141" y="56" width="9" height="14" rx="3"/>
+      <rect x="-66" y="151" width="14" height="9" rx="3"/>
+      <rect x="52" y="151" width="14" height="9" rx="3"/>
+    </g>
+    <!-- radar units -->
+    <g fill="#f59e0b">
+      <rect x="-122" y="-42" width="11" height="22" rx="4"/>
+      <rect x="111" y="-42" width="11" height="22" rx="4"/>
+      <rect x="-122" y="62" width="11" height="22" rx="4"/>
+      <rect x="111" y="62" width="11" height="22" rx="4"/>
+    </g>
+  </g>
+
+  <g font-family="Lato, Arial, sans-serif" font-size="14" fill="#064e3b">
+    <g transform="translate(40 360)">
+      <circle cx="10" cy="0" r="8" fill="#047857"/><text x="28" y="5">360° LiDAR</text>
+      <circle cx="150" cy="0" r="6" fill="#10b981"/><text x="166" y="5">Perimeter LiDAR</text>
+      <rect x="320" y="-8" width="16" height="10" rx="3" fill="#065f46"/><text x="346" y="5">Cameras</text>
+      <rect x="450" y="-9" width="12" height="18" rx="4" fill="#f59e0b"/><text x="472" y="5">Radar</text>
+    </g>
+  </g>
+  <text x="400" y="428" text-anchor="middle" font-family="Lato, Arial, sans-serif" font-size="12" fill="#64748b">Illustrative schematic — sensor counts vary by platform generation</text>
+</svg>

@@ -413,7 +413,35 @@ TRANSLATIONS['ko'] = {
     "rp_status": "녹화 준비 완료",
 
     "vid_fallback": "돔떤뗐는 HTTPS 가가요. sae.fimtosoft.com에 배터뷰",
-  "cmp_title": "공별 비교", "cmp_desc": "같은 MPR에서 두 공별 비교 — 지도,용량,제한 속도 실시간 업데이트", "cmp_a": "공별 A", "cmp_b": "공별 B", "cmp_speed": "제한 속도" };
+  "cmp_title": "공별 비교", "cmp_desc": "같은 MPR에서 두 공별 비교 — 지도,용량,제한 속도 실시간 업데이트", "cmp_a": "공별 A", "cmp_b": "공별 B", "cmp_speed": "제한 속도",
+    "tab_main": "참조",
+    "tab_case": "사례 연구",
+    "nav_countries": "국가",
+    "nav_field": "현장 데이터 (사례)",
+    "rr_mode": "시뮬레이션 모드",
+    "exp_tools": "내보내기 및 도구",
+    "fd_title": "실제 현장 데이터",
+    "l5_m2": "글로벌 이론 연구 플랫폼",
+    "meth_s1e": "예: Mlaiky → 4.5m + 1.8m = 6.3m 유효 공간. Naql-Taqeel → 16.5m + 3.5m = 20.0m 유효 공간.",
+    "meth_s2e": "이것은 Wiedemann 99 안전거리 공식으로, 카이로 순환도로 자유흐름 속도(v = 80 km/h = 22.22 m/s)에서 차량별로 계산됩니다.",
+    "meth_s3e": "L0 인간 주행 비율은 9개 차량 유형에 비례 배분됩니다(Mlaiky 30%, Microbus 20% 등). AV 비율은 5개 SAE 레벨에 균등 배분됩니다.",
+    "nnd": "중형 상용 배송 밴, 중간 수준의 제동 거리와 차선 규율.",
+    "nnp": "a:1.8 d:5.2 t:0.9 s:0.40",
+    "rnd": "1/4톤 픽업트럭(Chevrolet T-Series). 빈번한 지역 물류, 잦은 정차.",
+    "rnp": "a:2.0 d:5.5 t:0.8 s:0.38",
+    "nttd": "대형 화물 트럭, 매우 긴 제동 거리, 낮은 출력 대 중량비, 야간 운행 중심.",
+    "nttp": "a:0.7 d:4.0 t:1.4 s:0.60",
+    "motod": "매우 좁은 차폭, 정체 시 끼어들기, 공격적인 간격 수용.",
+    "motop": "a:3.5 d:6.5 t:0.6 s:0.25",
+    "bicyd": "저속, 도로 우측 가장자리 주행, 최소 횡방향 공간.",
+    "bicyp": "a:0.8 d:1.5 t:0.5 s:0.20",
+    "trcd": "삼륜 화물차, 불규칙한 추월, 예측 불가능한 정차 패턴.",
+    "trcp": "a:1.5 d:4.5 t:0.65 s:0.22",
+    "ttkd": "소형 차체, 갑작스러운 차선 횡단, 차선 규율 없음.",
+    "ttkp": "a:1.2 d:4.0 t:0.6 s:0.20",
+    "meta_title": "SAE AutoSim Hub | 이집트 및 아랍 세계를 위한 사전 보정 교통 시뮬레이션 차량군",
+    "meta_title_case": "사례 연구 — 카이로 순환도로 • SAE AutoSim Hub",
+};
 
 
 /* Advanced platform sections (appended; EN fallback via t()) */

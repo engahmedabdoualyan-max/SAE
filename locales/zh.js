@@ -437,7 +437,21 @@ TRANSLATIONS['zh'] = {
     "rp_status": "准备录制",
 
     "vid_fallback": "视频需要HTTPS：部署到 sae.fimtosoft.com",
-  "cmp_title": "走廊对比", "cmp_desc": "在相同MPR下对比两个走廊 — 地图、通行能力和限速实时更新", "cmp_a": "走廊 A", "cmp_b": "走廊 B", "cmp_speed": "限速" };
+  "cmp_title": "走廊对比", "cmp_desc": "在相同MPR下对比两个走廊 — 地图、通行能力和限速实时更新", "cmp_a": "走廊 A", "cmp_b": "走廊 B", "cmp_speed": "限速",
+    "tab_main": "参考",
+    "tab_case": "案例研究",
+    "nav_countries": "国家",
+    "nav_field": "现场数据（案例）",
+    "rr_mode": "仿真模式",
+    "exp_tools": "导出与工具",
+    "fd_title": "真实现场数据",
+    "l5_m2": "全球理论研究平台",
+    "meth_s1e": "示例：Mlaiky → 4.5m + 1.8m = 6.3m 有效空间。Naql-Taqeel → 16.5m + 3.5m = 20.0m 有效空间。",
+    "meth_s2e": "这是 Wiedemann 99 安全距离公式，按开罗环路自由流速度（v = 80 km/h = 22.22 m/s）逐车计算。",
+    "meth_s3e": "L0 人类驾驶份额按 9 种车辆类型比例分配（Mlaiky 30%，Microbus 20% 等）。AV 份额在 5 个 SAE 等级之间平均分配。",
+    "meta_title": "SAE AutoSim Hub | 面向埃及和阿拉伯世界的预校准交通仿真车队",
+    "meta_title_case": "案例研究 — 开罗环路 • SAE AutoSim Hub",
+};
 
 
 /* Advanced platform sections (appended; EN fallback via t()) */

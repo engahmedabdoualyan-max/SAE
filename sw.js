@@ -1,8 +1,9 @@
-/* SAE AutoSim Hub service worker — v18
- * v18: guard devPlan early-time calc; illustrative crash output shown as <0.1.
- * Bump the cache name on every deploy so returning clients get fresh assets.
+/* SAE AutoSim Hub service worker — v19
+ * v19: full site review fixes (i18n locale gaps, broken hotlinked images,
+ *      menu/cmp/export handlers, dead Google API key removed, devPlan undefined
+ *      guard, localized title/og image). Bump on every deploy.
  */
-const CACHE = 'sae-autosim-v18';
+const CACHE = 'sae-autosim-v19';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -10,6 +11,9 @@ const PRECACHE = [
   '/assets/styles.css',
   '/manifest.json',
   '/icon.svg',
+  '/assets/img/av-l3-sensors.svg',
+  '/assets/img/av-l4-sensors.svg',
+  '/assets/img/av-l5-architecture.svg',
   '/locales/en.js',
   '/locales/ar.js',
   '/locales/fr.js',

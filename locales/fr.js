@@ -437,7 +437,21 @@ TRANSLATIONS['fr'] = {
     "rp_status": "Pret a enregistrer",
 
     "vid_fallback": "Video exige HTTPS — deployer sur sae.fimtosoft.com",
-  "cmp_title": "Comparaison de couloirs", "cmp_desc": "Comparer deux couloirs au même MPR — cartes, capacité et vitesse en direct", "cmp_a": "Couloir A", "cmp_b": "Couloir B", "cmp_speed": "Limite vitesse" };
+  "cmp_title": "Comparaison de couloirs", "cmp_desc": "Comparer deux couloirs au même MPR — cartes, capacité et vitesse en direct", "cmp_a": "Couloir A", "cmp_b": "Couloir B", "cmp_speed": "Limite vitesse",
+    "tab_main": "Référence",
+    "tab_case": "Étude de cas",
+    "nav_countries": "Pays",
+    "nav_field": "Données terrain (Cas)",
+    "rr_mode": "Mode de simulation",
+    "exp_tools": "Export & outils",
+    "fd_title": "Données de terrain réelles",
+    "l5_m2": "Plateformes de recherche théorique mondiales",
+    "meth_s1e": "Exemple : Mlaiky → 4,5 m + 1,8 m = 6,3 m d'espace effectif. Naql-Taqeel → 16,5 m + 3,5 m = 20,0 m d'espace effectif.",
+    "meth_s2e": "C'est la formule de distance de sécurité Wiedemann 99, calculée par véhicule pour la vitesse d'écoulement libre du périphérique du Caire (v = 80 km/h = 22,22 m/s).",
+    "meth_s3e": "La part humaine L0 est répartie proportionnellement entre 9 types de véhicules (Mlaiky 30 %, Microbus 20 %, etc.). La part AV est répartie également entre 5 niveaux SAE.",
+    "meta_title": "SAE AutoSim Hub | Flottes de simulation de trafic pré-calibrées pour l'Égypte et le monde arabe",
+    "meta_title_case": "Étude de cas — Périphérique du Caire • SAE AutoSim Hub",
+};
 
 
 /* Advanced platform sections (appended; EN fallback via t()) */

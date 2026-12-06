@@ -196,7 +196,7 @@ function calculateLateTimes(tasks) {
 /* حساب Float وتحديد المسار الحرج */
 function calculateCPM() {
   const tasks = plan.mgmt.tasks || [];
-  if (tasks.length === 0) return { criticalPath: [], totalFloat: 0 };
+  if (tasks.length === 0) return { criticalPath: [], totalFloat: 0, projectDuration: 0 };
 
   const { es, ef } = calculateEarlyTimes(tasks);
   const { ls, lf } = calculateLateTimes(tasks);
@@ -2287,7 +2287,7 @@ function mgmtSectionHtml() {
     '      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400"><i class="fas fa-sitemap mr-1"></i><span data-key="dp_wbs_title">Work Breakdown Structure (WBS)</span></div>' +
     '      <div class="flex items-center gap-2 text-[10px] text-slate-400">' +
     '        <span><i class="fas fa-fire text-rose-400"></i> <b class="text-rose-300">' + cpm.criticalPath.length + '</b> ' + tr('dp_cpm_critical_tasks') + '</span>' +
-    '        <span><i class="fas fa-calendar text-cyan-400"></i> ' + tr('dp_cpm_project_dur') + ': <b class="text-cyan-300">' + cpm.projectDuration + '</b> ' + tr('dp_cpm_days') + '</span>' +
+    '        <span><i class="fas fa-calendar text-cyan-400"></i> ' + tr('dp_cpm_project_dur') + ': <b class="text-cyan-300">' + (cpm.projectDuration || 0) + '</b> ' + tr('dp_cpm_days') + '</span>' +
     '      </div>' +
     '    </div>' +
     '    <div class="space-y-1">' + (m.tasks.length ? renderWBSTree(m.tasks) : '<div class="text-[10px] text-slate-500">' + tr('dp_mgmt_no_tasks') + '</div>') + '</div>' +
