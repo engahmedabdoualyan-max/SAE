@@ -2027,6 +2027,38 @@ function updateRingRoadStyle(mpr) {
   }
 }
 
+// Illustrative telemetry only — no live Google traffic feed, no random drift.
+function startLiveTrafficFeed() {
+  if (window._rrFeed) return;
+  function tick() {
+    var tm = Date.now() / 1000;
+    liveTraffic.volume = Math.max(0.15, Math.min(0.98, 0.60 + 0.10 * Math.sin(tm / 25)));
+    liveTraffic.hvShare = Math.max(0.08, Math.min(0.45, 0.22 + 0.04 * Math.sin(tm / 40)));
+    liveTraffic.speed = Math.round(35 + 30 * (1 - liveTraffic.volume));
+    liveTraffic.weather = 'Clear';
+    liveTraffic.ts = Date.now();
+    updateLiveTelemetry();
+    if (typeof updatePhysicsBox === 'function') updatePhysicsBox(rrMPR);
+    if (typeof updateEnvTracker === 'function') updateEnvTracker(rrMPR);
+  }
+  tick();
+  window._rrFeed = setInterval(tick, 2500);
+}
+function updateLiveTelemetry() {
+  var vol = document.getElementById('live-vol');
+  var hv = document.getElementById('live-hv');
+  var cat = document.getElementById('live-cat');
+  var wth = document.getElementById('live-weather');
+  var catTxt, catCls;
+  if (liveTraffic.volume > 0.75) { catTxt = 'Severe Congestion'; catCls = 'text-red-300'; }
+  else if (liveTraffic.volume > 0.5) { catTxt = 'Heavy'; catCls = 'text-yellow-300'; }
+  else { catTxt = 'Moderate'; catCls = 'text-green-300'; }
+  if (vol) vol.textContent = Math.round(liveTraffic.volume * 100) + '%';
+  if (hv) hv.textContent = Math.round(liveTraffic.hvShare * 100) + '%';
+  if (wth) wth.textContent = liveTraffic.weather;
+  if (cat) { cat.textContent = catTxt; cat.className = 'font-mono ' + catCls; }
+}
+
 function refreshRingRoadLabels() {
   rrMarkers.forEach(function (o) {
     if (!o.marker) return;
@@ -3707,15 +3739,27 @@ var cmpSel = { A: 'egypt', B: 'ksa' };
 var cmpInited = false;
 function cmpDraw(side) {
     var key = cmpSel[side], cor = CORRIDORS[key], st = cmpState[side];
-    if (st.poly) { st.poly.setMap(null); st.poly = null; }
-    st.markers.forEach(function (m) { m.setMap(null); }); st.markers = [];
-    st.poly = new google.maps.Polyline({ path: cor.coords, geodesic: true,
-        strokeColor: ringRoadColorForMPR(rrMPR), strokeWeight: 6, map: cmpMaps[side] });
-    cor.markers.forEach(function (mk) {
-        st.markers.push(new google.maps.Marker({ position: mk.pos, map: cmpMaps[side], title: t(mk.t) }));
+    var map = cmpMaps[side];
+    if (!map || !cor) return;
+    if (st.poly) { try { if (st.poly.remove) st.poly.remove(); } catch (e) {} st.poly = null; }
+    st.markers.forEach(function (m) { try { if (m && m.remove) m.remove(); } catch (e) {} });
+    st.markers = [];
+    var pts = cor.coords.map(function (p) { return [p.lat, p.lng]; });
+    st.poly = L.polyline(pts, {
+        color: ringRoadColorForMPR(rrMPR), weight: 6, opacity: 0.9
+    }).addTo(map);
+    (cor.markers || []).forEach(function (mk) {
+        var m = L.circleMarker([mk.pos.lat, mk.pos.lng], {
+            radius: 6, color: '#fff', weight: 2,
+            fillColor: '#22d3ee', fillOpacity: 0.9
+        }).addTo(map);
+        m.bindPopup('<strong>' + t(mk.t) + '</strong>');
+        st.markers.push(m);
     });
+    try { map.fitBounds(st.poly.getBounds(), { padding: [20, 20] }); } catch (e) {}
+    var road = cor.road || (typeof COUNTRY_DATA !== 'undefined' && COUNTRY_DATA[key] && COUNTRY_DATA[key].road) || {};
     var sl = document.getElementById('cmp-speed-' + side.toLowerCase());
-    if (sl) sl.textContent = fmtKmh(cor.road.speedLimit);
+    if (sl) sl.textContent = road.speedLimit ? fmtKmh(road.speedLimit) : '—';
     var cap = document.getElementById('cmp-cap-' + side.toLowerCase());
     if (cap) cap.textContent = capacityAtMPR(rrMPR) + ' v/h/l';
     var av = document.getElementById('cmp-av-' + side.toLowerCase());
@@ -3723,23 +3767,34 @@ function cmpDraw(side) {
 }
 function setCmpSide(side, val) { cmpSel[side] = val; cmpDraw(side); }
 function initCompareMaps() {
-    if (cmpInited || typeof google === 'undefined' || !google.maps) return;
+    if (cmpInited || typeof L === 'undefined') return;
     cmpInited = true;
     ['A', 'B'].forEach(function (side) {
         var el = document.getElementById('cmp-map-' + side.toLowerCase());
         if (!el) return;
-        cmpMaps[side] = new google.maps.Map(el, { center: { lat: 25, lng: 45 }, zoom: 4,
-            styles: [{ elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
-                     { elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
-                     { featureType: 'water', stylers: [{ color: '#0f172a' }] }],
-            zoomControl: true });
-        new google.maps.TrafficLayer().setMap(cmpMaps[side]);
+        var cor = CORRIDORS[cmpSel[side]] || CORRIDORS.egypt;
+        cmpMaps[side] = L.map(el, { zoomControl: true })
+            .setView([cor.center.lat, cor.center.lng], cor.zoom || 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors (no API key/billing)'
+        }).addTo(cmpMaps[side]);
     });
-    cmpDraw('A'); cmpDraw('B');
+    setTimeout(function () {
+        ['A', 'B'].forEach(function (side) {
+            try { if (cmpMaps[side]) cmpMaps[side].invalidateSize(); } catch (e) {}
+        });
+        cmpDraw('A'); cmpDraw('B');
+    }, 250);
 }
 function refreshCompareColors(mpr) {
     ['A', 'B'].forEach(function (s) {
-        if (cmpState[s].poly) cmpState[s].poly.setOptions({ strokeColor: ringRoadColorForMPR(mpr) });
+        if (cmpState[s].poly) {
+            try {
+                if (cmpState[s].poly.setStyle) cmpState[s].poly.setStyle({ color: ringRoadColorForMPR(mpr) });
+                else if (cmpState[s].poly.setOptions) cmpState[s].poly.setOptions({ strokeColor: ringRoadColorForMPR(mpr) });
+            } catch (e) {}
+        }
         var capEl = document.getElementById('cmp-cap-' + s.toLowerCase());
         if (capEl) capEl.textContent = capacityAtMPR(mpr) + ' v/h/l';
     });

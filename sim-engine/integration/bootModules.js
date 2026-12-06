@@ -16,39 +16,17 @@ import { getEmissionFactors } from '../analysis/emissions.js';
 import { getNoiseLevel } from '../analysis/noise.js';
 import { v2xPenetrationImpact } from '../analysis/v2x.js';
 
-/** Reuse the app-wide Google Maps script (single load policy). */
-function ensureGmaps(cb) {
-  if (typeof google !== 'undefined' && google.maps) { cb(); return; }
-  const existing = document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]');
-  window.__saeNeMapsReady = () => cb();
-  if (!existing) {
-    const key = (typeof GOOGLE_API_KEY !== 'undefined' && GOOGLE_API_KEY) ||
-                window.GOOGLE_API_KEY || '';
-    if (!key) { setTimeout(cb, 0); return; } /* headless/model-only mode */
-    const s = document.createElement('script');
-    s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) +
-            '&callback=__saeNeMapsReady';
-    s.async = true;
-    document.head.appendChild(s);
-  }
-  /* Poll-fallback: fires even if the global callback was clobbered. */
-  const t0 = Date.now();
-  const iv = setInterval(() => {
-    const ready = (typeof google !== 'undefined' && google.maps);
-    if (ready || Date.now() - t0 > 15000) { clearInterval(iv); cb(); }
-  }, 300);
+/** Create a free OpenStreetMap/Leaflet map for the network editor. */
+function ensureLeafletMap(el) {
+  if (typeof L === 'undefined' || !el) return null;
+  const map = L.map(el, { zoomControl: true }).setView([30.0444, 31.2357], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 250);
+  return map;
 }
-
-const DARK_MAP_STYLES = [
-  { elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0f172a' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#334155' }] },
-  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#cbd5e1' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0c1a2b' }] },
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'transit', stylers: [{ visibility: 'off' }] }
-];
 
 function initRealNetworkEditor() {
   const host = document.getElementById('ne-map');
@@ -60,31 +38,21 @@ function initRealNetworkEditor() {
   style.textContent = '.sae-net-editor-toolbar{display:none!important}';
   document.head.appendChild(style);
 
-  ensureGmaps(() => {
-    let map = null;
-    const el = document.getElementById('ne-map');
-    if (!el) return;
-    if (typeof google !== 'undefined' && google.maps) {
-      map = new google.maps.Map(el, {
-        center: { lat: 30.0444, lng: 31.2357 },
-        zoom: 12,
-        styles: DARK_MAP_STYLES,
-        disableDefaultUI: false,
+  const el = document.getElementById('ne-map');
+  if (!el) return;
+  const map = ensureLeafletMap(el); /* model-only when Leaflet is unavailable */
+  try {
+    const ed = createNetworkEditor('ne-map', map);
+    window.__saeRealEditor = ed;
+    if (ed.on) {
+      ed.on('network-changed', () => {
+        if (window.SAE_NetworkEditor) window.SAE_NetworkEditor._updateStats();
       });
     }
-    try {
-      const ed = createNetworkEditor('ne-map', map); /* model-only when map=null */
-      window.__saeRealEditor = ed;
-      if (ed.on) {
-        ed.on('network-changed', () => {
-          if (window.SAE_NetworkEditor) window.SAE_NetworkEditor._updateStats();
-        });
-      }
-      if (window.SAE_NetworkEditor) window.SAE_NetworkEditor._updateStats();
-    } catch (err) {
-      console.error('NetworkEditor init failed:', err);
-    }
-  });
+    if (window.SAE_NetworkEditor) window.SAE_NetworkEditor._updateStats();
+  } catch (err) {
+    console.error('NetworkEditor init failed:', err);
+  }
 }
 
   /* Nav buttons must work across the main/case view split: auto-toggle the

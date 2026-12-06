@@ -1,8 +1,8 @@
-/* SAE AutoSim Hub service worker — v3
- * v3: precache grew to include bootModules/cloudPanel/comparison+export
- * panels; bump forces returning clients to refresh stale cached assets.
+/* SAE AutoSim Hub service worker — v14
+ * v14: Leaflet/OSM maps, honest VISSIM/SUMO exports, localised bundles.
+ * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v13';
+const CACHE = 'sae-autosim-v14';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -11,6 +11,14 @@ const PRECACHE = [
   '/manifest.json',
   '/icon.svg',
   '/locales/en.js',
+  '/locales/ar.js',
+  '/locales/fr.js',
+  '/locales/de.js',
+  '/locales/ru.js',
+  '/locales/zh.js',
+  '/locales/hi.js',
+  '/locales/ja.js',
+  '/locales/ko.js',
   '/sim-engine/integration/bootModules.js',
   '/sim-engine/integration/comparisonPanel.js',
   '/sim-engine/integration/cloudPanel.js',

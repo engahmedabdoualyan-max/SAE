@@ -28,6 +28,14 @@
     {
       "src": "assets/**",
       "use": "@vercel/static"
+    },
+    {
+      "src": "locales/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "sim-engine/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
