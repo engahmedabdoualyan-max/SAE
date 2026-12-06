@@ -151,7 +151,8 @@ function calculateEarlyTimes(tasks) {
   sorted.forEach((id) => {
     const t = tasks.find((x) => x.id === id);
     if (!t) return;
-    const maxPredEF = t.predecessors.reduce((max, pid) => Math.max(max, ef[pid] || 0), 0);
+    const preds = t.predecessors || [];
+    const maxPredEF = preds.reduce((max, pid) => Math.max(max, ef[pid] || 0), 0);
     es[id] = maxPredEF;
     ef[id] = es[id] + (t.duration || 1);
   });
