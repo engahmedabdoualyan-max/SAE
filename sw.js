@@ -1,8 +1,8 @@
-/* SAE AutoSim Hub service worker — v16
- * v16: illustrative labels on fleet projection and AV feature table, canonical capacity KPI.
+/* SAE AutoSim Hub service worker — v17
+ * v17: illustrative crash output below model resolution shown as <0.1.
  * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v16';
+const CACHE = 'sae-autosim-v17';
 const PRECACHE = [
   '/',
   '/index.html',

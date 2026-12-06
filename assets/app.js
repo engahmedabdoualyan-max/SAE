@@ -3004,7 +3004,8 @@ function computeCrashPrediction(mpr) {
     var reduction = Math.round(m * 55);
     var costAvoided = Math.round((nSpf - crashes) * CRASH_MODEL.crashCost);
     var el;
-    el = document.getElementById('cp-crashes'); if (el) el.textContent = crashes.toFixed(1);
+    // Illustrative model output; avoid presenting a misleading hard "0.0" when below resolution.
+    el = document.getElementById('cp-crashes'); if (el) el.textContent = (crashes > 0 && crashes < 0.05) ? '<0.1' : crashes.toFixed(1);
     el = document.getElementById('cp-reduction'); if (el) el.textContent = reduction + '%';
     el = document.getElementById('cp-cost'); if (el) el.textContent = '$' + costAvoided.toLocaleString();
 }
