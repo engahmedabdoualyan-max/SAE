@@ -1,8 +1,8 @@
-/* SAE AutoSim Hub service worker — v17
- * v17: illustrative crash output below model resolution shown as <0.1.
+/* SAE AutoSim Hub service worker — v18
+ * v18: guard devPlan early-time calc; illustrative crash output shown as <0.1.
  * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v17';
+const CACHE = 'sae-autosim-v18';
 const PRECACHE = [
   '/',
   '/index.html',
