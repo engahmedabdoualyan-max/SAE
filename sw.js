@@ -1,9 +1,8 @@
-/* SAE AutoSim Hub service worker — v19
- * v19: full site review fixes (i18n locale gaps, broken hotlinked images,
- *      menu/cmp/export handlers, dead Google API key removed, devPlan undefined
- *      guard, localized title/og image). Bump on every deploy.
+/* SAE AutoSim Hub service worker — v20
+ * v20: eager-load local AV schematic SVGs (fix lazy+hidden-section load miss).
+ * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v19';
+const CACHE = 'sae-autosim-v20';
 const PRECACHE = [
   '/',
   '/index.html',
