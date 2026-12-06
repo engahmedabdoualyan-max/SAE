@@ -250,7 +250,7 @@ TRANSLATIONS['hi'] = {
     "prop_band_d": "Fimtosoft dvara sancchalit. Sabhi prapyogik data aur traffic physics parameters adhikarik prakashan tak surakshit hain.",
     "rr_corridor": "Qalyub se Adly Mansour Hub",
     "rr_twoway": "Dwi-Disha Dynamic Flow",
-    "rr_livecat": "Live Traffic Categorization",
+    "rr_livecat": "Traffic conditions (illustrative)",
     "rr_pce_full": "Passenger Car Equivalent (PCE)",
     "rr_weather": "Mausam",
 
@@ -289,7 +289,7 @@ TRANSLATIONS['hi'] = {
     "wi_temp": "Tapman",
     "wi_humidity": "Nami",
     "wi_visibility": "Drishtya",
-    "wi_ref": "Sandarbh: NCHRP Report 586",
+    "wi_ref": "Sandarbh: FHWA Road Weather Management / HCM weather adjustment factors",
     "ca_title": "Pedestrian aur Cyclist takrav vishleshan",
     "ca_desc": "TTC par aadharit takrav detection",
     "ca_severe": "Gambhir takrav",

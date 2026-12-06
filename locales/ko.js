@@ -289,7 +289,7 @@ TRANSLATIONS['ko'] = {
     "wi_temp": "기온",
     "wi_humidity": "습도",
     "wi_visibility": "가시거리",
-    "wi_ref": "참고: NCHRP Report 586",
+    "wi_ref": "참고: FHWA Road Weather Management / HCM weather adjustment factors",
     "ca_title": "보행자 & 자전거 충돌 분석",
     "ca_desc": "TTC 기반 취약 도로 이용자 충돌 감지",
     "ca_severe": "심각한 충돌",

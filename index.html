@@ -8,7 +8,9 @@
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="dns-prefetch" href="https://maps.googleapis.com">
+    <!-- Leaflet / OpenStreetMap (free, no API key/billing) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <link rel="dns-prefetch" href="https://airquality.googleapis.com">
     <link rel="dns-prefetch" href="https://weather.googleapis.com">
     <title>SAE AutoSim Hub | Pre-Calibrated Traffic Simulation Fleets for Egypt &amp; Arab World</title>
@@ -252,7 +254,7 @@
         <div class="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
             <div>
                 <h3 class="text-xl font-bold"><i class="fas fa-road mr-2"></i>دراسة الحالة: الطريق الدائري — قطاع السلام ⇄ القليوب</h3>
-                <p class="text-sm text-cyan-100 mt-1">مسار مساحي 20 كم • 7 تقاطعات • حصر باسوس • محاكاة SAE حية • النقط السوداء التفاعلية</p>
+                <p class="text-sm text-cyan-100 mt-1">مسار مساحي 32 كم • 5 نقاط ساخنة مرصودة • حصر باسوس (نافذة 30 دقيقة) • محاكاة SAE حية</p>
             </div>
             <button data-call-click="openCaseStudy" class="shrink-0 px-6 py-3 rounded-xl bg-white text-sky-700 font-bold hover:bg-cyan-50 transition shadow-lg">
                 🛣️ افتح دراسة الحالة <i class="fas fa-arrow-left mr-1"></i>
@@ -264,7 +266,7 @@
     <section id="sim" class="py-16 bg-slate-900">
         <div class="container mx-auto px-4">
             <div class="text-center mb-10">
-                <h2 class="text-2xl md:text-3xl font-bold text-white mb-3" data-key="sim_title">Live Traffic Flow Simulation</h2>
+                <h2 class="text-2xl md:text-3xl font-bold text-white mb-3" data-key="sim_title">Traffic Flow Simulation (Illustrative)</h2>
                 <p class="text-slate-400 max-w-2xl mx-auto" data-key="sim_desc">Visualize how increasing AV penetration smooths chaotic Egyptian Ring Road traffic in real-time.</p>
             </div>
             <div class="max-w-4xl mx-auto">
@@ -346,7 +348,7 @@
         <div class="container mx-auto px-4">
             <div class="text-center mb-8">
                 <h2 class="text-2xl md:text-3xl font-bold mb-3" data-key="rr_title">Cairo Ring Road — Egypt Case Study</h2>
-                <p class="text-slate-300 max-w-3xl mx-auto text-sm" data-key="rr_desc">32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with live Google traffic telemetry and incline-grade micro-simulation</p>
+                <p class="text-slate-300 max-w-3xl mx-auto text-sm" data-key="rr_desc">32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation (no live Google traffic feed)</p>
             </div>
             <div class="max-w-4xl mx-auto mb-5">
                 <p class="text-[10px] uppercase tracking-widest text-slate-500 text-center mb-2" data-key="rr_mode">Simulation Mode</p>
@@ -354,6 +356,9 @@
                     <div class="inline-flex flex-wrap justify-center p-1 rounded-xl bg-slate-800 border border-slate-700 shadow-inner gap-1">
                         <button id="scenario-a-btn" data-call-click="setScenario" data-args='["A"]' class="scn-btn is-active-a text-center justify-center"><i class="fas fa-exclamation-triangle"></i><span data-key="rr_scenA">Scenario A — Baseline</span></button>
                         <button id="scenario-b-btn" data-call-click="setScenario" data-args='["B"]' class="scn-btn text-center justify-center"><i class="fas fa-robot"></i><span data-key="rr_scenB">Scenario B — AV Corridor</span></button>
+                    </div>
+                    <div id="scenario-status" class="mt-2 text-xs font-mono text-slate-300 bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2">
+                        Scenario A — Baseline | MPR 10% | Capacity 1,940 veh/h/lane
                     </div>
                 </div>
                 <p class="text-[10px] uppercase tracking-widest text-slate-500 text-center mt-4 mb-2" data-key="exp_tools">Export & Tools</p>
@@ -375,10 +380,10 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mt-3 text-xs text-slate-300 bg-slate-900/60 rounded-lg p-3">
-                <span><i class="fas fa-broadcast-tower mr-1 text-yellow-300"></i><span data-key="rr_livecat">Live Traffic Categorization</span>: <span id="live-cat" class="font-mono">--</span></span>
-                <span><i class="fas fa-cloud-sun mr-1 text-sky-300"></i><span data-key="rr_weather">Weather</span>: <span id="live-weather" class="font-mono">--</span></span>
-                <span><i class="fas fa-tachometer-alt mr-1 text-orange-300"></i>Volume: <span id="live-vol" class="font-mono">--</span></span>
-                <span><i class="fas fa-truck mr-1 text-red-300"></i>HV: <span id="live-hv" class="font-mono">--</span></span>
+                <span><i class="fas fa-broadcast-tower mr-1 text-yellow-300"></i><span data-key="rr_livecat">Traffic conditions (illustrative)</span>: <span id="live-cat" class="font-mono">--</span></span>
+                <span><i class="fas fa-cloud-sun mr-1 text-sky-300"></i><span data-key="rr_weather">Weather (illustrative)</span>: <span id="live-weather" class="font-mono">--</span></span>
+                <span><i class="fas fa-tachometer-alt mr-1 text-orange-300"></i>Volume (illustrative): <span id="live-vol" class="font-mono">--</span></span>
+                <span><i class="fas fa-truck mr-1 text-red-300"></i>HV (illustrative): <span id="live-hv" class="font-mono">--</span></span>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
                 <div class="bg-slate-800 rounded-xl p-5">
@@ -417,7 +422,7 @@
         <div class="container mx-auto px-4">
             <div class="text-center mb-8">
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-3"><i class="fas fa-cloud-rain mr-2 text-blue-500"></i><span data-key="wi_title">Weather Impact Modeling</span></h2>
-                <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="wi_desc">Real-time speed reduction coefficients applied to corridor simulation based on ambient weather conditions (NCHRP Report 586)</p>
+                <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="wi_desc">Illustrative speed-reduction coefficients applied to corridor simulation based on ambient weather assumptions (see FHWA Road Weather Management / HCM weather adjustment guidance; not a calibrated local measurement).</p>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-5xl mx-auto mb-6">
                 <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5 text-center">
@@ -455,7 +460,7 @@
                     <div><span class="text-slate-500" data-key="wi_humidity">Humidity</span>: <span id="wi-humidity" class="font-mono">--</span></div>
                     <div><span class="text-slate-500" data-key="wi_visibility">Visibility</span>: <span id="wi-visibility" class="font-mono">--</span></div>
                 </div>
-                <div class="mt-3 text-xs text-slate-500" data-key="wi_ref">Reference: NCHRP Report 586 — Vehicle Speeds on Wet Pavements</div>
+                <div class="mt-3 text-xs text-slate-500" data-key="wi_ref">Reference (weather effects): FHWA Road Weather Management Program — Weather Impacts on Roads/Traffic; Highway Capacity Manual (HCM) weather adjustment factors. (Previous NCHRP Report 586 citation was incorrect for wet-pavement speeds and was removed.)</div>
             </div>
         </div>
     
@@ -557,7 +562,7 @@
         <div class="container mx-auto px-4">
             <div class="text-center mb-6">
                 <h2 class="text-2xl md:text-3xl font-bold mb-2"><i class="fas fa-database mr-2 text-emerald-400"></i><span data-key="fd_title">البيانات الميدانية الحقيقية</span></h2>
-                <p class="text-slate-300 max-w-3xl mx-auto text-sm">قطاع السلام ⇄ القليوب • مساحياً 20.01 كم (45+708 → 65+722) • حصر باسوس • محاكاة SUMO 1,962 رحلة • نقط سوداء موثقة</p>
+                <p class="text-slate-300 max-w-3xl mx-auto text-sm">قطاع السلام ⇄ القليوب ضمن مسار الطريق الدائري (32 كم إجمالي) • قطاع المساحة 20.01 كم (45+708 → 65+722) • حصر باسوس (نافذة 30 دقيقة) • نتائج نموذج Python (pure_python_results.csv) • 5 نقاط ساخنة موثقة</p>
             </div>
             <div id="fd-kpi" class="max-w-6xl mx-auto mb-6"></div>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-6xl mx-auto">
@@ -576,7 +581,7 @@
                             <div class="font-mono text-cyan-300 font-bold text-sm">140–180د ← 60–75د</div>
                         </div>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-2">المصدر: pure_python_results.csv — تقليدي 503ث مقابل L4 283ث (-43.8%)</p>
+                    <p class="text-[11px] text-slate-400 mt-2">المصدر: <span class="font-mono">pure_python_results.csv</span> (محرك Python/نمذجة مبسطة، وليس SUMO/Vissim). السرعة (km/h) محسوبة من الزمن والمسافة (3.05 كم). ملاحظة: L5 أبطأ من L4 في هذه العينة (314ث مقابل 283ث) بسبب افتراضات النموذج/التشتت في نفس الدُفعة — لا تُفسَّر كأداء واقعي مثبت.</p>
                 </div>
                 <div class="bg-slate-800 rounded-xl p-5 border border-slate-700">
                     <h4 class="font-bold mb-3"><i class="fas fa-exclamation-triangle mr-2 text-orange-400"></i>النقط السوداء <span class="text-xs text-slate-400">(اضغط للتحديد على الخريطة)</span></h4>
@@ -584,8 +589,14 @@
                 </div>
                 <div class="bg-slate-800 rounded-xl p-5 border border-slate-700">
                     <h4 class="font-bold mb-3"><i class="fas fa-traffic-light mr-2 text-green-400"></i>الحصر المروري — محطة باسوس</h4>
+                    <div class="text-[11px] text-slate-300 bg-slate-900/60 border border-slate-700 rounded-lg p-2 mb-3 space-y-1">
+                        <div><span class="text-slate-400">التاريخ (Date):</span> <span class="font-mono">غير مُسجّل في مصدر المستودع (unverified)</span></div>
+                        <div><span class="text-slate-400">المدة (Duration):</span> <span class="font-mono">30 دقيقة (10:00–10:30) — نافذة واحدة فقط</span></div>
+                        <div><span class="text-slate-400">عدد الحارات (Lane count):</span> <span class="font-mono">غير مُحدد في المصدر (unverified)</span></div>
+                        <div><span class="text-slate-400">الاتجاه (Direction):</span> <span class="font-mono">اتجاهان: عدلي منصور ↗ / 6 أكتوبر ↘</span></div>
+                    </div>
                     <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-400 border-b border-slate-600">
-                        <th class="text-left pb-2">المركبة</th><th class="pb-2">PCU</th><th class="pb-2">عدلي ↗</th><th class="pb-2">×PCU</th><th class="pb-2">6أoct↘</th>
+                        <th class="text-left pb-2">المركبة</th><th class="pb-2">PCU</th><th class="pb-2">عدلي ↗</th><th class="pb-2">×PCU</th><th class="pb-2">6 أكتوبر ↘</th>
                     </tr></thead><tbody id="fd-counts"></tbody></table></div>
                 </div>
                 <div class="bg-slate-800 rounded-xl p-5 border border-slate-700 lg:col-span-3">
@@ -692,7 +703,8 @@
                 </div>
             </div>
             <div class="max-w-3xl mx-auto bg-slate-50 rounded-xl p-5 border border-slate-200">
-                <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-calculator mr-2 text-primary"></i><span data-key="cc_benefit">Benefit-Cost Summary</span></h4>
+                <div class="mb-3 text-[11px] bg-amber-50 border border-amber-300 text-amber-800 rounded-lg px-3 py-2"><b>Illustrative — not measured results.</b> Values are simple model estimates for scenario comparison; not validated field outcomes.</div>
+                <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-calculator mr-2 text-primary"></i><span data-key="cc_benefit">Benefit-Cost Summary (Illustrative)</span></h4>
                 <div class="grid grid-cols-2 gap-4 text-sm">
                     <div class="flex justify-between"><span class="text-slate-500" data-key="cc_crash_cost">Crash Cost Avoided</span><span class="font-mono font-bold text-green-600" id="cc-crash-cost">$0</span></div>
                     <div class="flex justify-between"><span class="text-slate-500" data-key="cc_fuel_savings">Fuel Savings</span><span class="font-mono font-bold text-blue-600" id="cc-fuel">$0</span></div>
@@ -700,8 +712,8 @@
                     <div class="flex justify-between"><span class="text-slate-500" data-key="cc_net_benefit">Net Annual Benefit</span><span class="font-mono font-bold text-green-600" id="cc-net">$0</span></div>
                 </div>
                 <div class="mt-3 text-xs text-slate-500" data-key="cc_ref">Reference: USDOT Benefit-Cost Analysis Guidance (2022), EU ETS Carbon Market</div>
-                    <div class="mt-2 text-[11px] bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-slate-600" dir="rtl">
-                        📌 <b>التوفير السنوي الموثق:</b> $450–950 /مركبة/سنة (Cairo Ring Road) • $1.8B–$2.4B على مستوى المدينة عند L3 (Riyadh arterials) — العملى.xlsx / التوفير السنوى المتوقع
+                    <div class="mt-2 text-[11px] bg-amber-50 border border-amber-300 rounded-lg p-2 text-amber-800" dir="rtl">
+                        ⚠️ <b>توضيح توضيحي (ليس نتيجة مُقاسة):</b> أرقام التوفير/التكلفة هنا تقديرات سيناريو مبسطة. لا تُعرض كأرقام "موثقة" بدون منهجية موثقة ومصدر بيانات قابل للتحقق.
                     </div>
             </div>
         </div>
@@ -749,6 +761,7 @@
             <div class="text-center mb-8">
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-3"><i class="fas fa-chart-line mr-2 text-secondary"></i><span data-key="af_title">AV Penetration Forecasting</span></h2>
                 <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="af_desc">Bass Diffusion Model for autonomous vehicle adoption forecasting — S-curve adoption lifecycle</p>
+                <div class="mt-3 inline-block text-[11px] bg-amber-50 border border-amber-300 text-amber-800 rounded-lg px-3 py-2"><b>Illustrative forecast — not results.</b> Scenario model only; not observed adoption data.</div>
             </div>
             <div class="max-w-4xl mx-auto">
                 <div class="bg-white rounded-xl shadow-md border border-slate-200 p-6">
@@ -783,21 +796,22 @@
             <div class="text-center mb-8">
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-3"><i class="fas fa-shield-alt mr-2 text-red-500"></i><span data-key="cp_title">Crash Prediction Model</span></h2>
                 <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="cp_desc">Empirical crash frequency estimation using Safety Performance Functions (SPF) — Highway Safety Manual methodology</p>
+                <div class="mt-3 inline-block text-[11px] bg-amber-50 border border-amber-300 text-amber-800 rounded-lg px-3 py-2"><b>Illustrative estimate — not measured crash results.</b> SPF/CMF model output for comparison only.</div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
                 <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5">
                     <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-car-crash mr-2 text-red-500"></i><span data-key="cp_crashes">Estimated Crashes/Year</span></h4>
-                    <div class="text-4xl font-bold text-red-500" id="cp-crashes">0</div>
+                    <div class="text-4xl font-bold text-red-500" id="cp-crashes">—</div>
                     <p class="text-xs text-slate-500 mt-2" data-key="cp_spf">Based on HSM Safety Performance Function</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5">
                     <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-area mr-2 text-primary"></i><span data-key="cp_reduction">Crash Reduction Factor</span></h4>
-                    <div class="text-4xl font-bold text-green-500" id="cp-reduction">0%</div>
+                    <div class="text-4xl font-bold text-green-500" id="cp-reduction">—</div>
                     <p class="text-xs text-slate-500 mt-2" data-key="cp_crf">From AV penetration increase</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5">
                     <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-dollar-sign mr-2 text-accent"></i><span data-key="cp_cost">Crash Cost Avoided</span></h4>
-                    <div class="text-4xl font-bold text-accent" id="cp-cost">$0</div>
+                    <div class="text-4xl font-bold text-accent" id="cp-cost">—</div>
                     <p class="text-xs text-slate-500 mt-2" data-key="cp_cval">USDOT crash cost values (2022)</p>
                 </div>
             </div>
@@ -925,7 +939,7 @@
                 <div class="bg-white rounded-xl shadow-md p-5 border border-slate-200 card-hover">
                     <div class="flex items-center gap-2 mb-3">
                         <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center"><i class="fas fa-car-side text-lg text-blue-500"></i></div>
-                        <div><h3 class="font-bold text-sm" data-key="ml">Mlaiky (Passenger Car)</h3><span class="text-xs text-slate-400">25%</span><span class="text-[9px] text-slate-400 font-mono ml-1">4.5&times;1.8m</span></div>
+                        <div><h3 class="font-bold text-sm" data-key="ml">Mlaiky (Passenger Car)</h3><span class="text-xs text-slate-400">30%</span><span class="text-[9px] text-slate-400 font-mono ml-1">4.5&times;1.8m</span></div>
                     </div>
                     <p class="text-xs text-slate-600 mb-2" data-key="mld">Local small/mid-size sedans. Reduced safety distances, high cooperative lane-changing thresholds.</p>
                     <div class="bg-slate-50 rounded-lg p-2 text-xs font-mono text-slate-600"><span data-key="mlp">a:2.4 d:5.0 t:0.85 s:0.45</span></div>
@@ -1514,22 +1528,22 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
                 <div class="bg-white rounded-xl p-6 border-2 border-dashed border-slate-300 text-center card-hover">
                     <div class="w-16 h-16 bg-indigo-100 rounded-xl flex items-center justify-center mx-auto mb-4"><i class="fas fa-cog text-3xl text-indigo-600"></i></div>
-                    <h3 class="font-bold text-lg mb-2" data-key="dv">Download VISSIM Fleet</h3>
-                    <p class="text-xs text-slate-500 font-mono mb-3" data-key="dv_file">/fleets/custom_egypt_fleet.inpx</p>
-                    <p class="text-sm text-slate-600 mb-4" data-key="dvd">PTV VISSIM .inpx configuration with Wiedemann 99 parameters for all Egyptian vehicle types.</p>
+                    <h3 class="font-bold text-lg mb-2" data-key="dv">Download VISSIM Parameters (CSV)</h3>
+                    <p class="text-xs text-slate-500 font-mono mb-3" data-key="dv_file">sae_vissim_wiedemann99_params_mpr*.csv (documented table, not a PTV .inpx)</p>
+                    <p class="text-sm text-slate-600 mb-4" data-key="dvd">Honest CSV parameter table (Wiedemann 99) for all Egyptian vehicle types. This is NOT a PTV .inpx project file — real .inpx creation requires Vissim.</p>
                     <button data-call-click="handleDownload" data-args='["vissim"]' class="w-full download-btn text-indigo-600 font-semibold py-3 rounded-lg flex items-center justify-center gap-2"><i class="fas fa-download"></i><span data-key="dv">Download</span></button>
                 </div>
                 <div class="bg-white rounded-xl p-6 border-2 border-dashed border-slate-300 text-center card-hover">
                     <div class="w-16 h-16 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-4"><i class="fas fa-network-wired text-3xl text-green-600"></i></div>
                     <h3 class="font-bold text-lg mb-2" data-key="ds">Download SUMO Fleet</h3>
-                    <p class="text-xs text-slate-500 font-mono mb-3" data-key="ds_file">/fleets/egypt_sumo_fleet.rou.xml</p>
+                    <p class="text-xs text-slate-500 font-mono mb-3" data-key="ds_file">sae_sumo_fleet_mpr*.rou.xml + sae_sumo_ring_mpr*.net.xml</p>
                     <p class="text-sm text-slate-600 mb-4" data-key="dsd">SUMO .rou.xml with Krauss car-following and SL2015 lane-changing parameters.</p>
                     <button data-call-click="handleDownload" data-args='["sumo"]' class="w-full download-btn text-green-600 font-semibold py-3 rounded-lg flex items-center justify-center gap-2"><i class="fas fa-download"></i><span data-key="ds">Download</span></button>
                 </div>
                 <div class="bg-white rounded-xl p-6 border-2 border-dashed border-slate-300 text-center card-hover">
                     <div class="w-16 h-16 bg-orange-100 rounded-xl flex items-center justify-center mx-auto mb-4"><i class="fas fa-terminal text-3xl text-orange-600"></i></div>
                     <h3 class="font-bold text-lg mb-2" data-key="dc">Download Override Script</h3>
-                    <p class="text-xs text-slate-500 font-mono mb-3" data-key="dc_file">/scripts/vissim_sae_override.py</p>
+                    <p class="text-xs text-slate-500 font-mono mb-3" data-key="dc_file">generated on demand: sae_vissim_override.py</p>
                     <p class="text-sm text-slate-600 mb-4" data-key="dcd">Python script using TraCI/COM/Aimsun API for real-time TTC-based conflict resolution.</p>
                     <button data-call-click="openSandbox" class="w-full download-btn text-orange-600 font-semibold py-3 rounded-lg flex items-center justify-center gap-2"><i class="fas fa-terminal"></i><span data-key="dc">View &amp; Download Script</span></button>
                 </div>
@@ -1657,7 +1671,7 @@
                                 <div class="flex-shrink-0 w-8 h-8 bg-orange-600 text-white rounded-full flex items-center justify-center text-sm font-bold">2</div>
                                 <div>
                                     <h4 class="font-semibold text-slate-800" data-key="aimsun_s2_title">Register API Extension</h4>
-                                    <p class="text-sm text-slate-600 mt-1" data-key="aimsun_s2_desc">Navigate to <code class="bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded text-xs font-mono">Project &rarr; Properties &rarr; API Extension</code>. In the Python/ANSDK script field, browse to and register our <code class="bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded text-xs font-mono">/scripts/vissim_sae_override.py</code> script. This will execute dynamic vehicle kinematic overrides on each simulation time step.</p>
+                                    <p class="text-sm text-slate-600 mt-1" data-key="aimsun_s2_desc">Navigate to <code class="bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded text-xs font-mono">Project &rarr; Properties &rarr; API Extension</code>. In the Python/ANSDK script field, browse to and register our <code class="bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded text-xs font-mono">generated on demand: sae_vissim_override.py</code> script. This will execute dynamic vehicle kinematic overrides on each simulation time step.</p>
                                 </div>
                             </div>
                             <div class="flex gap-4 items-start">
@@ -1701,10 +1715,10 @@
             </div>
             <div class="max-w-4xl mx-auto space-y-6">
                 <div class="border-l-4 border-primary pl-6 py-3 card-hover">
-                    <p class="text-slate-700" data-key="r1">Ahmed, S. et al. (2023). "Chaotic Traffic Driving Characteristics on the Cairo Ring Road." <i>Journal of Traffic Engineering</i>.</p>
+                    <p class="text-slate-700" data-key="r1"><span class="inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded mr-2">UNVERIFIED</span>Ahmed, S. et al. (2023). "Chaotic Traffic Driving Characteristics on the Cairo Ring Road." <i>Journal of Traffic Engineering</i>. <span class="text-amber-700 text-xs">(Unverified citation — no confirmed DOI/publisher record found; do not treat as an established source until proven.)</span></p>
                 </div>
                 <div class="border-l-4 border-primary pl-6 py-3 card-hover">
-                    <p class="text-slate-700" data-key="r2">El-Baset, M. et al. (2022). "Calibration of Microsimulation Models for Non-Lane-Based Traffic in Egypt." <i>IEEE Transactions on Intelligent Transportation Systems</i>.</p>
+                    <p class="text-slate-700" data-key="r2"><span class="inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded mr-2">UNVERIFIED</span>El-Baset, M. et al. (2022). "Calibration of Microsimulation Models for Non-Lane-Based Traffic in Egypt." <i>IEEE Transactions on Intelligent Transportation Systems</i>. <span class="text-amber-700 text-xs">(Unverified citation — no confirmed DOI/record found in this repo; do not treat as an established source until proven.)</span></p>
                 </div>
                 <div class="border-l-4 border-secondary pl-6 py-3 card-hover">
                     <p class="text-slate-700" data-key="r3">SAE International. (2021). "J3016 - Taxonomy and Definitions for Terms Related to Driving Automation Systems."</p>

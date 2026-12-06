@@ -289,7 +289,7 @@ TRANSLATIONS['ja'] = {
     "wi_temp": "気温",
     "wi_humidity": "湿度",
     "wi_visibility": "視界",
-    "wi_ref": "参考：NCHRP Report 586",
+    "wi_ref": "参考：FHWA Road Weather Management / HCM weather adjustment factors",
     "ca_title": "歩行者・自転車衝突分析",
     "ca_desc": "TTCベースの弱者道路交通参加者衝突検出",
     "ca_severe": "重大衝突",

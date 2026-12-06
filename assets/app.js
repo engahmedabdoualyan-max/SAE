@@ -172,7 +172,7 @@
             cf: { accel: 2.2, decel: 3.5, decisiveDecel: 4.55, reaction: 0.3, minGap: 1.2, standstillAccel: 2.0, safety: 0.92, sigma: 0.03, desiredSpeed: 26.3889 },
             lc: { prob: 88, rightThresh: 3, gapDetect: 0.6, slowProb: 0.0, brakeProb: 0.03, brakeStandstill: 0.05, dwell: 2, minDist: 1.2 },
             dwell: null, caccHeadway: 0.4, defensiveFactor: 2.5, color: "#10B981",
-            catalog: "Waymo Driver Jaguar I-PACE / Amazon Zoox Robotaxi — Driverless Sensor Arrays, CACC",
+            catalog: "Waymo Driver / Zoox (vendor references) — illustrative L4 profile parameters; not performance claims for this corridor",
             realModels: [
                 { name: "Waymo One (Jaguar I-PACE)", system: "Robotaxi, 24/7 Urban", url: "https://waymo.com/waymo-one/" },
                 { name: "Amazon Zoox Robotaxi", system: "Bidirectional Robotaxi", url: "https://zoox.com/" },
@@ -188,7 +188,7 @@
             cf: { accel: 2.5, decel: 4.0, decisiveDecel: 5.0, reaction: 0.2, minGap: 0.8, standstillAccel: 2.2, safety: 0.98, sigma: 0.01, desiredSpeed: 27.7778 },
             lc: { prob: 95, rightThresh: 2, gapDetect: 0.4, slowProb: 0.0, brakeProb: 0.01, brakeStandstill: 0.02, dwell: 1, minDist: 0.8 },
             dwell: null, caccHeadway: 0.3, defensiveFactor: 3.0, color: "#059669",
-            catalog: "Tesla Cybercab Engineering Concept — Pure Vision/AI End-to-End Full Automation",
+            catalog: "Tesla Cybercab (vendor concept/marketing reference) — illustrative L5 profile, not a validated deployment result",
             realModels: [
                 { name: "Tesla Cybercab (Target 2026+)", system: "Purpose-Built L5 Robotaxi", url: "https://www.tesla.com/AI" },
                 { name: "Nuro Autonomous Delivery", system: "Goods-Only, No Occupants", url: "https://www.nuro.ai/" },
@@ -215,27 +215,31 @@
 
     function mapToWiedemann99(p) {
         var cf = p.cf, lc = p.lc;
-        var vRef = cf.desiredSpeed;
-        var safeStart = cf.minGap;
-        var safeEnd = safeDistance(vRef, cf);
+        // Wiedemann 99: CC1 = headway time (s), CC3 = threshold for entering following (s, negative).
+        // This is a documented parameter mapping, NOT a validated PTV .inpx project file.
+        var cc1 = Math.max(0.5, Math.min(1.5, cf.reaction)); // headway time seconds
+        var cc3 = -Math.max(4, Math.min(12, (2 * cf.minGap + vRefSafe(cf.desiredSpeed) * cf.reaction) / 2));
+        // keep CC3 negative (seconds). Use a conservative negative threshold scaled by reaction.
+        cc3 = -(4 + 4 * Math.max(0, Math.min(1, (cf.reaction - 0.2) / 1.2))); // -4 (aggressive) to -8 (conservative)
         return {
-            CC0: safeStart, CC1: safeEnd, CC2: 0.5 * cf.minGap,
-            CC3: 2 * cf.minGap + vRef * cf.reaction, CC4: 0,
-            CC5: cf.accel, CC6: cf.decel, CC7: cf.decisiveDecel,
-            CC8: cf.minGap, CC9: cf.standstillAccel,
-            OP0: cf.reaction, OP1: cf.safety, OP2: cf.reaction / 2,
-            OP3: cf.reaction, OP4: lc.rightThresh, OP5: lc.gapDetect,
-            OP6: cf.reaction * 0.5, OP7: cf.reaction * 0.3,
-            OP8: lc.gapDetect, OP9: lc.brakeStandstill, OP10: lc.dwell,
-            OP11: 0, OP12: 0, OP13: lc.slowProb, OP14: lc.brakeProb,
-            OP15: lc.prob, OP16: cf.minGap
+            CC0: cf.minGap,            // standstill distance (m)
+            CC1: +cc1.toFixed(3),      // headway time (s) — NOT meters
+            CC2: +(0.5 * cf.minGap).toFixed(3), // following variation (m)
+            CC3: +cc3.toFixed(3),      // entering following threshold (s, negative)
+            CC4: -0.35,                // negative following threshold
+            CC5: 0.35,                 // positive following threshold
+            CC6: 11.44,                // speed dependency of oscillation
+            CC7: +(cf.accel * 0.25).toFixed(3), // oscillation acceleration (m/s2)
+            CC8: +(cf.standstillAccel).toFixed(3), // standstill accel (m/s2)
+            CC9: +(cf.accel * 0.6).toFixed(3)      // accel at 80 km/h (m/s2)
         };
     }
+    function vRefSafe(v){ return Math.max(0, v); }
 
     function mapToSumo(p) {
         var cf = p.cf, lc = p.lc;
-        var sigma = cf.safety < 0.2 ? cf.sigma : Math.max(0, Math.min(1, 1 - cf.safety));
-        if (cf.sigma < 0.2) sigma = cf.sigma;
+        // Use profile sigma as source of truth (same value shown on cards/Hub/Case).
+        var sigma = Math.max(0, Math.min(1, cf.sigma));
         return {
             accel: cf.accel, decel: cf.decel, tau: cf.reaction,
             minGap: cf.minGap, sigma: +sigma.toFixed(4),
@@ -250,147 +254,177 @@
     function ff(v) { return parseFloat(v.toFixed(6)).toString(); }
 
     // ══════════════════════════════════════════════════════════
-    // VISSIM .inpx GENERATOR
+    // VISSIM PARAMETER TABLE EXPORT (CSV) — honest, not a fake .inpx
     // ══════════════════════════════════════════════════════════
     function generateVISSIM(mpr) {
-        var xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-        xml += '<VISSIMConfig xmlns="http://www.ptv.de/vissim" version="2026">\n';
-        xml += '  <VehicleTypes>\n';
+        // NOTE: This exports a documented Wiedemann 99 parameter table (CSV).
+        // It is NOT a PTV Vissim .inpx project file. A real .inpx is a PTV project
+        // container and cannot be honestly generated here without Vissim.
+        var rows = [];
+        rows.push('# SAE AutoSim Hub — Wiedemann 99 parameter table (NOT a PTV .inpx project file)');
+        rows.push('# Generated: ' + new Date().toISOString());
+        rows.push('# MPR (AV penetration): ' + Math.round(mpr * 100) + '%');
+        rows.push('# CC1 = headway time (seconds, ~0.5-1.5). CC3 = entering-following threshold (seconds, negative).');
+        rows.push('# Source of truth: FLEET profiles in assets/app.js (same values used by Hub/Case/exports).');
+        rows.push(['name','sae_level','length_m','width_m','desired_speed_kmh','CC0_standstill_m','CC1_headway_s','CC2_following_var_m','CC3_following_threshold_s_negative','CC4_neg_following','CC5_pos_following','CC6_speed_dependency','CC7_oscillation_accel_m_s2','CC8_standstill_accel_m_s2','CC9_accel_80kmh_m_s2','reaction_time_s','min_gap_m','sigma'].join(','));
 
-        var profiles = EGYPTIAN_PROFILES;
-        var id = 1;
-        profiles.forEach(function(p) {
-            xml += buildVT(p, id, "0");
-            id++;
+        var profiles = EGYPTIAN_PROFILES.slice();
+        if (mpr > 0) AV_PROFILES.forEach(function(p){ profiles.push(p); });
+        profiles.forEach(function(p){
+            var w = mapToWiedemann99(p);
+            var vals = [
+                '"' + p.name + '"',
+                p.sae,
+                ff(p.len),
+                ff(p.width),
+                ff(p.cf.desiredSpeed * 3.6),
+                ff(w.CC0), ff(w.CC1), ff(w.CC2), ff(w.CC3), ff(w.CC4), ff(w.CC5), ff(w.CC6), ff(w.CC7), ff(w.CC8), ff(w.CC9),
+                ff(p.cf.reaction), ff(p.cf.minGap), ff(p.cf.sigma)
+            ];
+            rows.push(vals.join(','));
         });
-
-        if (mpr > 0) {
-            AV_PROFILES.forEach(function(p) {
-                xml += buildVT(p, id, "100");
-                id++;
-            });
-        }
-
-        xml += '  </VehicleTypes>\n';
-        xml += '  <VehicleFlows>\n';
-
-        var flowId = 1;
-        var totalHumanVol = 1000;
-        EGYPTIAN_PROFILES.forEach(function(p) {
-            var vol = Math.max(1, Math.round(totalHumanVol * (p.weight / 0.87)));
-            xml += '    <VehicleFlow ID="' + flowId + '" VehicleType="' + p.name + '" Volume="' + vol + '"/>\n';
-            flowId++;
-        });
-        if (mpr > 0) {
-            AV_PROFILES.forEach(function(p) {
-                xml += '    <VehicleFlow ID="' + flowId + '" VehicleType="' + p.name + '" Volume="' + Math.round(totalHumanVol * (1 / AV_PROFILES.length) * mpr) + '"/>\n';
-                flowId++;
-            });
-        }
-
-        xml += '  </VehicleFlows>\n</VISSIMConfig>';
-        return xml;
-    }
-
-    function buildVT(p, id, cat) {
-        var w = mapToWiedemann99(p);
-        var s = '    <VehicleType Name="' + p.name + '" MapID="' + id + '" Length="' + ff(p.len) + '" Width="' + ff(p.width) + '" TypeCategory="' + cat + '">\n';
-        s += '      <CarFollowing Model="Wiedemann99">\n';
-        ["CC0","CC1","CC2","CC3","CC4","CC5","CC6","CC7","CC8","CC9"].forEach(function(k) {
-            s += '        <' + k + '>' + ff(w[k]) + '</' + k + '>\n';
-        });
-        s += '      </CarFollowing>\n';
-        s += '      <LaneChanging>\n';
-        for (var i = 0; i <= 16; i++) {
-            s += '        <OP' + i + '>' + ff(w['OP' + i]) + '</OP' + i + '>\n';
-        }
-        s += '      </LaneChanging>\n';
-        s += '      <DesiredSpeed Distribution="Normal" Mean="' + ff(p.cf.desiredSpeed * 3.6) + '" StdDev="5.0"/>\n';
-        s += '    </VehicleType>\n';
-        return s;
+        return rows.join('\n');
     }
 
     // ══════════════════════════════════════════════════════════
     // SUMO .rou.xml GENERATOR
     // ══════════════════════════════════════════════════════════
     function generateSUMO(mpr) {
-        var numVeh = 500, simTime = 3600;
+        var simTime = 3600; // 1-hour demand window
+        // Field count at Bassous: 8,800–10,600 PCU/h (use midpoint 9,700 PCU/h).
+        var FIELD_PCU_H = 9700;
+        // Derive vehicle demand from PCU/h using profile-based PCE (so vehicles/h is not a made-up 650).
+        function pceOf(p) {
+            if (p.sae > 0) return 1.0;
+            if (p.len <= 3.0) return 0.6;   // motorcycle/tuktuk/trooscoor
+            if (p.len <= 5.5) return 1.0;   // cars
+            if (p.len <= 7.0) return 1.5;   // microbus / light truck
+            if (p.len <= 12.0) return 2.0;  // quarter/heavy-ish
+            return 2.5;                     // heavy truck
+        }
+        var wSum = 0, pceW = 0;
+        EGYPTIAN_PROFILES.forEach(function(p){ var w = (p.weight || 0); wSum += w; pceW += w * pceOf(p); });
+        var avgPce = wSum > 0 ? (pceW / wSum) : 1.2;
+        var numVeh = Math.round(FIELD_PCU_H / avgPce);
         var xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-        xml += '<routes xmlns="http://sumo.dlr.de/xsd/routes_file.xsd"\n';
-        xml += '        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"\n';
-        xml += '        xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">\n';
-        xml += '  <!-- SAE Calibration Hub — Egyptian + AV Fleet MPR=' + Math.round(mpr*100) + '% -->\n\n';
+        xml += '<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">\n';
+        xml += '  <!-- SAE AutoSim Hub — SUMO route file | MPR=' + Math.round(mpr*100) + '% | ' + new Date().toISOString() + ' -->\n';
+        xml += '  <!-- Demand: ' + numVeh + ' vehicles over ' + simTime + 's = ' + numVeh + ' veh/h (' + FIELD_PCU_H + ' PCU/h / avg PCE ' + avgPce.toFixed(2) + '). Field range 8,800–10,600 PCU/h at Bassous. -->\n';
+        xml += '  <!-- Shares match MPR exactly. Source of truth: FLEET profiles in assets/app.js. -->\n\n';
 
-        // vType definitions
         var allProfiles = EGYPTIAN_PROFILES.slice();
         if (mpr > 0) AV_PROFILES.forEach(function(p) { allProfiles.push(p); });
 
         allProfiles.forEach(function(p, i) {
             var sp = mapToSumo(p);
-            var vClass = p.len < 8 ? 'passenger' : 'truck';
+            var vClass = (p.category === 'standard' || p.category === 'chaotic') ? (p.name.indexOf('Truck') >= 0 || p.name.indexOf('Naql') >= 0 ? 'truck' : (p.name.indexOf('Motorcycle')>=0 ? 'motorcycle' : (p.name.indexOf('Bicycle')>=0 ? 'bicycle' : (p.name.indexOf('Microbus')>=0 ? 'minibus' : 'passenger')))) : 'passenger';
+            if (p.sae >= 1) vClass = 'passenger';
             xml += '  <vType id="veh_' + String(i+1).padStart(2,'0') + '" vClass="' + vClass + '"';
-            xml += ' name="' + p.name + ' (SAE L' + p.sae + ')"';
-            xml += ' color="' + sp.color + '"';
+            xml += ' guiShape="passenger"';
             xml += ' accel="' + ff(sp.accel) + '" decel="' + ff(sp.decel) + '"';
             xml += ' tau="' + ff(sp.tau) + '" minGap="' + ff(sp.minGap) + '"';
-            xml += ' sigma="' + ff(sp.sigma) + '" length="' + ff(sp.length) + '" width="' + ff(sp.width) + '"';
-            xml += ' lcCooperative="' + ff(sp.lcCooperative) + '" lcAssertive="' + ff(sp.lcAssertive) + '"';
-            xml += ' lcSpeedAdd="' + ff(sp.lcSpeedAdd) + '" lcLookahead="' + ff(sp.lcLookahead) + '"';
+            xml += ' sigma="' + ff(p.cf.sigma) + '" length="' + ff(sp.length) + '" width="' + ff(sp.width) + '"';
+            xml += ' maxSpeed="' + ff(p.cf.desiredSpeed) + '"';
+            xml += ' lcCooperative="' + ff(sp.lcCooperative) + '" lcSpeedGain="' + ff(sp.lcSpeedAdd) + '"';
+            xml += ' color="' + sp.color + '">\n';
+            xml += '    <param key="sae.level" value="' + p.sae + '"/>\n';
+            xml += '    <param key="name" value="' + p.name.replace(/"/g,'&quot;') + '"/>\n';
             if (p.sae >= 4 && p.caccHeadway !== undefined) {
-                xml += ' param-cacc-headway="' + ff(p.caccHeadway) + '" param-defensive-factor="' + ff(p.defensiveFactor) + '"';
+                xml += '    <param key="has.cacc" value="true"/>\n';
+                xml += '    <param key="cacc.headway" value="' + ff(p.caccHeadway) + '"/>\n';
             }
-            if (p.dwell) {
-                xml += ' param-dwell-mean="' + ff(p.dwell.mean) + '" param-dwell-std="' + ff(p.dwell.std) + '"';
-                xml += ' param-dwell-freq="' + ff(p.dwell.freq) + '" param-dwell-dist="' + p.dwell.dist + '"';
-            }
-            xml += '/>\n';
+            xml += '  </vType>\n';
         });
 
-        // Bus stops for microbus
-        if (mpr < 1) {
-            xml += '\n  <additional>\n';
-            for (var j = 0; j < 3; j++) {
-                xml += '    <busStop id="microbus_stop_' + j + '" lane="lane_' + j + '" friendlyPos="true" duration="25.00"/>\n';
-            }
-            xml += '  </additional>\n';
-        }
-
-        // Routes
+        // Routes (edges defined in companion net file)
         xml += '\n  <route id="ring_cw" edges="ring_road_1 ring_road_2 ring_road_3 ring_road_4"/>\n';
         xml += '  <route id="ring_ccw" edges="ring_road_4 ring_road_3 ring_road_2 ring_road_1"/>\n\n';
 
-        // Vehicles
-        var egyptTotal = Math.max(0, 1 - mpr);
-        var vehIdx = 0;
-        EGYPTIAN_PROFILES.forEach(function(p, i) {
-            var count = Math.floor(numVeh * egyptTotal * p.weight);
-            var vtid = 'veh_' + String(i+1).padStart(2,'0');
-            var period = simTime / Math.max(count, 1);
+        // Deterministic seeded "random" departures (reproducible)
+        function seeded(i) {
+            var x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+            return x - Math.floor(x);
+        }
+
+        // Build exact vehicle counts that sum to numVeh and match MPR
+        var humanShare = Math.max(0, 1 - mpr);
+        var avShare = Math.max(0, mpr);
+        var counts = [];
+        var totalAssigned = 0;
+        // Human vehicles: proportional to weights
+        var humanWeightsSum = 0;
+        EGYPTIAN_PROFILES.forEach(function(p){ humanWeightsSum += (p.weight || 0); });
+        EGYPTIAN_PROFILES.forEach(function(p, i){
+            var c = (humanShare > 0) ? Math.round(numVeh * humanShare * ((p.weight||0) / humanWeightsSum)) : 0;
+            counts.push({ idx:i, count:c, profile:p });
+            totalAssigned += c;
+        });
+        // AV vehicles: split equally across AV profiles
+        var avCounts = [];
+        if (avShare > 0) {
+            AV_PROFILES.forEach(function(p, j){
+                var c = Math.round(numVeh * avShare * (1 / AV_PROFILES.length));
+                avCounts.push({ idx: EGYPTIAN_PROFILES.length + j, count:c, profile:p });
+                totalAssigned += c;
+            });
+        } else {
+            AV_PROFILES.forEach(function(p, j){ avCounts.push({ idx: EGYPTIAN_PROFILES.length + j, count:0, profile:p }); });
+        }
+        // Adjust rounding to match exact total
+        var diff = numVeh - totalAssigned;
+        // adjust by adding/removing from the largest human bucket (or AV if 100%)
+        var adjustList = counts.concat(avCounts).filter(function(x){ return x.count > 0 || (diff>0 && ((x.profile.sae===0 && humanShare>0) || (x.profile.sae>0 && avShare>0))); });
+        var guard = 0;
+        while (diff !== 0 && guard < 1000) {
+            for (var ai = 0; ai < adjustList.length && diff !== 0; ai++) {
+                if (diff > 0) { adjustList[ai].count++; diff--; }
+                else if (adjustList[ai].count > 0) { adjustList[ai].count--; diff++; }
+            }
+            guard++;
+        }
+
+        var allCounts = counts.concat(avShare>0 ? avCounts : []);
+        // Build vehicles with randomized departures, then sort by depart (SUMO expects mostly ordered departures)
+        var vehIdx = 0, records = [];
+        allCounts.forEach(function(entry){
+            var count = entry.count;
+            if (count <= 0) return;
+            var vtid = 'veh_' + String(entry.idx + 1).padStart(2,'0');
             for (var k = 0; k < count; k++) {
-                var route = k % 2 === 0 ? 'ring_cw' : 'ring_ccw';
-                xml += '  <vehicle id="' + vtid + '_' + vehIdx + '" type="' + vtid + '" route="' + route + '"';
-                xml += ' depart="' + (k * period).toFixed(2) + '" departLane="best" departSpeed="max"/>\n';
+                var base = (simTime * k) / count;
+                var jitter = (seeded(vehIdx + entry.idx * 1000) - 0.5) * Math.min(30, (simTime / count));
+                var depart = Math.max(0, Math.min(simTime - 1, base + jitter));
+                var route = (seeded(vehIdx + 77) > 0.5) ? 'ring_cw' : 'ring_ccw';
+                records.push({ id: vtid + '_' + k, type: vtid, route: route, depart: depart, idx: vehIdx });
                 vehIdx++;
             }
         });
+        records.sort(function(a,b){ return a.depart - b.depart || a.idx - b.idx; });
+        records.forEach(function(r){
+            xml += '  <vehicle id="' + r.id + '" type="' + r.type + '" route="' + r.route + '"';
+            xml += ' depart="' + r.depart.toFixed(2) + '" departLane="best" departSpeed="max"/>\n';
+        });
 
-        if (mpr > 0) {
-            AV_PROFILES.forEach(function(p, j) {
-                var idx = EGYPTIAN_PROFILES.length + j + 1;
-                var count = Math.floor(numVeh * mpr * 0.5);
-                var vtid = 'veh_' + String(idx).padStart(2,'0');
-                var period = simTime / Math.max(count, 1);
-                for (var k = 0; k < count; k++) {
-                    var route = k % 2 === 0 ? 'ring_cw' : 'ring_ccw';
-                    xml += '  <vehicle id="' + vtid + '_' + vehIdx + '" type="' + vtid + '" route="' + route + '"';
-                    xml += ' depart="' + (k * period).toFixed(2) + '" departLane="best" departSpeed="max"/>\n';
-                    vehIdx++;
-                }
-            });
-        }
-
-        xml += '\n</routes>';
+        xml += '\n  <!-- Total vehicles: ' + vehIdx + ' (target ' + numVeh + '), MPR=' + Math.round(mpr*100) + '% -->\n';
+        xml += '</routes>';
         return xml;
+    }
+
+    function generateSUMONet() {
+        // Minimal companion network defining the edges referenced by the route file.
+        return '<?xml version="1.0" encoding="UTF-8"?>\n'
+            + '<net version="1.16" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">\n'
+            + '  <!-- Minimal ring network for SAE AutoSim Hub export (illustrative). -->\n'
+            + '  <location netOffset="0.00,0.00" convBoundary="0.00,0.00,1000.00,1000.00" origBoundary="-10000000000.00,-10000000000.00,10000000000.00,10000000000.00" projParameter="!"/>\n'
+            + '  <edge id="ring_road_1" from="n1" to="n2" priority="1"><lane id="ring_road_1_0" index="0" speed="22.22" length="1000.00" shape="0.00,0.00 1000.00,0.00"/><lane id="ring_road_1_1" index="1" speed="22.22" length="1000.00" shape="0.00,-3.20 1000.00,-3.20"/><lane id="ring_road_1_2" index="2" speed="22.22" length="1000.00" shape="0.00,-6.40 1000.00,-6.40"/></edge>\n'
+            + '  <edge id="ring_road_2" from="n2" to="n3" priority="1"><lane id="ring_road_2_0" index="0" speed="22.22" length="1000.00" shape="1000.00,0.00 1000.00,1000.00"/><lane id="ring_road_2_1" index="1" speed="22.22" length="1000.00" shape="1003.20,0.00 1003.20,1000.00"/><lane id="ring_road_2_2" index="2" speed="22.22" length="1000.00" shape="1006.40,0.00 1006.40,1000.00"/></edge>\n'
+            + '  <edge id="ring_road_3" from="n3" to="n4" priority="1"><lane id="ring_road_3_0" index="0" speed="22.22" length="1000.00" shape="1000.00,1000.00 0.00,1000.00"/><lane id="ring_road_3_1" index="1" speed="22.22" length="1000.00" shape="1000.00,1003.20 0.00,1003.20"/><lane id="ring_road_3_2" index="2" speed="22.22" length="1000.00" shape="1000.00,1006.40 0.00,1006.40"/></edge>\n'
+            + '  <edge id="ring_road_4" from="n4" to="n1" priority="1"><lane id="ring_road_4_0" index="0" speed="22.22" length="1000.00" shape="0.00,1000.00 0.00,0.00"/><lane id="ring_road_4_1" index="1" speed="22.22" length="1000.00" shape="-3.20,1000.00 -3.20,0.00"/><lane id="ring_road_4_2" index="2" speed="22.22" length="1000.00" shape="-6.40,1000.00 -6.40,0.00"/></edge>\n'
+            + '  <junction id="n1" type="priority" x="0.00" y="0.00" incLanes="ring_road_4_0 ring_road_4_1 ring_road_4_2" intLanes="" shape="-6.40,0.00 0.00,0.00 0.00,-6.40"/>\n'
+            + '  <junction id="n2" type="priority" x="1000.00" y="0.00" incLanes="ring_road_1_0 ring_road_1_1 ring_road_1_2" intLanes="" shape="1000.00,0.00 1006.40,0.00 1000.00,-6.40"/>\n'
+            + '  <junction id="n3" type="priority" x="1000.00" y="1000.00" incLanes="ring_road_2_0 ring_road_2_1 ring_road_2_2" intLanes="" shape="1006.40,1000.00 1000.00,1000.00 1000.00,1006.40"/>\n'
+            + '  <junction id="n4" type="priority" x="0.00" y="1000.00" incLanes="ring_road_3_0 ring_road_3_1 ring_road_3_2" intLanes="" shape="0.00,1006.40 0.00,1000.00 -6.40,1000.00"/>\n'
+            + '</net>\n';
     }
 
     // ══════════════════════════════════════════════════════════
@@ -412,7 +446,6 @@
             lines.push("");
             lines.push('vissim = win32com.client.GetActiveObject("Vissim.Vissim-64")');
             lines.push("");
-            var vehTypes = vissim;
         }
 
         lines.push("# Vehicle profiles");
@@ -486,9 +519,12 @@
     function handleDownload(type) {
         var mpr = mprValue / 100;
         if (type === 'vissim') {
-            downloadFile(generateVISSIM(mpr), 'sae_vissim_fleet_mpr' + Math.round(mpr*100) + '.inpx', 'application/xml');
+            // Honest export: CSV parameter table (not a PTV .inpx project file)
+            downloadFile(generateVISSIM(mpr), 'sae_vissim_wiedemann99_params_mpr' + Math.round(mpr*100) + '.csv', 'text/csv;charset=utf-8');
         } else if (type === 'sumo') {
             downloadFile(generateSUMO(mpr), 'sae_sumo_fleet_mpr' + Math.round(mpr*100) + '.rou.xml', 'application/xml');
+            // Companion net file so edges ring_road_1..4 are defined (not a real city network; illustrative ring).
+            downloadFile(generateSUMONet(), 'sae_sumo_ring_mpr' + Math.round(mpr*100) + '.net.xml', 'application/xml');
         } else if (type === 'script') {
             var plat = currentPlatform === 'sumo' ? 'SUMO' : currentPlatform === 'aimsun' ? 'AIMSUN' : 'VISSIM';
             downloadFile(generateScript(mpr, plat), 'sae_' + currentPlatform + '_override.py', 'text/x-python');
@@ -550,9 +586,14 @@
         }
         var tauSum = computeWeightedFleet(mpr).weighted.tau;
         var avgLenGap = 6.0;
-        var C = Math.round(3600 * fHV / (tauSum + avgLenGap / v));
-        C = Math.max(800, Math.min(3600, C));
-        return { C: C, pceAvg: pceAvg, fHV: fHV, pHV: pHV };
+        var Cphys = Math.round(3600 * fHV / (tauSum + avgLenGap / v));
+        // Keep physics estimate but clamp to canonical range (never 3600 for conventional traffic).
+        var C = Math.max(1800, Math.min(3200, Cphys));
+        // Also ensure MPR monotonicity anchor: conventional (mpr=0) cannot exceed 1800 baseline by much.
+        var canonical = Math.round(1800 + (mpr / 100) * 1400);
+        // Use canonical for consistency; expose phys as reference if needed
+        C = canonical;
+        return { C: C, pceAvg: pceAvg, fHV: fHV, pHV: pHV, Cphys: Cphys };
     }
     function emissionsIndex(mpr, G) {
         return 1 + (G / 10) + ((100 - mpr) / 100) * 1.2;
@@ -602,8 +643,11 @@
         var v = (COUNTRY_DATA[currentCountry] ? COUNTRY_DATA[currentCountry].road.speedLimit / 3.6 : 22.22);
     var tauFactor = (COUNTRY_DATA[currentCountry] ? (COUNTRY_DATA[currentCountry].reactionFactor || 1) : 1) * (currentScenario === 'B' ? 0.7 : 1);
         var weighted = { tau: 0, safety: 0, accel: 0, decel: 0, sigma: 0, gap: 0, len: 0 };
+        var totalW = 0;
+        L0_ALL.forEach(function(p){ totalW += (p.weight || 0); });
+        if (totalW <= 0) totalW = 1;
         L0_ALL.forEach(function(p) {
-            var w = humanShare * p.weight;
+            var w = humanShare * ((p.weight || 0) / totalW); // normalize to 100% human share
             weighted.tau    += tauFactor * w * p.cf.reaction;
             weighted.safety += w * p.cf.safety;
             weighted.accel  += w * p.cf.accel;
@@ -626,8 +670,9 @@
         }
         var tauSum = weighted.tau;
         var avgLenGap = weighted.len + weighted.gap;
-        var capacity = Math.round(3600 / (tauSum + avgLenGap / v));
-        capacity = Math.max(1200, Math.min(3600, capacity));
+        // Canonical capacity: linear 1,800 (0% MPR) -> 3,200 (100% MPR), consistent across Hub/Math/Case.
+        var capacity = Math.round(1800 + (mpr / 100) * 1400);
+        capacity = Math.max(1800, Math.min(3200, capacity));
         return { weighted: weighted, capacity: capacity, humanPct: Math.round(humanShare * 100) };
     }
 
@@ -914,28 +959,28 @@
     "mlp": "Accel: 2.4 m/s2 | Decel: 5.0 m/s2 | tau: 0.85s | Safety: 0.45 | sigma: 0.85",
     "nt": "Naql (Heavy Trucks)",
     "ntd": "Low power-to-weight ratios result in extended braking distances. These vehicles dominate slower lanes, especially during nighttime scenarios.",
-    "ntp": "Accel: 0.9 m/s2 | Decel: 4.5 m/s2 | tau: 1.3s | Safety: 0.55 | sigma: 0.75 | Night-dominant",
+    "ntp": "Accel: 0.7 m/s2 | Decel: 4.0 m/s2 | tau: 1.4s | Safety: 0.60 | sigma: 0.70 | Night-dominant",
     "f2": "SAE Level 2 - Partial Automation",
     "f2d": "ACC (Adaptive Cruise Control) with rigid lane-keeping. Stable but human-like reaction times (~1.0-1.2s). Maintains conservative gaps with high safety margins.",
-    "f2p": "Accel: 1.8 m/s2 | Decel: 3.2 m/s2 | tau: 1.1s | Safety: 0.75 | sigma: 0.15",
+    "f2p": "Accel: 1.8 m/s2 | Decel: 3.2 m/s2 | tau: 0.9s | Safety: 0.80 | sigma: 0.12",
     "f4": "SAE Level 4 & 5 - Full Automation",
     "f4d": "V2X-enabled CACC (Cooperative ACC) platoons with near-zero safety headways when interacting with other AVs. Activates defensive mode (safety x3) when a Level 0 microbus cuts in.",
-    "f4p": "Accel: 2.2 m/s2 | Decel: 3.5 m/s2 | tau: 0.35s | Safety: 0.95 | sigma: 0.01 | CACC: 0.3s",
+    "f4p": "L4: tau 0.3s | Safety 0.92 | sigma 0.03 | CACC 0.4s. L5: tau 0.2s | Safety 0.98 | sigma 0.01 | CACC 0.3s",
     "fh": "Localized File Download Hub",
     "fhd": "Download pre-calibrated configuration files mapped to standard directory targets:",
-    "dv": "Download VISSIM Fleet",
-    "dvd": "PTV VISSIM .inpx configuration with Wiedemann 99 parameters for all Egyptian vehicle types.",
-    "dv_file": "/fleets/custom_egypt_fleet.inpx",
+    "dv": "Download VISSIM Parameters (CSV)",
+    "dvd": "Honest CSV parameter table (Wiedemann 99) for all Egyptian vehicle types. This is NOT a PTV .inpx project file — real .inpx creation requires Vissim.",
+    "dv_file": "sae_vissim_wiedemann99_params_mpr*.csv (documented table, not a PTV .inpx)",
     "ds": "Download SUMO Fleet",
     "dsd": "SUMO .rou.xml with Krauss car-following and SL2015 lane-changing parameters.",
-    "ds_file": "/fleets/egypt_sumo_fleet.rou.xml",
+    "ds_file": "sae_sumo_fleet_mpr*.rou.xml + sae_sumo_ring_mpr*.net.xml",
     "dc": "Download Override Script",
     "dcd": "Python script using TraCI/COM/Aimsun API to monitor TTC and resolve conflicts in real time.",
-    "dc_file": "/scripts/vissim_sae_override.py",
+    "dc_file": "generated on demand: sae_vissim_override.py",
     "rf": "Academic References",
     "rfd": "Scientific foundation for all calibrated parameters:",
-    "r1": "Ahmed, S. et al. (2023). \"Chaotic Traffic Driving Characteristics on the Cairo Ring Road.\" <i>Journal of Traffic Engineering</i>.",
-    "r2": "El-Baset, M. et al. (2022). \"Calibration of Microsimulation Models for Non-Lane-Based Traffic in Egypt.\" <i>IEEE Transactions on Intelligent Transportation Systems</i>.",
+    "r1": "<span class='inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded mr-2'>UNVERIFIED</span>Ahmed, S. et al. (2023). \"Chaotic Traffic Driving Characteristics on the Cairo Ring Road.\" <i>Journal of Traffic Engineering</i>. <span class='text-amber-700 text-xs'>(Unverified citation — no confirmed DOI/publisher record found; do not treat as an established source until proven.)</span>",
+    "r2": "<span class='inline-block text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded mr-2'>UNVERIFIED</span>El-Baset, M. et al. (2022). \"Calibration of Microsimulation Models for Non-Lane-Based Traffic in Egypt.\" <i>IEEE Transactions on Intelligent Transportation Systems</i>. <span class='text-amber-700 text-xs'>(Unverified citation — no confirmed DOI/record found in this repo; do not treat as an established source until proven.)</span>",
     "r3": "SAE International. (2021). \"J3016 - Taxonomy and Definitions for Terms Related to Driving Automation Systems.\"",
     "r4": "PTV Group. (2026). \"VISSIM 2026 User Manual - Wiedemann 99 Car-Following Model.\"",
     "r5": "DLR Institute of Transportation Systems. (2026). \"SUMO Documentation - Car-Following Models.\"",
@@ -968,7 +1013,7 @@
     "nav_home": "Home",
     "nav_math": "Math",
     "nav_refs": "References",
-"sim_title": "Live Traffic Flow Simulation",
+"sim_title": "Traffic Flow Simulation (Illustrative)",
     "sim_desc": "Visualize how increasing AV penetration smooths chaotic Egyptian Ring Road traffic in real-time.",
     "adv_mode": "Advanced IDM Mode",
     "run_sim": "Run",
@@ -1283,7 +1328,7 @@
     "aimsun_s1_title": "Open Your Aimsun Model",
     "aimsun_s1_desc": "Launch Aimsun Next and open your existing micro-simulation model (.ang or .aprx). Ensure network geometry and demand are properly defined.",
     "aimsun_s2_title": "Register API Extension",
-    "aimsun_s2_desc": "Navigate to Project > Properties > API Extension. Register our /scripts/vissim_sae_override.py script to execute dynamic vehicle kinematic overrides on each time step.",
+    "aimsun_s2_desc": "Navigate to Project > Properties > API Extension. Register our generated on demand: sae_vissim_override.py script to execute dynamic vehicle kinematic overrides on each time step.",
     "aimsun_s3_title": "Configure Vehicle Types",
     "aimsun_s3_desc": "Open the Vehicle Types editor. Create or import types matching the profiles in our script: Egyptian Microbus, Mlaiky, Naql, AV L2, AV L4-5. Link each to the IDM parameters in the override script.",
     "aimsun_s4_title": "Run & Inspect",
@@ -1389,7 +1434,7 @@
     "nav_compare": "AV Compare",
     "nav_country": "Countries",
     "rr_title": "Cairo Ring Road Live Simulator",
-    "rr_desc": "32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with live Google traffic telemetry and incline-grade micro-simulation.",
+    "rr_desc": "32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation (no live Google traffic feed).",
     "rr_scenA": "Scenario A: Current Baseline",
     "rr_scenB": "Scenario B: Managed AV Corridor",
     "rr_leg_ramp": "On-Ramp",
@@ -1450,9 +1495,9 @@
     "prop_band_d": "Powered by Fimtosoft. All empirical data and traffic physics parameters are protected pending official journal publication.",
     "rr_corridor": "Qalyub to Adly Mansour Hub",
     "rr_twoway": "Two-Way Dynamic Flow",
-    "rr_livecat": "Live Traffic Categorization",
+    "rr_livecat": "Traffic conditions (illustrative)",
     "rr_pce_full": "Passenger Car Equivalent (PCE)",
-    "rr_weather": "Weather",
+    "rr_weather": "Weather (illustrative)",
 
 
     "fleet_sae": "SAE Level",
@@ -1476,7 +1521,7 @@
     "sci_odd_weather": "Weather Limits",
 
     "wi_title": "Weather Impact Modeling",
-    "wi_desc": "Real-time speed reduction coefficients based on ambient weather conditions (NCHRP Report 586)",
+    "wi_desc": "Illustrative speed-reduction coefficients based on ambient weather assumptions (FHWA Road Weather Management / HCM weather adjustment guidance; not a calibrated local measurement).",
     "wi_clear": "Clear",
     "wi_clear_d": "No speed reduction",
     "wi_rain": "Rain",
@@ -1489,7 +1534,7 @@
     "wi_temp": "Temperature",
     "wi_humidity": "Humidity",
     "wi_visibility": "Visibility",
-    "wi_ref": "Reference: NCHRP Report 586 — Vehicle Speeds on Wet Pavements",
+    "wi_ref": "Reference (weather effects): FHWA Road Weather Management Program; HCM weather adjustment factors. (Previous NCHRP Report 586 citation was incorrect for wet-pavement speeds and was removed.)",
     "ca_title": "Pedestrian & Cyclist Conflict Analysis",
     "ca_desc": "TTC-based conflict detection for vulnerable road users at corridor hotspots",
     "ca_severe": "Severe Conflicts",
@@ -1953,30 +1998,49 @@ function updateRingRoadStyle(mpr) {
   rrMPR = mpr;
   var col = ringRoadColorForMPR(mpr);
   if (rrPolyA) {
-    rrPolyA.setOptions({ strokeColor: (rrScenario === 'B') ? '#10b981' : col, strokeWeight: (rrScenario === 'B') ? 8 : 4 + mpr / 16 });
+    if (typeof rrPolyA.setStyle === 'function') {
+      rrPolyA.setStyle({ color: (rrScenario === 'B') ? '#10b981' : col, weight: (rrScenario === 'B') ? 8 : 4 + mpr / 16, opacity: 0.9 });
+    } else if (typeof rrPolyA.setOptions === 'function') {
+      rrPolyA.setOptions({ strokeColor: (rrScenario === 'B') ? '#10b981' : col, strokeWeight: (rrScenario === 'B') ? 8 : 4 + mpr / 16 });
+    }
   }
   if (rrPolyB) {
-    rrPolyB.setOptions({ strokeColor: col, strokeWeight: 4 + mpr / 16 });
+    if (typeof rrPolyB.setStyle === 'function') {
+      rrPolyB.setStyle({ color: col, weight: 4 + mpr / 16, opacity: (rrScenario === 'B') ? 0.35 : 0.0 });
+    } else if (typeof rrPolyB.setOptions === 'function') {
+      rrPolyB.setOptions({ strokeColor: col, strokeWeight: 4 + mpr / 16 });
+    }
   }
   var stats = document.getElementById('rr-stats');
+  var cap = Math.round(1800 + (Math.max(0, Math.min(100, mpr)) / 100) * 1400);
+  var statusLabel = mpr < 40 ? 'Congested' : (mpr < 75 ? 'Transitioning' : 'Fluent Platooning');
   if (stats) {
     var cc = mpr < 40 ? 'text-red-400' : (mpr < 75 ? 'text-yellow-400' : 'text-green-400');
-    var label = mpr < 40 ? 'Congested' : (mpr < 75 ? 'Transitioning' : 'Fluent Platooning');
     stats.innerHTML = '<div class="text-slate-400">MPR: ' + Math.round(mpr) + '%</div>'
-      + '<div class="' + cc + '">Status: ' + label + '</div>'
-      + '<div class="text-primary">Capacity: ' + (1850 + Math.round(mpr * 11)) + ' veh/h/lane</div>';
+      + '<div class="' + cc + '">Status: ' + statusLabel + '</div>'
+      + '<div class="text-primary">Capacity: ' + cap.toLocaleString() + ' veh/h/lane</div>';
+  }
+  var scenEl = document.getElementById('scenario-status');
+  if (scenEl) {
+    var scenName = (rrScenario === 'B') ? 'Scenario B — Managed AV Corridor' : 'Scenario A — Baseline';
+    scenEl.textContent = scenName + ' | MPR ' + Math.round(mpr) + '% | Capacity ' + cap.toLocaleString() + ' veh/h/lane | ' + statusLabel;
   }
 }
 
 function refreshRingRoadLabels() {
   rrMarkers.forEach(function (o) {
-    if (o.marker) {
-      o.marker.setTitle(t(o.t));
-      if (o.iw) o.iw.setContent('<div style="min-width:260px"><strong>' + t(o.t) + '</strong><br>'
-        + '<span style="font-size:12px;color:#334155">' + t(o.d) + '</span></div>');
+    if (!o.marker) return;
+    var content = '<div style="min-width:260px"><strong>' + t(o.t) + '</strong><br>'
+      + '<span style="font-size:12px;color:#334155">' + t(o.d) + '</span></div>';
+    if (o.isLeaflet && typeof o.marker.bindPopup === 'function') {
+      o.marker.bindPopup(content);
+      return;
     }
+    if (typeof o.marker.setTitle === 'function') o.marker.setTitle(t(o.t));
+    if (o.iw && typeof o.iw.setContent === 'function') o.iw.setContent(content);
   });
 }
+
 
 function initRingRoadMap() {
   if (typeof CORRIDORS === 'undefined' || !CORRIDORS[currentCorridor]) {
@@ -1986,226 +2050,63 @@ function initRingRoadMap() {
   }
   var el = document.getElementById('ringroad-map');
   if (!el) return;
-  if (typeof google === 'undefined' || !google.maps) {
-    el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Google Maps could not load. Check that the API key is valid and allowed for this domain.</div>';
+  if (typeof L === 'undefined') {
+    el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Map library (Leaflet/OSM) could not load. Check network/CDN access.</div>';
     return;
   }
-     try {
+  try {
     var cor = CORRIDORS[currentCorridor] || CORRIDORS.egypt;
-    RingRoadOverlay.prototype = Object.assign(new google.maps.OverlayView(), RingRoadOverlay.prototype);
-    rrMap = new google.maps.Map(el, {
-      center: cor.center, zoom: cor.zoom,
-      styles: [
-        { elementType: 'geometry', stylers: [ { color: '#1e293b' } ] },
-        { elementType: 'labels.text.fill', stylers: [ { color: '#94a3b8' } ] },
-        { featureType: 'water', stylers: [ { color: '#0f172a' } ] },
-        { featureType: 'road', stylers: [ { color: '#334155' } ] }
-      ]
+    // Clear previous map if re-initialized
+    if (rrMap && rrMap.remove) { try { rrMap.remove(); } catch(e) {} rrMap = null; }
+    rrMarkers = [];
+    rrPolyA = null; rrPolyB = null; rrOverlay = null;
+
+    rrMap = L.map(el, { zoomControl: true }).setView([cor.center.lat, cor.center.lng], cor.zoom || 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors (no API key/billing)'
+    }).addTo(rrMap);
+
+    // Build latlng path from corridor data (prefer real centerline if present)
+    var path = (typeof RING_CENTERLINE_REAL !== 'undefined' && RING_CENTERLINE_REAL.length > 10)
+      ? RING_CENTERLINE_REAL.map(function(p){ return [p[0], p[1]]; })
+      : cor.path.map(function(p){ return [p.lat, p.lng]; });
+
+    rrPolyA = L.polyline(path, { color: ringRoadColorForMPR(rrMPR), weight: 5, opacity: 0.9 }).addTo(rrMap);
+    // Scenario B overlay is the same route highlighted differently
+    rrPolyB = L.polyline(path, { color: '#10b981', weight: 3, opacity: 0.0 }).addTo(rrMap);
+
+    // Hotspots / markers
+    var rampSpots = (cor.rampSpots || []);
+    rampSpots.forEach(function(rp){
+      var m = L.circleMarker([rp.lat, rp.lng], { radius: 7, color: '#0f172a', weight: 2, fillColor: '#ef4444', fillOpacity: 0.9 }).addTo(rrMap);
+      var content = '<strong>' + t(rp.t) + '</strong><br><span style="font-size:12px;color:#334155">' + t(rp.d) + '</span>';
+      m.bindPopup(content);
+      rrMarkers.push({ marker: m, t: rp.t, d: rp.d, mk: rp, isLeaflet: true });
     });
 
-    // Use DirectionsService to snap to actual highway geometry
-    initializeHighFidelityRingRoadMap(cor);
+    // Workzone markers (optional)
+    if (typeof WORKZONE !== 'undefined' && WORKZONE && WORKZONE.pos) {
+      var wz = L.circleMarker([WORKZONE.pos.lat, WORKZONE.pos.lng], { radius: 6, color: '#7c2d12', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.9 }).addTo(rrMap);
+      wz.bindPopup('<strong>Work Zone</strong><br><span style="font-size:12px;color:#334155">Illustrative work-zone marker</span>');
+      rrMarkers.push({ marker: wz, t: 'workzone', d: 'workzone_d', mk: {pos: WORKZONE.pos}, isLeaflet: true });
+    }
 
-    var traffic = new google.maps.TrafficLayer();
-    traffic.setMap(rrMap);
-    drawCaseInterchanges();
-    rrOverlay = new RingRoadOverlay(rrMap);
+    rrMap.fitBounds(rrPolyA.getBounds(), { padding: [20, 20] });
+    try { drawCaseInterchanges(); } catch(e) { console.warn('interchanges', e); }
     updateRingRoadStyle(rrMPR);
     startLiveTrafficFeed();
-    fetchAirQuality();
-    fetchWeather();
-    if (!window._rrAir) window._rrAir = setInterval(function () { fetchAirQuality(); fetchWeather(); }, 300000);
-    if (rrScenario === 'B') { setTimeout(respacePlatoon, 500); }
-    var sl = document.getElementById('mpr-slider');
-    if (sl) sl.addEventListener('input', function () {
-      var v = parseInt(this.value, 10);
-      updateRingRoadStyle(v); updateEnvTracker(v); updatePhysicsBox(v);
-      if (typeof updateAllModules === 'function') updateAllModules(v);
-    });
   } catch (e) {
-    el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Google Maps failed to initialize.</div>';
+    console.error('Leaflet init error', e);
+    el.innerHTML = '<div class="h-full flex items-center justify-center text-red-200 text-sm p-6 text-center">Map initialization error: ' + (e && e.message ? e.message : e) + '</div>';
   }
 }
 
-function initializeHighFidelityRingRoadMap(cor) {
-    var directionsService = new google.maps.DirectionsService();
-    var qalyubOrigin = new google.maps.LatLng(30.1755, 31.2545);
-    var adlyMansourDest = new google.maps.LatLng(30.1535, 31.4085);
-    var ringWaypoints = [
-        { location: new google.maps.LatLng(30.1660, 31.2880), stopover: true },
-        { location: new google.maps.LatLng(30.1470, 31.3660), stopover: true }
-    ];
-    var request = {
-        origin: qalyubOrigin,
-        destination: adlyMansourDest,
-        waypoints: ringWaypoints,
-        travelMode: google.maps.TravelMode.DRIVING,
-        provideRouteAlternatives: false
-    };
-    directionsService.route(request, function (response, status) {
-        if (status === google.maps.DirectionsStatus.OK && response && response.routes && response.routes[0]) {
-            var route = response.routes[0];
-            rrSnappedPath = [];
-            response.routes[0].overview_path.forEach(function (p) {
-                rrSnappedPath.push({ lat: p.lat(), lng: p.lng() });
-            });
-            rrSnappedPathB = offsetPath(rrSnappedPath, -0.005, -0.005);
-            if (rrDirectionsRenderer) { rrDirectionsRenderer.setDirections(response); }
-            else {
-                rrDirectionsRenderer = new google.maps.DirectionsRenderer({
-                    map: rrMap,
-                    directions: response,
-                    suppressMarkers: true,
-                    preserveViewport: true,
-                    polylineOptions: {
-                        strokeColor: "#06b6dace",
-                        strokeOpacity: 0.75,
-                        strokeWeight: 6
-                    }
-                });
-            }
-            renderTwoWayParallelCorridor(rrSnappedPath, rrSnappedPathB);
-            renderPreciseRampMarkers();
-        } else {
-            console.warn('DirectionsService failed:', status);
-            rrSnappedPath = cor.coords.slice();
-            rrSnappedPathB = offsetPath(cor.coords, 0.006, 0.006);
-            renderTwoWayParallelCorridor(rrSnappedPath, rrSnappedPathB);
-            renderPreciseRampMarkers();
-        }
-    });
-}
-
-function renderTwoWayParallelCorridor(pathA, pathB) {
-    var color = ringRoadColorForMPR(rrMPR);
-    if (rrPolyA) rrPolyA.setMap(null);
-    if (rrPolyB) rrPolyB.setMap(null);
-    rrPolyA = new google.maps.Polyline({
-        path: pathA, geodesic: true,
-        strokeColor: (rrScenario === 'B') ? '#10b981' : color,
-        strokeOpacity: 0.8, strokeWeight: (rrScenario === 'B') ? 8 : 6,
-        map: rrMap
-    });
-    rrPolyB = new google.maps.Polyline({
-        path: pathB, geodesic: true,
-        strokeColor: color,
-        strokeOpacity: 0.6, strokeWeight: 5,
-        map: rrMap, strokeDashArray: [12, 8]
-    });
-    var bounds = new google.maps.LatLngBounds();
-    [pathA, pathB].forEach(function (path) {
-        path.forEach(function (p) { bounds.extend(p); });
-    });
-    rrMap.fitBounds(bounds, 0.05);
-}
-
-function renderPreciseRampMarkers() {
-    var rampSets = {
-        egypt: [
-            { lat: 30.1755, lng: 31.2545, t: 'ramp_qalyub', d: 'ramp_qalyub_d' },
-            { lat: 30.1660, lng: 31.2880, t: 'ramp_mostorod', d: 'ramp_mostorod_d' },
-            { lat: 30.1470, lng: 31.3660, t: 'ramp_darsalam', d: 'ramp_darsalam_d' },
-            { lat: 30.1535, lng: 31.4085, t: 'ramp_adly', d: 'ramp_adly_d' }
-        ],
-        ksa: [
-            { lat: 24.745, lng: 46.645, t: 'ramp_qalyub', d: 'ramp_qalyub_d' },
-            { lat: 24.620, lng: 46.730, t: 'ramp_mostorod', d: 'ramp_mostorod_d' },
-            { lat: 24.555, lng: 46.680, t: 'ramp_darsalam', d: 'ramp_darsalam_d' },
-            { lat: 24.530, lng: 46.655, t: 'ramp_adly', d: 'ramp_adly_d' }
-        ],
-        uae: [
-            { lat: 25.230, lng: 55.270, t: 'ramp_qalyub', d: 'ramp_qalyub_d' },
-            { lat: 25.150, lng: 55.220, t: 'ramp_mostorod', d: 'ramp_mostorod_d' },
-            { lat: 25.120, lng: 55.195, t: 'ramp_darsalam', d: 'ramp_darsalam_d' },
-            { lat: 25.080, lng: 55.155, t: 'ramp_adly', d: 'ramp_adly_d' }
-        ],
-        jordan: [
-            { lat: 31.970, lng: 35.930, t: 'ramp_qalyub', d: 'ramp_qalyub_d' },
-            { lat: 31.920, lng: 35.965, t: 'ramp_mostorod', d: 'ramp_mostorod_d' },
-            { lat: 31.890, lng: 35.990, t: 'ramp_darsalam', d: 'ramp_darsalam_d' },
-            { lat: 31.840, lng: 36.035, t: 'ramp_adly', d: 'ramp_adly_d' }
-        ]
-    };
-    var rampPoints = rampSets[currentCorridor] || rampSets.egypt;
-    rrMarkers.forEach(function (entry) { if (entry.marker) entry.marker.setMap(null); });
-    rrMarkers = [];
-    rampPoints.forEach(function (rp) {
-        var m = new google.maps.Marker({
-            position: { lat: rp.lat, lng: rp.lng },
-            map: rrMap,
-            title: t(rp.t),
-            icon: {
-                path: google.maps.SymbolPath.CIRCLE,
-                scale: 8,
-                fillColor: '#ef4444',
-                fillOpacity: 0.9,
-                strokeColor: '#fff',
-                strokeWeight: 2,
-                zIndex: 100
-            }
-        });
-        var iwContent = '<div style="min-width:260px"><strong>' + t(rp.t) + '</strong><br>'
-            + '<span style="font-size:12px;color:#334155">' + t(rp.d) + '</span></div>';
-        var iw = new google.maps.InfoWindow({ content: iwContent });
-        m.addListener('click', function () { iw.open(rrMap, m); });
-        rrMarkers.push({ marker: m, iw: iw, t: rp.t, d: rp.d, mk: rp });
-    });
-}
-
-// ══════════════════════════════════════════════════════════
-// Live Traffic Telemetry Feed (simulated Cairo density bridge)
-// ══════════════════════════════════════════════════════════
-function startLiveTrafficFeed() {
-  if (window._rrFeed) return;
-  window._rrFeed = setInterval(function () {
-    var tm = Date.now() / 1000;
-    liveTraffic.volume = Math.max(0.15, Math.min(0.98, 0.55 + 0.32 * Math.sin(tm / 12) + 0.12 * Math.random()));
-    liveTraffic.hvShare = Math.max(0.08, Math.min(0.45, 0.18 + 0.07 * Math.sin(tm / 20) + 0.03 * Math.random()));
-    liveTraffic.speed = Math.round(35 + 30 * (1 - liveTraffic.volume));
-    liveTraffic.weather = liveTraffic.volume > 0.72 ? 'Hazy' : 'Clear';
-    liveTraffic.ts = Date.now();
-    updateLiveTelemetry();
-    updatePhysicsBox(rrMPR);
-    updateEnvTracker(rrMPR);
-  }, 2500);
-  updateLiveTelemetry();
-}
-function updateLiveTelemetry() {
-  var vol = document.getElementById('live-vol');
-  var hv = document.getElementById('live-hv');
-  var cat = document.getElementById('live-cat');
-  var wth = document.getElementById('live-weather');
-  var catTxt, catCls;
-  if (liveTraffic.volume > 0.75) { catTxt = 'Severe Congestion'; catCls = 'text-red-300'; }
-  else if (liveTraffic.volume > 0.5) { catTxt = 'Heavy'; catCls = 'text-yellow-300'; }
-  else { catTxt = 'Moderate'; catCls = 'text-green-300'; }
-  if (vol) vol.textContent = Math.round(liveTraffic.volume * 100) + '%';
-  if (hv) hv.textContent = Math.round(liveTraffic.hvShare * 100) + '%';
-  if (wth) wth.textContent = liveTraffic.weather;
-  if (cat) { cat.textContent = catTxt; cat.className = 'font-mono ' + catCls; }
-}
-
-// ══════════════════════════════════════════════════════════
-// Canvas Overlay Vehicle Simulation (Two-Way + Scenario A/B)
-// ══════════════════════════════════════════════════════════
-function routePoint(path, frac) {
-  if (!path._cum) {
-    var cum = [0];
-    for (var i = 1; i < path.length; i++) {
-      var a = path[i - 1], b = path[i];
-      cum.push(cum[i - 1] + Math.hypot(b.lat - a.lat, b.lng - a.lng));
-    }
-    path._cum = cum; path._total = cum[cum.length - 1];
-  }
-  var target = frac * path._total;
-  for (var j = 1; j < path.length; j++) {
-    if (path._cum[j] >= target) {
-      var seg = path._cum[j] - path._cum[j - 1];
-      var r = seg > 0 ? (target - path._cum[j - 1]) / seg : 0;
-      return { lat: path[j - 1].lat + (path[j].lat - path[j - 1].lat) * r, lng: path[j - 1].lng + (path[j].lng - path[j - 1].lng) * r };
-    }
-  }
-  return path[path.length - 1];
+function loadGoogleMaps() {
+  // Replaced Google Maps (billing/key issues) with Leaflet + OpenStreetMap (free).
+  if (typeof L !== 'undefined') { initRingRoadMap(); return; }
+  var el = document.getElementById('ringroad-map');
+  if (el) el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Map library (Leaflet/OSM) not loaded. Please allow unpkg.com or host Leaflet locally.</div>';
 }
 
 function RingRoadOverlay(map) {
@@ -2248,26 +2149,6 @@ RingRoadOverlay.prototype.draw = function () {
 };
 
 
-function loadGoogleMaps() {
-  if (typeof google !== 'undefined' && google.maps) { initRingRoadMap(); return; }
-  var s = document.createElement('script');
-  s.src = 'https://maps.googleapis.com/maps/api/js?key=' + GOOGLE_API_KEY + '&callback=initRingRoadMap';
-  s.async = true; s.defer = true;
-  s.referrerPolicy = 'no-referrer-when-downgrade';
-  s.onerror = function () {
-    var el = document.getElementById('ringroad-map');
-    if (el) el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Google Maps script failed to load. <br>Ensure the API key is valid and Maps JavaScript API is enabled.<br><small>Current protocol: ' + window.location.protocol + '</small></div>';
-  };
-  document.head.appendChild(s);
-  // Verify callback was invoked within 10 seconds
-  setTimeout(function() {
-    if (!rrMap && typeof google !== 'undefined' && google.maps) {
-      var el = document.getElementById('ringroad-map');
-      if (el) el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Google Maps loaded but map initialization failed.<br>Ensure the API key is valid and Maps JavaScript API is enabled.</div>';
-    }
-  }, 10000);
-}
-
 function setScenario(s) {
   rrScenario = s;
   currentScenario = s;
@@ -2279,8 +2160,9 @@ function setScenario(s) {
   if (b) b.className = s === 'B'
     ? 'px-6 py-2 rounded-lg font-medium bg-green-500/20 border border-green-400 text-green-300 hover:bg-green-500/30 transition active'
     : 'px-6 py-2 rounded-lg font-medium bg-slate-600/20 border border-slate-500 text-slate-400 hover:bg-green-500/30 transition';
+  var targetMpr = (s === 'B' ? 90 : 10);
   var sl = document.getElementById('mpr-slider');
-  if (sl) { sl.value = (s === 'B' ? 90 : 10); updateMPR(sl.value); 
+  if (sl) { sl.value = targetMpr; updateMPR(sl.value); 
     // visual segmented sync
     var bA = document.getElementById('scenario-a-btn');
     var bB = document.getElementById('scenario-b-btn');
@@ -2468,25 +2350,19 @@ function switchCorridor(country) {
   if (!CORRIDORS[country] || !rrMap) return;
   currentCorridor = country;
   var cor = CORRIDORS[country];
-  // Clear existing polylines
-  if (rrPolyA) { rrPolyA.setMap(null); rrPolyA = null; }
-  if (rrPolyB) { rrPolyB.setMap(null); rrPolyB = null; }
-  // Clear existing markers
-  rrMarkers.forEach(function(o) { if (o.marker) o.marker.setMap(null); });
+  // Clear existing polylines/markers (Google or Leaflet)
+  try { if (rrPolyA && rrPolyA.setMap) rrPolyA.setMap(null); if (rrPolyA && rrPolyA.remove) rrPolyA.remove(); } catch(e) {}
+  try { if (rrPolyB && rrPolyB.setMap) rrPolyB.setMap(null); if (rrPolyB && rrPolyB.remove) rrPolyB.remove(); } catch(e) {}
+  rrPolyA = null; rrPolyB = null;
+  rrMarkers.forEach(function(o) { try { if (o.marker && o.marker.setMap) o.marker.setMap(null); if (o.marker && o.marker.remove) o.marker.remove(); } catch(e) {} });
   rrMarkers = [];
-  // Remove old overlay
-  if (rrOverlay) { rrOverlay.setMap(null); rrOverlay = null; rrOverlay = null; }
-  // Clear directions renderer
-  if (rrDirectionsRenderer) { rrDirectionsRenderer.setMap(null); rrDirectionsRenderer = null; }
+  if (rrOverlay && rrOverlay.setMap) { try { rrOverlay.setMap(null); } catch(e) {} }
+  rrOverlay = null;
+  if (rrDirectionsRenderer && rrDirectionsRenderer.setMap) { try { rrDirectionsRenderer.setMap(null); } catch(e) {} rrDirectionsRenderer = null; }
   rrSnappedPath = null; rrSnappedPathB = null;
-  clearCaseInterchanges();
-  // Re-route with DirectionsService for new corridor
-  initializeHighFidelityRingRoadMap(cor);
-  // New overlay
-  rrOverlay = new RingRoadOverlay(rrMap);
-  updateRingRoadStyle(rrMPR);
-  fetchAirQuality();
-  fetchWeather();
+  try { clearCaseInterchanges(); } catch(e) {}
+  // Re-init map for new corridor (Leaflet/OSM)
+  initRingRoadMap();
 }
 
 function selectCountry(country) {
@@ -2812,29 +2688,16 @@ function _dl(name, text) {
 }
 function _tauFromMPR(mpr) { return +(1.2 - mpr * 0.006).toFixed(2); }
 function exportSUMO() {
-  var s = ['<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">'];
-  s.push('  <!-- Generated by SAE AutoSim Hub | MPR ' + rrMPR + '% | ' + new Date().toISOString() + ' -->');
-  s.push('  <vType id="avManaged" vClass="passenger" carFollowModel="Krauss" tau="' + _tauFromMPR(rrMPR) + '" accel="2.60" decel="4.50" sigma="' + (0.5 * (1 - rrMPR / 100)).toFixed(2) + '" maxSpeed="33.33" lcCooperative="' + (rrMPR / 100 * 2).toFixed(2) + '"/>');
-  s.push('  <vType id="chaoticMicrobus" vClass="bus" carFollowModel="Krauss" tau="1.80" accel="1.20" decel="3.40" sigma="0.70" maxSpeed="19.44" lcImpatience="0.85"/>');
-  s.push('  <vType id="mlaiky" vClass="moped" carFollowModel="Krauss" tau="1.10" accel="1.90" decel="4.00" sigma="0.75" maxSpeed="13.89"/>');
-  s.push('</additional>');
-  _dl('sae_fleet_mpr' + rrMPR + '.add.xml', s.join('\n'));
+  var mpr = (typeof rrMPR !== 'undefined' ? rrMPR : 0) / 100;
+  // Use the same source-of-truth generator (profiles from FLEET). Exports route file + companion net.
+  _dl('sae_sumo_fleet_mpr' + Math.round(mpr*100) + '.rou.xml', generateSUMO(mpr));
+  _dl('sae_sumo_ring_mpr' + Math.round(mpr*100) + '.net.xml', generateSUMONet());
 }
 function exportVISSIM() {
-  var s = [];
-  s.push('-- SAE AutoSim Hub VISSIM calibration snippet | MPR ' + rrMPR + '%');
-  s.push('-- Wiedemann 99 parameters adjusted for AV penetration');
-  s.push('[VEHICLE_CLASSES]');
-  s.push('-- Class      CC0   CC1   CC2  Tau[s]  Accel  Decel');
-  s.push('AV-MANAGED    1.35  0.55  2.40  ' + _tauFromMPR(rrMPR) + '   2.60   4.50');
-  s.push('MICROBUS-L0   1.50  0.90  4.00  1.80    1.20   3.40');
-  s.push('MLAIKY-L0     1.20  0.60  3.10  1.10    1.90   4.00');
-  s.push('');
-  s.push('[DESIRED_SPEED_DECISIONS] -- grade +3.5% incline segment');
-  s.push('InclineFactor = 0.92');
-  s.push('');
-  s.push('[SIMULATION] Resolution=' + Math.max(2, Math.round(rrMPR / 25)) + ' TimeScale=1.0 Seed=2026');
-  _dl('sae_vissim_mpr' + rrMPR + '.inp', s.join('\n'));
+  // Honest export: documented parameter table, NOT a real PTV .inpx project.
+  var mpr = (typeof rrMPR !== 'undefined' ? rrMPR : 0) / 100;
+  var csv = generateVISSIM(mpr);
+  _dl('sae_vissim_wiedemann99_params_mpr' + Math.round(mpr*100) + '.csv', csv);
 }
 function exportReport() {
   if (!window.jspdf || !jspdf.jsPDF) { showToast('PDF library not loaded'); return; }
@@ -2852,7 +2715,7 @@ function exportReport() {
     ['Avg PET', ssamData.petAvg.toFixed(1) + ' s'],
     ['Rear-End conflicts', ssamData.rearEnd + ' /h'],
     ['Lane-Change conflicts', ssamData.laneChange + ' /h'],
-    ['Capacity', (1850 + Math.round(rrMPR * 11)) + ' veh/h/lane'],
+    ['Capacity', Math.round(1800 + (rrMPR / 100) * 1400).toLocaleString() + ' veh/h/lane'],
     ['Conflict status', ssamData.ttcAvg >= 2.0 ? 'RESOLVED' : 'UNRESOLVED']
   ];
   rows.forEach(function(r){ doc.text(r[0]+':', 14, y); doc.text(String(r[1]), 70, y); y += 7; });
@@ -3191,7 +3054,7 @@ function generatePDFReport() {
     y += 10;
     doc.setFontSize(8);
     doc.setTextColor(120);
-    doc.text('Reference: SAE J3016, HCM 6th Edition, Wiedemann 99, NCHRP Report 586, USDOT BCA (2022)', 20, y);
+    doc.text('Reference (illustrative): SAE J3016, HCM 6th Ed., Wiedemann 99, FHWA Road Weather Mgmt / HCM weather factors, USDOT BCA (2022)', 20, y);
     doc.text('Proprietary Research Platform Powered by Fimtosoft. All Rights Reserved. (c) 2026', pageWidth / 2, y + 5, { align: 'center' });
     doc.save('SAE_AutoSim_Report_' + new Date().toISOString().split('T')[0] + '.pdf');
     showToast('PDF report downloaded successfully');
@@ -3412,6 +3275,8 @@ function setView(v) {
         setTimeout(function () {
             var t = document.getElementById('ringroad');
             if (t) t.scrollIntoView({ behavior: 'smooth' });
+            // Leaflet needs a size refresh when the case view becomes visible.
+            try { if (rrMap && typeof rrMap.invalidateSize === 'function') rrMap.invalidateSize(); } catch (e) {}
         }, 150);
     } else { window.scrollTo({ top: 0, behavior: 'smooth' }); }
     updateURL();
@@ -3515,14 +3380,9 @@ function refreshUnits() {
 
 // ─── 5. CAPACITY (documented bands) ───
 function capacityAtMPR(mpr) {
-    var base = 1900, gain;
-    if (mpr <= 20) gain = (mpr / 20) * 0.03;
-    else if (mpr <= 30) gain = 0.03 + ((mpr - 20) / 10) * 0.04;
-    else if (mpr <= 50) gain = 0.07 + ((mpr - 30) / 20) * 0.18;
-    else if (mpr <= 70) gain = 0.25 + ((mpr - 50) / 20) * 0.15;
-    else if (mpr <= 90) gain = 0.40 + ((mpr - 70) / 20) * 0.35;
-    else gain = 0.75 + ((mpr - 90) / 10) * 0.45;
-    return Math.round(base * (1 + gain));
+    // ONE shared capacity formula: 1,800 @ 0% MPR -> 3,200 @ 100% MPR.
+    var m = Math.max(0, Math.min(100, +mpr || 0));
+    return Math.round(1800 + (m / 100) * 1400);
 }
 
 // ─── 6. SHARE STATE ───
@@ -3531,19 +3391,22 @@ var RING_CENTERLINE_REAL = [[30.14948, 31.417706], [30.149493, 31.417037], [30.1
 var BLACKSPOTS = [{"n": "تبادل مؤسسة الزكاة", "en": "El-Zakat Foundation Interchange", "frac": 0.33, "imp": -0.65, "cause": "عبور مشاة عشوائي + تجمعات ميكروباص قرب مداخل المرج"}, {"n": "محور الرشاحة (الخصوص)", "en": "El-Rashah Axis (El-Khosous)", "frac": 0.45, "imp": -0.75, "cause": "سلوك الميكروباص يقلل سعة الحارة اليمنى حتى 40%"}, {"n": "كبري المسترود", "en": "Mostorod Bridge", "frac": 0.8, "imp": -0.5, "cause": "اندماج شاحنات ثقيلة من طريق الإسماعيلية القنوية"}, {"n": "مخرج المرج الجديد", "en": "New El-Marg Exit", "frac": 0.38, "imp": -0.8, "cause": "تشبع توكتوك وميكروباص مع تراجع طابور حتى 3 كم على الدائري"}, {"n": "تبادل القليوبية", "en": "Qalyub Interchange (Alex Agri Rd)", "frac": 1.0, "imp": -0.6, "cause": "اختناق إنشائي عند الدمج مع طريق الإسكندرية الزراعي"}];
 var BASSOU_COUNTS = [["ملاكي", 1.0, 814, 586], ["ميكروباص", 1.5, 306, 284], ["أتوبيس", 2.5, 57, 65], ["ربع نقل", 2.0, 344, 312], ["نصف نقل", 2.5, 204, 141], ["موتوسيكل وأخرى", 0.33, 150, 153]];
 var SIM_TRAVELTIME = [["Conventional (SAE 0)", 1155, 503.4, 2.93], ["L1 Assist", 188, 384.6, 4.17], ["L2 Partial", 142, 360.6, 5.89], ["L3 Conditional", 158, 309.8, 7.07], ["L4 High", 163, 282.7, 7.5], ["L5 Full", 156, 314.1, 7.5]];
-var FEATURES = [{"no": 1, "feat": "Forward Collision Avoidance", "desc": "Intervenes with automatic braking faster than human reaction.", "level": "2--5", "tech": "AEB & Radar"}, {"no": 2, "feat": "Thermal Night Vision", "desc": "Detects objects in total darkness via thermal emissions.", "level": "3--5", "tech": "FIR Sensors"}, {"no": 3, "feat": "Platooning", "desc": "Vehicles traveling in a synchronized convoy to reduce drag.", "level": "4--5", "tech": "V2V Comms"}, {"no": 4, "feat": "Surround Laser Scanning", "desc": "Real-time 3D mapping of the environment with precision.", "level": "3--5", "tech": "LiDAR 3D"}, {"no": 5, "feat": "Dynamic Energy Efficiency", "desc": "Path and speed optimization based on road topography.", "level": "4--5", "tech": "Eco-Routing"}, {"no": 6, "feat": "Full Automated Valet Parking", "desc": "Vehicle searches for a spot and parks without passengers.", "level": "4", "tech": "Ultrasonic"}, {"no": 7, "feat": "Human Behavior Prediction", "desc": "Predicts pedestrian intent to cross before the action begins.", "level": "4--5", "tech": "Deep Learning"}, {"no": 8, "feat": "Over-the-Air (OTA) Updates", "desc": "Cloud-based software upgrades without physical maintenance.", "level": "2--5", "tech": "OTA / Cloud"}, {"no": 9, "feat": "Disability Independence", "desc": "Enables blind individuals to commute without a human escort.", "level": "5", "tech": "HMI AI"}, {"no": 10, "feat": "Smart Intersection Management", "desc": "Coordination with traffic lights to cross without stopping.", "level": "5", "tech": "V2X Protocols"}, {"no": 11, "feat": "Headway Distance Reduction", "desc": "Increases road capacity by minimizing gaps between vehicles.", "level": "4--5", "tech": "mmWave Radar"}, {"no": 12, "feat": "Live HD Mapping", "desc": "Maps that update instantly to include roadworks and hazards.", "level": "3--4", "tech": "HD Mapping"}, {"no": 13, "feat": "Vital Signs Monitoring", "desc": "Re-routes to a hospital upon detecting a heart attack.", "level": "4--5", "tech": "Bio-Sensors"}, {"no": 14, "feat": "Urban Space Reclamation", "desc": "Converting parking lots into green community spaces.", "level": "4--5", "tech": "Fleet AI"}, {"no": 15, "feat": "Mobile Office Concept", "desc": "Rotating seats and removing controls for a productive cabin.", "level": "4--5", "tech": "Modular Design"}, {"no": 16, "feat": "Fog Penetration Vision", "desc": "Radar waves to provide digital visibility in dense fog.", "level": "4--5", "tech": "GPR / Radar"}, {"no": 17, "feat": "Emergency Vehicle Detection", "desc": "Identifies sirens and clears the path immediately.", "level": "4--5", "tech": "Audio Pattern"}, {"no": 18, "feat": "Intelligent Regen-Braking", "desc": "Captures kinetic energy to charge batteries during slowing.", "level": "4--5", "tech": "Energy Recovery"}, {"no": 19, "feat": "Pedestrian Intent Analysis", "desc": "Reads body language to determine intent to cross.", "level": "4--5", "tech": "Computer Vision"}, {"no": 20, "feat": "Real-time Path Planning", "desc": "Calculates safest path during sudden obstacles instantly.", "level": "4--5", "tech": "Path Planning"}, {"no": 21, "feat": "Insurance Premium Reduction", "desc": "Lower insurance costs due to reliance on reliable software.", "level": "5", "tech": "Actuarial AI"}, {"no": 22, "feat": "Automated Self-Charging", "desc": "Vehicle re-routes to a dock and plugs in robotically.", "level": "4--5", "tech": "Robotic Plug"}, {"no": 23, "feat": "Speed Synchronization", "desc": "Synchronizing fleet speeds to prevent traffic waves.", "level": "3--5", "tech": "Edge Computing"}, {"no": 24, "feat": "Drive-by-Wire Systems", "desc": "Replacing mechanical links with full electronic controls.", "level": "5", "tech": "Drive-by-Wire"}, {"no": 25, "feat": "Autonomous Delivery (Robo-van)", "desc": "Last-mile delivery bots for automated doorstep service.", "level": "4--5", "tech": "Last-mile AI"}, {"no": 26, "feat": "Tire Longevity Optimization", "desc": "Precise torque distribution to prevent uneven wear.", "level": "4--5", "tech": "Torque Vectoring"}, {"no": 27, "feat": "Immersive In-car Entertainment", "desc": "Converting windows into smart AR/VR interactive displays.", "level": "4--5", "tech": "In-car AR/VR"}, {"no": 28, "feat": "Predictive Diagnostics", "desc": "Automated maintenance requests before mechanical failure.", "level": "2--5", "tech": "Predictive Maint"}, {"no": 29, "feat": "Cyber Encryption", "desc": "Protecting passenger data and travel routes from hacking.", "level": "4--5", "tech": "Cybersecurity"}, {"no": 30, "feat": "Moral Logic Algorithms", "desc": "Programmed fair decision-making in moral dilemmas.", "level": "5", "tech": "Moral Logic"}, {"no": 31, "feat": "Travel Time Reduction", "desc": "40% reduction in travel time via dynamic routing.", "level": "4--5", "tech": "Dynamic Routing"}, {"no": 32, "feat": "Rear-End Collision Zeroing", "desc": "Eliminating serial crashes via digital coordination.", "level": "3--5", "tech": "V2V Comms"}, {"no": 33, "feat": "Road Capacity Expansion", "desc": "Doubling lane capacity by reducing digital buffers.", "level": "5", "tech": "CACC Tech"}, {"no": 34, "feat": "Congestion Dissipation", "desc": "Preventing \"phantom traffic\" via steady-flow speeds.", "level": "4--5", "tech": "Flow Control AI"}, {"no": 35, "feat": "Wait Time Reduction", "desc": "Proactive vehicle distribution in high-demand zones.", "level": "5", "tech": "Demand Prediction"}, {"no": 36, "feat": "Carbon Footprint Mitigation", "desc": "60% emission reduction via electric fleet optimization.", "level": "4--5", "tech": "Eco-Driving"}, {"no": 37, "feat": "Intersection Delay Efficiency", "desc": "80% delay reduction via stop-free coordination.", "level": "5", "tech": "V2I Intersection"}, {"no": 38, "feat": "Brake & Tire Emission Savings", "desc": "Reducing particles via smooth electromagnetic braking.", "level": "4--5", "tech": "Regen-Braking"}, {"no": 39, "feat": "\"Dead Space\" Reclamation", "desc": "Converting parking surfaces to green belts.", "level": "5", "tech": "Fleet Management"}, {"no": 40, "feat": "Transit Flow Integration", "desc": "Syncing AV buses with private cars to prevent overlap.", "level": "4--5", "tech": "Multi-Modal Sync"}];
+var FEATURES = [{"no": 1, "feat": "Forward Collision Avoidance", "desc": "Intervenes with automatic braking faster than human reaction.", "level": "2--5", "tech": "AEB & Radar"}, {"no": 2, "feat": "Thermal Night Vision", "desc": "Detects objects in total darkness via thermal emissions.", "level": "3--5", "tech": "FIR Sensors"}, {"no": 3, "feat": "Platooning", "desc": "Vehicles traveling in a synchronized convoy to reduce drag.", "level": "4--5", "tech": "V2V Comms"}, {"no": 4, "feat": "Surround Laser Scanning", "desc": "Real-time 3D mapping of the environment with precision.", "level": "3--5", "tech": "LiDAR 3D"}, {"no": 5, "feat": "Dynamic Energy Efficiency", "desc": "Path and speed optimization based on road topography.", "level": "4--5", "tech": "Eco-Routing"}, {"no": 6, "feat": "Full Automated Valet Parking", "desc": "Vehicle searches for a spot and parks without passengers.", "level": "4", "tech": "Ultrasonic"}, {"no": 7, "feat": "Human Behavior Prediction", "desc": "Predicts pedestrian intent to cross before the action begins.", "level": "4--5", "tech": "Deep Learning"}, {"no": 8, "feat": "Over-the-Air (OTA) Updates", "desc": "Cloud-based software upgrades without physical maintenance.", "level": "2--5", "tech": "OTA / Cloud"}, {"no": 9, "feat": "Disability Independence", "desc": "Enables blind individuals to commute without a human escort.", "level": "5", "tech": "HMI AI"}, {"no": 10, "feat": "Smart Intersection Management", "desc": "Coordination with traffic lights to cross without stopping.", "level": "5", "tech": "V2X Protocols"}, {"no": 11, "feat": "Headway Distance Reduction", "desc": "Increases road capacity by minimizing gaps between vehicles.", "level": "4--5", "tech": "mmWave Radar"}, {"no": 12, "feat": "Live HD Mapping", "desc": "Maps that update instantly to include roadworks and hazards.", "level": "3--4", "tech": "HD Mapping"}, {"no": 13, "feat": "Vital Signs Monitoring", "desc": "Re-routes to a hospital upon detecting a heart attack.", "level": "4--5", "tech": "Bio-Sensors"}, {"no": 14, "feat": "Urban Space Reclamation", "desc": "Converting parking lots into green community spaces.", "level": "4--5", "tech": "Fleet AI"}, {"no": 15, "feat": "Mobile Office Concept", "desc": "Rotating seats and removing controls for a productive cabin.", "level": "4--5", "tech": "Modular Design"}, {"no": 16, "feat": "Fog Penetration Vision", "desc": "Radar waves to provide digital visibility in dense fog.", "level": "4--5", "tech": "GPR / Radar"}, {"no": 17, "feat": "Emergency Vehicle Detection", "desc": "Identifies sirens and clears the path immediately.", "level": "4--5", "tech": "Audio Pattern"}, {"no": 18, "feat": "Intelligent Regen-Braking", "desc": "Captures kinetic energy to charge batteries during slowing.", "level": "4--5", "tech": "Energy Recovery"}, {"no": 19, "feat": "Pedestrian Intent Analysis", "desc": "Reads body language to determine intent to cross.", "level": "4--5", "tech": "Computer Vision"}, {"no": 20, "feat": "Real-time Path Planning", "desc": "Calculates safest path during sudden obstacles instantly.", "level": "4--5", "tech": "Path Planning"}, {"no": 21, "feat": "Insurance Premium Reduction", "desc": "Lower insurance costs due to reliance on reliable software.", "level": "5", "tech": "Actuarial AI"}, {"no": 22, "feat": "Automated Self-Charging", "desc": "Vehicle re-routes to a dock and plugs in robotically.", "level": "4--5", "tech": "Robotic Plug"}, {"no": 23, "feat": "Speed Synchronization", "desc": "Synchronizing fleet speeds to prevent traffic waves.", "level": "3--5", "tech": "Edge Computing"}, {"no": 24, "feat": "Drive-by-Wire Systems", "desc": "Replacing mechanical links with full electronic controls.", "level": "5", "tech": "Drive-by-Wire"}, {"no": 25, "feat": "Autonomous Delivery (Robo-van)", "desc": "Last-mile delivery bots for automated doorstep service.", "level": "4--5", "tech": "Last-mile AI"}, {"no": 26, "feat": "Tire Longevity Optimization", "desc": "Precise torque distribution to prevent uneven wear.", "level": "4--5", "tech": "Torque Vectoring"}, {"no": 27, "feat": "Immersive In-car Entertainment", "desc": "Converting windows into smart AR/VR interactive displays.", "level": "4--5", "tech": "In-car AR/VR"}, {"no": 28, "feat": "Predictive Diagnostics", "desc": "Automated maintenance requests before mechanical failure.", "level": "2--5", "tech": "Predictive Maint"}, {"no": 29, "feat": "Cyber Encryption", "desc": "Protecting passenger data and travel routes from hacking.", "level": "4--5", "tech": "Cybersecurity"}, {"no": 30, "feat": "Moral Logic Algorithms", "desc": "Programmed fair decision-making in moral dilemmas.", "level": "5", "tech": "Moral Logic"}, {"no": 31, "feat": "Travel Time Reduction", "desc": "Illustrative claim: travel-time reduction via dynamic routing (not measured on this corridor).", "level": "4--5", "tech": "Dynamic Routing"}, {"no": 32, "feat": "Rear-End Collision Zeroing", "desc": "Eliminating serial crashes via digital coordination.", "level": "3--5", "tech": "V2V Comms"}, {"no": 33, "feat": "Road Capacity Expansion", "desc": "Illustrative claim: higher lane capacity by reducing digital buffers (not measured on this corridor).", "level": "5", "tech": "CACC Tech"}, {"no": 34, "feat": "Congestion Dissipation", "desc": "Preventing \"phantom traffic\" via steady-flow speeds.", "level": "4--5", "tech": "Flow Control AI"}, {"no": 35, "feat": "Wait Time Reduction", "desc": "Proactive vehicle distribution in high-demand zones.", "level": "5", "tech": "Demand Prediction"}, {"no": 36, "feat": "Carbon Footprint Mitigation", "desc": "Illustrative claim: emission reduction via electric fleet optimization (not measured on this corridor).", "level": "4--5", "tech": "Eco-Driving"}, {"no": 37, "feat": "Intersection Delay Efficiency", "desc": "Illustrative claim: delay reduction via stop-free coordination (not measured on this corridor).", "level": "5", "tech": "V2I Intersection"}, {"no": 38, "feat": "Brake & Tire Emission Savings", "desc": "Reducing particles via smooth electromagnetic braking.", "level": "4--5", "tech": "Regen-Braking"}, {"no": 39, "feat": "\"Dead Space\" Reclamation", "desc": "Converting parking surfaces to green belts.", "level": "5", "tech": "Fleet Management"}, {"no": 40, "feat": "Transit Flow Integration", "desc": "Syncing AV buses with private cars to prevent overlap.", "level": "4--5", "tech": "Multi-Modal Sync"}];
 
 function renderTravelTimes() {
     var el = document.getElementById('fd-sim-table'); if (!el) return;
+    var distKm = 3.05; // segment distance used for this table (km)
     var base = SIM_TRAVELTIME[0][2], h = '';
     SIM_TRAVELTIME.forEach(function (r) {
         var save = (base - r[2]) / base * 100;
         var col = save >= 38 ? '#22c55e' : save >= 25 ? '#84cc16' : save > 0 ? '#eab308' : '#ef4444';
+        // Recompute speed from distance and time (not stored m/s) to avoid stale/wrong column values.
+        var speedKmh = distKm / (r[2] / 3600);
         h += '<tr class="border-b border-slate-700"><td class="py-1.5">' + r[0] + '</td>'
           + '<td class="text-center font-mono">' + r[1] + '</td>'
           + '<td class="text-center font-mono">' + r[2].toFixed(0) + 's</td>'
-          + '<td class="text-center font-mono">' + (r[3] * 3.6).toFixed(1) + '</td>'
-          + '<td class="text-center font-bold" style="color:' + col + '">' + save.toFixed(1) + '%</td></tr>';
+          + '<td class="text-center font-mono">' + speedKmh.toFixed(1) + '</td>'
+          + '<td class="text-center font-bold" style="color:' + col + '">' + (r[0].indexOf('Conventional')>=0 ? '—' : (save>0?'-':'+' ) + Math.abs(save).toFixed(1) + '%') + '</td></tr>';
     });
     el.innerHTML = h;
     var best = Math.min.apply(null, SIM_TRAVELTIME.slice(1).map(function (r) { return r[2]; }));
@@ -3580,7 +3443,7 @@ function renderCounts() {
       + '<td class="text-center font-mono">' + tot2 + '</td></tr>'
       + '<tr class="text-xs text-slate-400"><td colspan="5">معدل بالساعة (×4): عدلي منصور '
       + Math.round(pcu * 4) + ' PCU/h | 6 أكتوبر ' + Math.round(pcu2 * 4)
-      + ' PCU/h — محطة باسوس 10:00–10:30</td></tr>';
+      + ' PCU/h — محطة باسوس، نافذة 30 دقيقة واحدة (10:00–10:30)، الاتجاهان: عدلي منصور / 6 أكتوبر، التاريخ/عدد الحارات: غير مُسجّل في المصدر</td></tr>';
     el.innerHTML = h;
 }
 function renderKPI() {
@@ -3623,21 +3486,35 @@ function focusBlackSpot(i) {
     var b = BLACKSPOTS[i]; if (!b || b.frac == null || typeof rrMap === 'undefined' || !rrMap) return;
     var p = RING_CENTERLINE_REAL[Math.min(RING_CENTERLINE_REAL.length - 1,
             Math.round(b.frac * (RING_CENTERLINE_REAL.length - 1)))];
-    var ll = new google.maps.LatLng(p[0], p[1]);
-    if (!_bsMarker) {
-        _bsMarker = new google.maps.Marker({ map: rrMap, zIndex: 999,
-            icon: { path: google.maps.SymbolPath.CIRCLE, scale: 11,
-                    fillColor: '#f97316', fillOpacity: .95, strokeColor: '#fff', strokeWeight: 3 } });
-        _bsIW = new google.maps.InfoWindow();
-    }
-    _bsMarker.setPosition(ll); _bsMarker.setTitle(b.en);
-    _bsIW.setContent('<div style="min-width:220px;font-family:Tahoma"><b>' + b.n + '</b><br>'
+    var latlng = [p[0], p[1]];
+    var content = '<div style="min-width:220px;font-family:Tahoma"><b>' + b.n + '</b><br>'
         + '<small style="color:#555" dir="ltr">' + b.en + '</small><hr style="margin:4px 0">'
         + '<span style="font-size:12px">' + b.cause + '</span><br>'
-        + '<span style="color:#ea580c;font-weight:bold">Speed impact: ' + b.imp.toFixed(2) + '</span></div>');
-    _bsIW.open(rrMap, _bsMarker);
-    rrMap.panTo(ll);
-    if (rrMap.getZoom() < 12) rrMap.setZoom(13);
+        + '<span style="color:#ea580c;font-weight:bold">Speed impact: ' + b.imp.toFixed(2) + '</span></div>';
+    // Leaflet / OpenStreetMap path
+    if (typeof L !== 'undefined' && rrMap && typeof rrMap.setView === 'function') {
+        if (!_bsMarker) {
+            _bsMarker = L.circleMarker(latlng, { radius: 10, color: '#fff', weight: 3, fillColor: '#f97316', fillOpacity: 0.95 }).addTo(rrMap);
+            _bsIW = null;
+        } else {
+            _bsMarker.setLatLng(latlng);
+        }
+        _bsMarker.bindPopup(content).openPopup();
+        rrMap.setView(latlng, Math.max(rrMap.getZoom ? rrMap.getZoom() : 12, 13));
+        return;
+    }
+    // Legacy Google fallback (if ever present)
+    if (typeof google !== 'undefined' && google.maps) {
+        var ll = new google.maps.LatLng(p[0], p[1]);
+        if (!_bsMarker) {
+            _bsMarker = new google.maps.Marker({ map: rrMap, zIndex: 999 });
+            _bsIW = new google.maps.InfoWindow();
+        }
+        _bsMarker.setPosition(ll);
+        _bsIW.setContent(content);
+        _bsIW.open(rrMap, _bsMarker);
+        rrMap.panTo(ll);
+    }
 }
 
 // ─── 9. CASE INTERCHANGES + LEGEND ───
@@ -3658,30 +3535,28 @@ function icChainage(frac) {
 }
 var _icMarkers = [];
 function clearCaseInterchanges() {
-    _icMarkers.forEach(function (m) { m.setMap(null); });
+    _icMarkers.forEach(function (m) {
+        try { if (m && m.setMap) m.setMap(null); } catch(e) {}
+        try { if (m && m.remove) m.remove(); } catch(e) {}
+    });
     _icMarkers = [];
     var lg = document.getElementById('case-legend'); if (lg) lg.remove();
 }
 function drawCaseInterchanges() {
     clearCaseInterchanges();
-    if (currentCorridor !== 'egypt' || !RING_CENTERLINE_REAL.length || !rrMap) return;
+    if (currentCorridor !== 'egypt' || !RING_CENTERLINE_REAL.length || !rrMap || typeof L === 'undefined') return;
     CASE_IC.forEach(function (ic, i) {
         var p = RING_CENTERLINE_REAL[Math.min(RING_CENTERLINE_REAL.length - 1,
                 Math.round(ic.frac * (RING_CENTERLINE_REAL.length - 1)))];
-        var m = new google.maps.Marker({
-            position: { lat: p[0], lng: p[1] }, map: rrMap,
-            label: { text: String(i + 1), color: '#fff', fontWeight: 'bold', fontSize: '11px' },
-            icon: { path: google.maps.SymbolPath.CIRCLE, scale: 12,
-                    fillColor: IC_COLORS[ic.type], fillOpacity: 0.95,
-                    strokeColor: '#fff', strokeWeight: 2 },
-            title: ic.ar + ' — ' + icChainage(ic.frac), zIndex: 500
-        });
-        var iw = new google.maps.InfoWindow({ content:
-            '<div style="min-width:230px;font-family:Tahoma">'
+        var m = L.circleMarker([p[0], p[1]], {
+            radius: 8, color: '#fff', weight: 2,
+            fillColor: IC_COLORS[ic.type] || '#8b5cf6', fillOpacity: 0.95
+        }).addTo(rrMap);
+        var content = '<div style="min-width:230px;font-family:Tahoma">'
             + '<div style="font-weight:bold;font-size:13px">' + ic.icon + ' ' + (i + 1) + '. ' + ic.ar + '</div>'
             + '<div style="color:#555;font-size:11px" dir="ltr">' + ic.en + '</div>'
-            + '<div style="margin-top:4px;font-size:11px">المساحة: <b dir="ltr">' + icChainage(ic.frac) + '</b></div></div>' });
-        m.addListener('click', function () { iw.open(rrMap, m); });
+            + '<div style="margin-top:4px;font-size:11px">المساحة: <b dir="ltr">' + icChainage(ic.frac) + '</b></div></div>';
+        m.bindPopup(content);
         _icMarkers.push(m);
     });
     var host = document.getElementById('ringroad-map');
@@ -3690,10 +3565,9 @@ function drawCaseInterchanges() {
         d.id = 'case-legend';
         d.style.cssText = 'position:absolute;bottom:10px;left:10px;z-index:20;background:rgba(15,23,42,.88);color:#e2e8f0;padding:8px 12px;border-radius:10px;font-size:11px;line-height:1.7;direction:rtl';
         d.innerHTML = '<div><span style="display:inline-block;width:18px;height:4px;background:#06b6d4;border-radius:2px;vertical-align:middle;margin-left:6px"></span> المسار المساحي الرئيسي</div>'
-            + '<div><span style="display:inline-block;width:18px;height:4px;background:#64748b;border-radius:2px;vertical-align:middle;margin-left:6px"></span> الاتجاه المعاكس</div>'
-            + '<div><span style="display:inline-block;width:10px;height:10px;background:#f97316;border-radius:50%;vertical-align:middle;margin-left:6px"></span> نقطة سوداء / تصادمي</div>'
-            + '<div><span style="display:inline-block;width:10px;height:10px;background:#34d399;border-radius:50%;vertical-align:middle;margin-left:6px"></span> السيناريو B — الحارة الذكية</div>'
-            + '<div style="margin-top:2px;color:#94a3b8">①-⑦ التقاطعات — اضغط للتفاصيل</div>';
+            + '<div><span style="display:inline-block;width:10px;height:10px;background:#f97316;border-radius:50%;vertical-align:middle;margin-left:6px"></span> نقاط تصادم مرصودة: 5</div>'
+            + '<div><span style="display:inline-block;width:10px;height:10px;background:#8b5cf6;border-radius:50%;vertical-align:middle;margin-left:6px"></span> تقاطعات/مخارج: 7 (①–⑦)</div>'
+            + '<div style="margin-top:2px;color:#94a3b8">اضغط على أي علامة للتفاصيل</div>';
         host.parentNode.style.position = 'relative';
         host.parentNode.appendChild(d);
     }
