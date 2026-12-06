@@ -627,7 +627,7 @@
         el = document.getElementById('env-aqi'); if (el) el.textContent = aqi;
         var banner = document.getElementById('env-banner');
         if (banner) {
-            var liveNote = (airQuality.aqi != null) ? '  • Live Google AQ' : '';
+            var liveNote = ''; // no live Google telemetry claim
             if (mpr < 40) { banner.className = 'mt-3 px-3 py-2 rounded-lg text-sm bg-red-500/20 border border-red-400 text-red-200'; banner.textContent = t('env_high') + liveNote; }
             else if (mpr < 75) { banner.className = 'mt-3 px-3 py-2 rounded-lg text-sm bg-yellow-500/20 border border-yellow-400 text-yellow-200'; banner.textContent = t('env_mid') + liveNote; }
             else { banner.className = 'mt-3 px-3 py-2 rounded-lg text-sm bg-green-500/20 border border-green-400 text-green-200'; banner.textContent = t('carbon_red') + liveNote; }
@@ -3484,7 +3484,7 @@ function renderKPI() {
     var cards = [
         ['Conventional 2024', '#ef4444', '1,800–2,000 veh/h/l', '140–180 min / 100km', 'الحالة الراهنة'],
         ['Mixed L2/L3', '#f59e0b', '2,200–2,400 (+20%)', '110–130 min (+25%)', 'مختلط'],
-        ['Full Auto L4/L5', '#22c55e', '3,800–4,200 (+110%)', '60–75 min (+55%)', 'المستقبل']
+        ['Full Auto L4/L5', '#22c55e', '3,060–3,200 (+70–78%)', '60–75 min (أسرع 55%)', 'المستقبل']
     ];
     var h = '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">';
     cards.forEach(function (cd) {
@@ -3493,7 +3493,7 @@ function renderKPI() {
           + '<div class="font-mono text-sm">السعة: <b>' + cd[2] + '</b></div>'
           + '<div class="font-mono text-sm mt-1">زمن اللوب: <b>' + cd[3] + '</b></div></div>';
     });
-    h += '</div><p class="text-[11px] text-slate-500 mt-2">التوسعة القومية 4←8 حارات + ITS/V2I تضاعف الأثر (MoT 2023 / GARBLT 2024)</p>';
+    h += '</div><p class="text-[11px] text-slate-500 mt-2">التوسعة القومية 4←8 حارات + ITS/V2I — تقدير توضيحي مضاعف للأثر (MoT 2023 / GARBLT 2024)، ليس نتيجة قياس</p>';
     el.innerHTML = h;
 }
 function renderFeatures(q) {
