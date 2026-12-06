@@ -3257,10 +3257,11 @@ function saeCloseSandboxOnOverlay(e, el) {
 function applyView(v) {
     document.body.classList.toggle('view-case', v === 'case');
     var tm = document.getElementById('tab-main'), tc = document.getElementById('tab-case');
-    var onCls = 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50';
-    var offCls = 'bg-slate-600/20 text-slate-300 border-slate-500/40';
-    if (tm) tm.className = 'px-3 py-1.5 rounded-lg font-medium ' + (v !== 'case' ? onCls : offCls);
-    if (tc) tc.className = 'px-3 py-1.5 rounded-lg font-medium ' + (v === 'case' ? onCls : offCls);
+    var base = 'px-3 py-1.5 rounded-lg text-sm font-extrabold border transition inline-flex items-center gap-1 ';
+    var onCls = 'bg-cyan-100 text-slate-900 border-cyan-500 shadow-sm';
+    var offCls = 'bg-white text-slate-900 border-slate-400 hover:bg-slate-100';
+    if (tm) tm.className = base + (v !== 'case' ? onCls : offCls);
+    if (tc) tc.className = base + (v === 'case' ? onCls : offCls);
     try { localStorage.setItem('sae-view', v); } catch (e) {}
 }
 function setView(v) {

@@ -1,8 +1,8 @@
-/* SAE AutoSim Hub service worker — v20
- * v20: eager-load local AV schematic SVGs (fix lazy+hidden-section load miss).
+/* SAE AutoSim Hub service worker — v21
+ * v21: clearer/bolder Reference/Case Study tab labels.
  * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v20';
+const CACHE = 'sae-autosim-v21';
 const PRECACHE = [
   '/',
   '/index.html',
