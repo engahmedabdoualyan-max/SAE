@@ -2169,7 +2169,8 @@ function setScenario(s) {
     if (bA) { bA.classList.toggle('is-active-a', s === 'A'); bA.classList.toggle('is-active-b', false); }
     if (bB) { bB.classList.toggle('is-active-b', s === 'B'); bB.classList.toggle('is-active-a', false); }
 }
-  if (rrPolyA || rrPolyB) updateRingRoadStyle(parseInt(sl ? sl.value : 10, 10));
+  // Always refresh scenario status/KPIs, even if the map failed to load.
+  updateRingRoadStyle(parseInt(sl ? sl.value : 10, 10));
   if (s === 'B') respacePlatoon();
 }
 
