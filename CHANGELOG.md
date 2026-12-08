@@ -186,6 +186,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Example file contains only EXAMPLE ONLY fake placeholders; UI labels uploaded values as user supplied, not verified by platform.
 - **Commit:** (this commit)
 
+## H1-H5 fixes (round 4)
+
+### H1 — Commit showed "unknown" in footer/PDF/JSON/print
+- **Before:** Commit could show `unknown` (runtime GitHub fetch) and some code paths read `_saeCommitId`/`R.getCommitId()` inconsistently.
+- **After:** One `getCommitId()` returns baked `SAE_K.meta.commit` (no runtime fetch). Used by a7Meta/footer/PDF/report/print and scenario export meta.
+- **Commit:** (this commit)
+
 ## Live review v38 fixes (2026-12-08)
 
 ### V38-1 — Upload/import file handlers received no event

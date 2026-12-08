@@ -505,10 +505,16 @@
     // DOWNLOAD HELPER
     // ══════════════════════════════════════════════════════════
     // A7: every export/report/print carries this header.
-    // V38-9: commit id is baked into the build (no GitHub runtime fetch).
-    var _saeCommitId = (SAE_K && SAE_K.meta && SAE_K.meta.commit && SAE_K.meta.commit !== 'dynamic') ? SAE_K.meta.commit : 'unknown';
+    // V38-9 / H1: commit id is baked into the build (no GitHub runtime fetch).
+    function getCommitId() {
+        var m = (typeof SAE_K !== 'undefined' && SAE_K && SAE_K.meta) ? SAE_K.meta : {};
+        var c = m.commit;
+        if (c && c !== 'dynamic' && c !== 'unknown') return String(c);
+        return 'unknown';
+    }
+    var _saeCommitId = getCommitId();
     function resolveCommitId() {
-        // Baked into build; no runtime network lookup.
+        _saeCommitId = getCommitId();
         return Promise.resolve(_saeCommitId);
     }
     function a7Meta() {
@@ -517,7 +523,7 @@
         return {
             version: m.version || '1.0.0',
             buildDate: m.buildDate || '2026-12-08',
-            commit: (typeof _saeCommitId !== 'undefined' && _saeCommitId) ? _saeCommitId : (m.commit && m.commit !== 'dynamic' ? m.commit : 'unknown'),
+            commit: getCommitId(),
             license: m.license || 'ISC',
             repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE',
             calibration: cal ? ('User upload: ' + cal.name + ' (' + cal.tool + ' ' + cal.toolVersion + ', ' + cal.date + ') [user supplied, not verified]') : 'Built-in, assumed'
@@ -540,7 +546,7 @@
         var meta = {
             version: m.version || '1.0.0',
             buildDate: m.buildDate || '2026-12-08',
-            commit: (typeof _saeCommitId !== 'undefined' && _saeCommitId) ? _saeCommitId : (m.commit && m.commit !== 'dynamic' ? m.commit : 'unknown'),
+            commit: (typeof getCommitId === 'function') ? getCommitId() : ((m.commit && m.commit !== 'dynamic') ? m.commit : 'unknown'),
             license: m.license || 'ISC',
             repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE'
         };
@@ -3047,7 +3053,7 @@ function runScenarioExport() {
     var meta = {
       version: R.version || '1.0.0',
       buildDate: (window.SAE_CONSTANTS && SAE_CONSTANTS.meta && SAE_CONSTANTS.meta.buildDate) || '2026-12-08',
-      commit: (typeof R.getCommitId === 'function') ? R.getCommitId() : 'unknown',
+      commit: (typeof getCommitId === 'function') ? getCommitId() : ((typeof R.getCommitId === 'function') ? R.getCommitId() : 'unknown'),
       engine: 'IDM engine (fullIntegration.js), headless',
       paramSet: 'FLEET profiles in assets/app.js (assumed unless marked otherwise)',
       saeMix: (typeof SAE_MIX !== 'undefined' && SAE_MIX) ? JSON.parse(JSON.stringify(SAE_MIX)) : null,
@@ -3526,7 +3532,7 @@ function generatePDFReport() {
     doc.setFontSize(8);
     doc.setTextColor(120);
     doc.text('Reference (illustrative): SAE J3016, HCM 6th Ed., Wiedemann 99, FHWA Road Weather Mgmt / HCM weather factors, USDOT BCA (2022)', 20, y);
-    var _m = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:'unknown',license:'ISC',repo:'https://github.com/engahmedabdoualyan-max/SAE'};
+    var _m = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:getCommitId(),license:'ISC',repo:'https://github.com/engahmedabdoualyan-max/SAE'};
     doc.text('Open Research Platform. Code under ' + _m.license + ' licence. ' + _m.version + ' (' + _m.buildDate + ', ' + _m.commit + ') ' + _m.repo, pageWidth / 2, y + 5, { align: 'center' });
     doc.save('SAE_AutoSim_Report_mpr' + mpr + '_' + (ssam.runId || _m.commit) + '.pdf');
     showToast('PDF report downloaded successfully');
@@ -4115,6 +4121,10 @@ function _rpRunEngineOnCorridor(){
   try {
     if(prevMix && typeof SAE_MIX !== 'undefined' && SAE_MIX){ SAE_MIX.L1=prevMix.L1; SAE_MIX.L2=prevMix.L2; SAE_MIX.L3=prevMix.L3; SAE_MIX.L4=prevMix.L4; SAE_MIX.L5=prevMix.L5; }
   } catch(e){}
+  // Fallback to cached/step engine run so speed/flow/vehicles are not n/a
+  if(!run){
+    try{ if(window.SAE_EngineRuns && typeof window.SAE_EngineRuns.get==='function') run = window.SAE_EngineRuns.get(mpr) || window.SAE_EngineRuns.get((typeof engineStep==='function')?engineStep(mpr):mpr); }catch(e){}
+  }
 
   // Route-shape metrics from corridor geometry (traceable)
   var cap = (typeof capacityFor==='function') ? capacityFor(mpr) : {C:null};
@@ -4122,6 +4132,12 @@ function _rpRunEngineOnCorridor(){
   var avgSpeed = run && run.speed ? run.speed.mean : null;
   var flow = run && run.flow ? run.flow.mean : null;
   var density = (flow!=null && avgSpeed>5) ? (flow/avgSpeed) : null; // veh/km per lane (approx)
+  var avgSpeedVal = (run && run.speed && isFinite(+run.speed.mean)) ? +run.speed.mean : ((run && run.summary && isFinite(+run.summary.speedKmhMean)) ? +run.summary.speedKmhMean : null);
+  var flowVal = (run && run.flow && isFinite(+run.flow.mean)) ? +run.flow.mean : ((run && run.summary && isFinite(+run.summary.flowVehPerHourLaneMean)) ? +run.summary.flowVehPerHourLaneMean : null);
+  var vehCount = (run && run.diagnostics && isFinite(+run.diagnostics.meanVehicleCount)) ? +run.diagnostics.meanVehicleCount : null;
+  var conflictRate = (run && run.safety && isFinite(+run.safety.conflictRatePerHour)) ? +run.safety.conflictRatePerHour : ((run && run.summary && isFinite(+run.summary.conflictsPerHourMean)) ? +run.summary.conflictsPerHourMean : null);
+  var ttcMin = (run && run.safety && isFinite(+run.safety.ttcMin)) ? +run.safety.ttcMin : null;
+  var missingReason = !run ? 'Engine unavailable (SAE_EngineRuns not loaded)' : null;
   var result = {
     runId: run ? run.runId : ('route-seed'+seed+'-mpr'+mpr),
     seed: seed,
@@ -4130,23 +4146,24 @@ function _rpRunEngineOnCorridor(){
     corridor:c,
     usedOsmImport:usedOsmImport,
     engine:{
-      source: run ? 'SAE_EngineRuns (fullIntegration IDM engine)' : 'unavailable',
+      source: run ? 'SAE_EngineRuns (fullIntegration IDM engine)' : missingReason,
       steps: run ? (run.meta ? (run.meta.warmupSteps+run.meta.measureSteps) : null) : null,
       dt: run && run.meta ? run.meta.dt : null,
       weather:(typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear'),
-      routeShape:'corridor geometry used for length/lanes/speed; OSM import parseOSM applied to route XML'
+      routeShape:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.'
     },
     results:{
-      avgSpeedKmh: avgSpeed,
-      vehicleCount: run && run.diagnostics ? run.diagnostics.meanVehicleCount : null,
-      flowVehH: flow,
+      avgSpeedKmh: avgSpeedVal,
+      vehicleCount: vehCount,
+      flowVehH: flowVal,
       densityVehKm: density,
       capacityVehHPerLane: cap && isFinite(+cap.C)?+cap.C:null,
       emissionsIndex: em,
-      conflictRatePerHour: run && run.safety ? run.safety.conflictRatePerHour : null,
-      ttcMinS: run && run.safety ? run.safety.ttcMin : null
+      conflictRatePerHour: conflictRate,
+      ttcMinS: ttcMin
     },
-    engineRun: run ? { runId: run.runId, seed: run.seed, mpr: run.mpr, safety: run.safety, speed: run.speed, flow: run.flow } : null
+    engineRun: run ? { runId: run.runId, seed: run.seed, mpr: run.mpr, safety: run.safety, speed: run.speed, flow: run.flow, diagnostics: run.diagnostics } : null,
+    missingReason: missingReason
   };
   _rpState.result = result;
   return result;
@@ -4175,37 +4192,49 @@ function rpRunEngine(){
 function rpRenderResults(run){
   var el=document.getElementById('rp-results'); if(!el||!run) return;
   var r=run.results;
-  function fmt(v, d){ return (v==null||!isFinite(+v))?'n/a':(+v).toFixed(d==null?2:d); }
+  function fmt(v, d, reason){ return (v==null||!isFinite(+v)) ? ('missing: '+(reason||'not available from engine run')) : (+v).toFixed(d==null?2:d); }
+  function fmtN(v,d,reason){ return (v==null||!isFinite(+v)) ? ('missing: '+(reason||'not available')) : String((+v).toFixed(d==null?0:d)); }
+  var reason = run.missingReason || 'engine value missing';
   el.innerHTML = '<div class="grid grid-cols-2 gap-2">'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Run / seed</div><div class="font-mono">'+_rpEsc(run.runId)+'</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">MPR (exact)</div><div class="font-mono">'+run.mpr+'%</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Avg speed (engine)</div><div class="font-mono">'+fmt(r.avgSpeedKmh,2)+' km/h</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Flow (engine)</div><div class="font-mono">'+fmt(r.flowVehH,1)+' veh/h</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(String(r.vehicleCount==null?'n/a':r.vehicleCount))+'</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Capacity (headway model, A1)</div><div class="font-mono">'+fmt(r.capacityVehHPerLane,0)+' veh/h/lane</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Emissions index (assumed model)</div><div class="font-mono">'+fmt(r.emissionsIndex,3)+'</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Corridor length (geometry)</div><div class="font-mono">'+fmt(run.corridor.lengthKm,3)+' km</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">MPR (exact preset)</div><div class="font-mono">'+run.mpr+'%</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Avg speed (engine)</div><div class="font-mono">'+fmt(r.avgSpeedKmh,2,reason)+' km/h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Flow (engine)</div><div class="font-mono">'+fmt(r.flowVehH,1,reason)+' veh/h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(fmtN(r.vehicleCount,1,reason))+'</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Capacity (headway model, A1)</div><div class="font-mono">'+fmt(r.capacityVehHPerLane,0,'capacity model unavailable')+' veh/h/lane</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Conflict rate (engine, TTC/PET)</div><div class="font-mono">'+fmt(r.conflictRatePerHour,1,reason)+' /h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Min TTC (engine)</div><div class="font-mono">'+fmt(r.ttcMinS,2,reason)+' s</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Emissions index (assumed model)</div><div class="font-mono">'+fmt(r.emissionsIndex,3,'model unavailable')+'</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Corridor length (geometry)</div><div class="font-mono">'+fmt(run.corridor.lengthKm,3,'geometry missing')+' km</div></div>'
     +'</div>'
-    +'<div class="text-[11px] text-slate-400 mt-2">Source: engine run (SAE_Sim) for speed/flow/count; headway formula for capacity; emissionsIndex() for emissions index (assumed). OSM import used: '+(run.usedOsmImport?'yes':'no (fallback)')+'.</div>';
+    +'<div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-2"><b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.</div>'
+    +'<div class="text-[11px] text-slate-400 mt-2">Source: SAE_EngineRuns (IDM engine) for speed/flow/count/conflicts; headway formula for capacity; emissionsIndex() for emissions index (assumed). OSM import used: '+(run.usedOsmImport?'yes':'no (fallback)')+'.</div>';
 }
 function rpRenderTrace(run){
   var el=document.getElementById('rp-trace'); if(!el||!run) return;
   var c=run.corridor, r=run.results;
   var lines=[];
+  function vOrReason(v, d, reason){ return (v==null||!isFinite(+v)) ? ('MISSING ('+(reason||'not available from engine run')+')') : (+v).toFixed(d==null?4:d); }
   lines.push('TRACE (produced from the real run values)');
   lines.push('runId = '+run.runId+' | seed='+run.seed+' | mpr='+run.mpr+'% (exact)');
   lines.push('preset = '+run.preset.name+' | mix L1-L5='+[run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2);}).join('/')+' (assumed scenario input)');
   lines.push('corridor.length_km = geometry = '+c.lengthKm.toFixed(3)+' km (OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, OSRM duration '+c.osrmDurationMin.toFixed(2)+' min)');
-  lines.push('corridor.lanes = '+c.lanes+' lanes/dir (assumed fallback; not from OSM tag)');
-  lines.push('corridor.speed_limit = '+c.speedKmh+' km/h (assumed fallback; not from OSM tag)');
+  lines.push('corridor.lanes = '+c.lanes+' lanes/dir ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].status)||'assumed')+')');
+  lines.push('corridor.speed_limit = '+c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].status)||'assumed')+')');
   lines.push('corridor.grade = '+c.gradePct+' % (assumed)');
-  lines.push('engine = SAE_Sim.createInstance(); steps='+run.engine.steps+', dt='+run.engine.dt+'s, weather='+run.engine.weather);
+  lines.push('SIMULATION LIMIT: Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.');
+  lines.push('engine.source = '+(run.engine && run.engine.source ? run.engine.source : 'unknown'));
+  lines.push('engine.steps = '+(run.engine && run.engine.steps!=null ? run.engine.steps : 'MISSING (engine run did not report steps)'));
+  lines.push('engine.dt_s = '+(run.engine && run.engine.dt!=null ? run.engine.dt : 'MISSING (engine run did not report dt)'));
+  lines.push('engine.weather = '+((run.engine && run.engine.weather) || 'unknown'));
   lines.push('osm_import_used = '+(run.usedOsmImport?'yes (parseOSM on route XML)':'no (synthetic fallback network)'));
-  lines.push('result.avgSpeedKmh = '+(r.avgSpeedKmh==null?'n/a':(+r.avgSpeedKmh).toFixed(4))+' (engine KPI)');
-  lines.push('result.flowVehH = '+(r.flowVehH==null?'n/a':(+r.flowVehH).toFixed(4))+' (engine detector stats)');
-  lines.push('result.vehicleCount = '+(r.vehicleCount==null?'n/a':r.vehicleCount)+' (engine)');
-  lines.push('result.capacityVehHPerLane = '+(r.capacityVehHPerLane==null?'n/a':(+r.capacityVehHPerLane).toFixed(4))+' (headway model, A1; traceable)');
-  lines.push('result.emissionsIndex = '+(r.emissionsIndex==null?'n/a':(+r.emissionsIndex).toFixed(6))+' (emissionsIndex() assumed model)');
+  lines.push('result.avgSpeedKmh = '+vOrReason(r.avgSpeedKmh,4,run.missingReason)+' (engine KPI)');
+  lines.push('result.flowVehH = '+vOrReason(r.flowVehH,4,run.missingReason)+' (engine detector stats)');
+  lines.push('result.vehicleCount = '+vOrReason(r.vehicleCount,2,run.missingReason)+' (engine)');
+  lines.push('result.conflictRatePerHour = '+vOrReason(r.conflictRatePerHour,4,run.missingReason)+' (engine safety)');
+  lines.push('result.ttcMinS = '+vOrReason(r.ttcMinS,4,run.missingReason)+' (engine safety)');
+  lines.push('result.capacityVehHPerLane = '+vOrReason(r.capacityVehHPerLane,4,'capacity model unavailable')+' (headway model, A1; traceable)');
+  lines.push('result.emissionsIndex = '+vOrReason(r.emissionsIndex,6,'emissions model unavailable')+' (emissionsIndex() assumed model)');
   lines.push('NOTE: no emission-factor formula is printed unless used by emissionsIndex(). Values marked assumed have no field measurement.');
   el.textContent = lines.join('\n');
 }
@@ -4249,20 +4278,25 @@ function rpPrintReport(){
     ['Run ID', run.runId],['Seed', run.seed],['MPR (exact)', run.mpr+'%'],['Preset', run.preset.name],
     ['SAE mix L1-L5', [run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2)+'%';}).join(' / ')],
     ['Corridor length (geometry)', c.lengthKm.toFixed(3)+' km'],['OSRM distance', c.osrmDistanceKm.toFixed(3)+' km'],['OSRM duration', c.osrmDurationMin.toFixed(2)+' min'],
-    ['Lanes (fallback)', c.lanes+' (assumed)'],['Speed limit (fallback)', c.speedKmh+' km/h (assumed)'],['Grade', c.gradePct+' % (assumed)'],
-    ['Avg speed (engine)', run.results.avgSpeedKmh==null?'n/a':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
-    ['Flow (engine)', run.results.flowVehH==null?'n/a':(+run.results.flowVehH).toFixed(3)+' veh/h'],
-    ['Vehicle count (engine)', run.results.vehicleCount==null?'n/a':String(run.results.vehicleCount)],
-    ['Capacity (A1 headway model)', run.results.capacityVehHPerLane==null?'n/a':(+run.results.capacityVehHPerLane).toFixed(2)+' veh/h/lane'],
-    ['Emissions index (assumed model)', run.results.emissionsIndex==null?'n/a':(+run.results.emissionsIndex).toFixed(4)]
+    ['Lanes', c.lanes+' ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].status)||'assumed')+')'],
+    ['Speed limit', c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].status)||'assumed')+')'],
+    ['Grade', c.gradePct+' % (assumed)'],
+    ['Avg speed (engine)', run.results.avgSpeedKmh==null?'MISSING (engine value unavailable)':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
+    ['Flow (engine)', run.results.flowVehH==null?'MISSING (engine value unavailable)':(+run.results.flowVehH).toFixed(3)+' veh/h'],
+    ['Vehicle count (engine)', run.results.vehicleCount==null?'MISSING (engine value unavailable)':String((+run.results.vehicleCount).toFixed ? (+run.results.vehicleCount).toFixed(1) : run.results.vehicleCount)],
+    ['Conflict rate (engine)', run.results.conflictRatePerHour==null?'MISSING (engine value unavailable)':(+run.results.conflictRatePerHour).toFixed(2)+' /h'],
+    ['Min TTC (engine)', run.results.ttcMinS==null?'MISSING (engine value unavailable)':(+run.results.ttcMinS).toFixed(3)+' s'],
+    ['Capacity (A1 headway model)', run.results.capacityVehHPerLane==null?'MISSING (model unavailable)':(+run.results.capacityVehHPerLane).toFixed(2)+' veh/h/lane'],
+    ['Emissions index (assumed model)', run.results.emissionsIndex==null?'MISSING (model unavailable)':(+run.results.emissionsIndex).toFixed(4)]
   ];
   var assumptions = (c.assumptions||[]).map(function(a){ return '<li>'+_rpEsc(a.field)+': '+_rpEsc(String(a.value))+' '+_rpEsc(a.unit||'')+' — '+_rpEsc(a.status)+'</li>'; }).join('');
   var html='<!doctype html><html><head><meta charset="utf-8"><title>SAE Route Report</title>'
     +'<style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #ccc;padding:6px;font-size:12px;text-align:left} .muted{color:#555;font-size:12px}.box{border:1px solid #999;padding:10px;margin:10px 0;background:#fafafa}</style></head><body>'
     +'<h1>SAE AutoSim Hub — Route Planner Report</h1>'
     +'<div class="box"><b>DISCLAIMER:</b> '+_rpEsc(disc)+'</div>'
-    +'<div class="muted">Version '+_rpEsc(meta.version||'')+' | Build '+_rpEsc(meta.buildDate||'')+' | Commit '+_rpEsc((typeof _saeCommitId!=='undefined'&&_saeCommitId)?_saeCommitId:(meta.commit||'unknown'))+' | '+_rpEsc(meta.repo||'')+'</div>'
+    +'<div class="muted">Version '+_rpEsc(meta.version||'')+' | Build '+_rpEsc(meta.buildDate||'')+' | Commit '+_rpEsc((typeof getCommitId==='function')?getCommitId():(meta.commit||'unknown'))+' | '+_rpEsc(meta.repo||'')+'</div>'
     +'<div class="muted">Route: '+_rpEsc(rt.start.display)+' → '+_rpEsc(rt.end.display)+'</div>'
+    +'<div class="box" style="border-color:#d97706;background:#fffbeb"><b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.</div>'
     +'<table><tbody>'+rows.map(function(rw){return '<tr><th>'+_rpEsc(rw[0])+'</th><td>'+_rpEsc(String(rw[1]))+'</td></tr>';}).join('')+'</tbody></table>'
     +'<h3>Assumptions</h3><ul>'+assumptions+'</ul>'
     +'<h3>Calculation trace</h3><pre style="white-space:pre-wrap;font-size:11px;border:1px solid #ddd;padding:8px">'+_rpEsc((document.getElementById('rp-trace')||{}).textContent||'')+'</pre>'
