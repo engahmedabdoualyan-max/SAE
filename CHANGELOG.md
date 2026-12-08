@@ -251,6 +251,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R7 — Help dialogs (How to Use / Code Explanation)
 - **Before:** No in-app help/code explanation dialogs.
 - **After:** Added header buttons opening bilingual (EN/AR) modal dialogs: How to Use (4 steps) and Code Explanation (real equations/algorithms used + reference groups). Scrollable on phones.
+- **Commit:** `bb2a1a9`
+
+### R8 — Step bar, Start New Simulation, contact
+- **Before:** No step flow controls or footer contact.
+- **After:** Added step bar (Route/Scenarios/Run/Report) with Back/Next, Start New Simulation (clears route/inputs/comparison), and contact details in footer.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

@@ -1738,6 +1738,21 @@
 
             <div class="grid lg:grid-cols-2 gap-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <!-- R8 Step bar -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4" id="rp-stepbar">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-700 mr-1">Steps:</span>
+                <button data-call-click="rpGoStep" data-args='["route"]' id="rp-step-route" class="px-3 py-1.5 rounded-full border bg-cyan-50 border-cyan-300 font-bold">1. Route</button>
+                <button data-call-click="rpGoStep" data-args='["scenarios"]' id="rp-step-scenarios" class="px-3 py-1.5 rounded-full border bg-white border-slate-200">2. Scenarios</button>
+                <button data-call-click="rpGoStep" data-args='["run"]' id="rp-step-run" class="px-3 py-1.5 rounded-full border bg-white border-slate-200">3. Run</button>
+                <button data-call-click="rpGoStep" data-args='["report"]' id="rp-step-report" class="px-3 py-1.5 rounded-full border bg-white border-slate-200">4. Report</button>
+                <span class="flex-1"></span>
+                <button data-call-click="rpStepBack" class="px-3 py-1.5 rounded border border-slate-200 bg-white">Back</button>
+                <button data-call-click="rpStepNext" class="px-3 py-1.5 rounded border border-slate-200 bg-slate-800 text-white">Next</button>
+                <button data-call-click="rpStartNewSimulation" class="px-3 py-1.5 rounded border border-red-200 bg-red-50 text-red-700">Start New Simulation</button>
+              </div>
+            </div>
+
                     <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-search-location text-primary mr-2"></i><span data-key="rp_search">Place search & routing (Estimated)</span></h3>
                     <div class="space-y-3">
                         <div>
@@ -1851,7 +1866,7 @@
 
             <div class="grid lg:grid-cols-2 gap-6 mt-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
+                    <h3 id="rp-sec-scenarios" class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
                     <div class="flex flex-wrap gap-2 mb-3">
                         <select id="rp-preset" data-call-change="rpApplyPreset" data-pass-value class="border border-slate-200 rounded-lg px-2 py-2 text-sm bg-white">
                         </select>
@@ -1876,7 +1891,7 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-line text-primary mr-2"></i><span data-key="rp_results">Route run results</span></h3>
+                    <h3 id="rp-sec-run" class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-line text-primary mr-2"></i><span data-key="rp_results">Route run results</span></h3>
                     <div id="rp-results" class="text-sm text-slate-600">
                         <div class="text-slate-400 text-xs" data-key="rp_no_results">No route run yet. Run the engine on a route to see traced results.</div>
                     </div>
@@ -1901,7 +1916,7 @@
 
             <div class="grid lg:grid-cols-2 gap-6 mt-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-list-ol text-primary mr-2"></i><span data-key="rp_trace">Calculation trace (from real run)</span></h3>
+                    <h3 id="rp-sec-report" class="font-bold text-slate-800 mb-3"><i class="fas fa-list-ol text-primary mr-2"></i><span data-key="rp_trace">Calculation trace (from real run)</span></h3>
                     <div id="rp-trace" class="text-xs text-slate-600 space-y-1 font-mono whitespace-pre-wrap"></div>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
@@ -2012,6 +2027,7 @@
 <p class="text-sm" data-key="fc">Copyright 2026 SAE AutoSim Hub. Built for the research community.</p>
                 <div class="flex flex-col md:items-end gap-1 mt-4 md:mt-0">
                     <span class="text-slate-400 text-sm" data-key="ft">Open Research Platform. Code under ISC licence. Powered by Fimtosoft.</span>
+                    <span class="text-xs text-slate-400">Contact: <a href="https://sae.fimtosoft.com" class="underline">sae.fimtosoft.com</a> · <a href="mailto:info@fimtosoft.com" class="underline">info@fimtosoft.com</a></span>
                     <span id="footer-build-meta" class="text-xs text-slate-500 font-mono"></span>
                 </div>
             </div>

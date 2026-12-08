@@ -5182,6 +5182,37 @@ function rpPrintReport(){
 }
 
 
+// R8 Step bar
+var _rpStepOrder = ['route','scenarios','run','report'];
+var _rpCurrentStep = 'route';
+function rpGoStep(step){
+  _rpCurrentStep = step || 'route';
+  var map = {route:'rp-stepbar', scenarios:'rp-sec-scenarios', run:'rp-sec-run', report:'rp-sec-report'};
+  _rpStepOrder.forEach(function(s){
+    var b=document.getElementById('rp-step-'+s);
+    if(b) b.className = 'px-3 py-1.5 rounded-full border ' + (s===_rpCurrentStep ? 'bg-cyan-50 border-cyan-300 font-bold' : 'bg-white border-slate-200');
+  });
+  var target = document.getElementById(map[_rpCurrentStep] || 'rp-stepbar');
+  if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function rpStepNext(){
+  var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
+  rpGoStep(_rpStepOrder[Math.min(_rpStepOrder.length-1, i+1)]);
+}
+function rpStepBack(){
+  var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
+  rpGoStep(_rpStepOrder[Math.max(0, i-1)]);
+}
+function rpStartNewSimulation(){
+  try{ rpClear(); }catch(e){}
+  // clear traffic inputs to defaults
+  ['rp-density','rp-volume','rp-avg-speed','rp-travel-time','rp-accident','rp-co2','rp-fuel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+  _rpState.compare=null;
+  rpRenderComparison();
+  rpSetStatus('New simulation started. Route and inputs cleared.');
+  rpGoStep('route');
+}
+
 // R7 Help dialogs
 var _rpHelp = { lang:'en', kind:'howto' };
 function rpHelpLang(lang){ _rpHelp.lang=lang; rpShowHelp(_rpHelp.kind); }
