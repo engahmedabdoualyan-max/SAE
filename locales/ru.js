@@ -784,4 +784,5 @@ Object.assign(TRANSLATIONS["ru"], {
     "cal_reset": "Reset to built-in (assumed)",
     "cal_schema": "Download schema",
     "cal_example": "Download EXAMPLE ONLY",
+    "tools_menu": "Tools",
 });

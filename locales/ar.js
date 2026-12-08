@@ -799,4 +799,5 @@ Object.assign(TRANSLATIONS["ar"], {
     "cal_reset": "إعادة إلى القيم المدمجة (افتراضية)",
     "cal_schema": "تحميل المخطط (Schema)",
     "cal_example": "تحميل مثال (EXAMPLE ONLY)",
+    "tools_menu": "الأدوات",
 });

@@ -1277,6 +1277,11 @@
     "cal_title": "Calibration Wizard",
     "cal_desc": "Upload field data (CSV) and auto-calibrate IDM parameters to match observed counts.",
     "cal_upload": "Upload Field Data",
+    "cal_upload_btn": "Upload calibration JSON",
+    "cal_reset": "Reset to built-in (assumed)",
+    "cal_schema": "Download schema",
+    "cal_example": "Download EXAMPLE ONLY",
+    "tools_menu": "Tools",
     "cal_results": "Calibration Results",
     "aa_title": "Advanced Analysis",
     "aa_desc": "Emissions, noise, safety, energy and V2X analysis calibrated with field data.",
@@ -5350,6 +5355,8 @@ function rpSkipCalibration(){
   _calSetStatus('Calibration skipped (optional). You can continue; results are not fully calibrated.');
   rpStepNext();
 }
+
+window.rpSkipCalibration = rpSkipCalibration;
 function _calSetStatus(msg, isErr){
   var el=document.getElementById('cal-status'); if(!el) return;
   el.textContent=msg||''; el.className='mt-3 text-xs '+(isErr?'text-red-600':'text-slate-600');

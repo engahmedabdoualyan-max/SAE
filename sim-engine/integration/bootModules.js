@@ -90,20 +90,21 @@ function initRealNetworkEditor() {
   /* Expose physics-backed analysis functions to the classic-script layer. */
   window.SAE_AnalysisEngine = { getEmissionFactors, getNoiseLevel, v2xPenetrationImpact };
 
+  var isAr = (document.documentElement.lang === 'ar');
   initNavigation([
-    { id: 'hero', label: 'Home' },
-    { id: 'sim', label: 'Simulation' },
-    { id: 'ringroad', label: 'Ring Road' },
-    { id: 'network-editor', label: 'Network Editor' },
-    { id: 'network-runner', label: 'Runner' },
-    { id: 'signal-editor', label: 'Signals' },
-    { id: 'calibration-section', label: 'Calibration' },
-    { id: 'advanced-analysis', label: 'Analysis' },
-    { id: 'sim-lab', label: 'Lab' },
-    { id: 'scenario-manager', label: 'Scenarios' },
-    { id: 'cloud-run', label: 'Cloud Run' },
-    { id: 'reports-section', label: 'Reports' },
-    { id: 'dev-plan', label: 'Dev Plan' }
+    { id: 'hero', label: isAr ? 'الرئيسية' : 'Home' },
+    { id: 'sim', label: isAr ? 'المحاكاة' : 'Simulation' },
+    { id: 'ringroad', label: isAr ? 'الطريق الدائري' : 'Ring Road' },
+    { id: 'network-editor', label: isAr ? 'محرر الشبكة' : 'Network Editor' },
+    { id: 'network-runner', label: isAr ? 'التشغيل' : 'Runner' },
+    { id: 'signal-editor', label: isAr ? 'الإشارات' : 'Signals' },
+    { id: 'calibration-section', label: isAr ? 'المعايرة' : 'Calibration' },
+    { id: 'advanced-analysis', label: isAr ? 'التحليل' : 'Analysis' },
+    { id: 'sim-lab', label: isAr ? 'المختبر' : 'Lab' },
+    { id: 'scenario-manager', label: isAr ? 'السيناريوهات' : 'Scenarios' },
+    { id: 'cloud-run', label: isAr ? 'تشغيل سحابي' : 'Cloud Run' },
+    { id: 'reports-section', label: isAr ? 'التقارير' : 'Reports' },
+    { id: 'dev-plan', label: isAr ? 'خطة التطوير' : 'Dev Plan' }
   ]);
 
   wireNavViewSwitching();

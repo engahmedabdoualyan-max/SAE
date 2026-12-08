@@ -291,6 +291,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### H7 — Map overlap / stacked nav fix
 - **Before:** Leaflet map (z-index up to 1000) could draw over sticky header; sim-engine sub-nav stacked as second nav.
 - **After:** Raised header z-index (1200) and mobile drawer above it; isolated `#rp-map` with `isolation:isolate` (z-index 0) so Leaflet panes stay under header; adjusted sim-engine sub-nav (top 72px, z 1080, labeled "Engine sections") and hid it in route/case views to avoid stacked nav bars.
+- **Commit:** `41cc41d`
+
+### V2 — SW mismatch / handler / header overflow / i18n fixes
+- **Before:** New HTML could load old cached app.js (cache-first), causing missing handlers like `rpSkipCalibration`; calibration buttons showed raw keys; header could overflow at 360/768; Tools/engine-nav labels not translated in AR.
+- **After:** SW uses network-first for HTML + `/assets/app.js` + `/locales/*` (prevents HTML/JS mismatch) and cache bumped (v63); exposed `rpSkipCalibration` on window; added cal_* and tools_menu keys to app.js dictionary + locales; compacted header at narrow widths (icon-only Tools/Route label on small screens, smaller lang select, min-w-0/overflow-hidden); translated engine sub-nav labels/Tools in AR. Added test ensuring every data-call-* in HTML has a handler in app.js.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

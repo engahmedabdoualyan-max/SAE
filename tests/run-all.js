@@ -36,6 +36,7 @@ const FILES = [
   'test-route-planner-r8.js',
   'test-route-planner-g2.js',
   'test-route-planner-g1b.js',
+  'test-data-actions-have-handlers.js',
 ];
 
 async function main() {

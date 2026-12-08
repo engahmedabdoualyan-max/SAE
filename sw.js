@@ -2,7 +2,7 @@
  * v21: clearer/bolder Reference/Case Study tab labels.
  * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v62';
+const CACHE = 'sae-autosim-v63';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -49,8 +49,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return; // never touch POST/PUT/etc.
   const url = new URL(e.request.url);
-  if (e.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
-    // network-first for HTML (fresh deployments always win)
+  const isAppScript = url.pathname === '/assets/app.js' || url.pathname.startsWith('/locales/') || url.pathname === '/sw.js';
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || isAppScript) {
+    // network-first for HTML and app JS/locales (prevents HTML/JS version mismatch)
     e.respondWith(
       fetch(e.request).then(r => {
         const copy = r.clone();
@@ -59,7 +60,7 @@ self.addEventListener('fetch', e => {
       }).catch(() => caches.match(e.request))
     );
   } else if (url.origin === location.origin) {
-    // cache-first with network fallback for local static assets
+    // cache-first with network fallback for other local static assets
     e.respondWith(
       caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
         const copy = r.clone();

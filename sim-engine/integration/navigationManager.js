@@ -99,7 +99,7 @@ export function initNavigation(sectionIds = [], opts = {}) {
   inner.className = 'mx-auto flex max-w-7xl items-center gap-2 px-4 py-2';
   const label = document.createElement('span');
   label.className = 'shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400 pr-2 mr-1 border-r border-slate-700';
-  label.textContent = 'Engine sections';
+  label.textContent = (document.documentElement.lang === 'ar') ? 'أقسام المحرك' : 'Engine sections';
   inner.appendChild(label);
   scroller.appendChild(inner);
   bar.appendChild(scroller);
