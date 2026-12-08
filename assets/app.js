@@ -3828,6 +3828,49 @@ var RP_PRESETS = [
 ];
 function _rpEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rpSetStatus(msg, isErr){ var el=document.getElementById('rp-status'); if(el){ el.textContent=msg||''; el.className='text-xs min-h-[1.25rem] '+(isErr?'text-red-600':'text-slate-500'); } }
+
+async function _rpGeocode(q){
+  var now=Date.now();
+  var wait=1000 - (now - (_rpState.lastGeocodeAt||0));
+  if(wait>0) await new Promise(function(res){ setTimeout(res, wait); });
+  _rpState.lastGeocodeAt=Date.now();
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
+  var resp=await fetch(url,{headers:{'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')}});
+  if(!resp.ok) throw new Error('Nominatim HTTP '+resp.status);
+  var arr=await resp.json();
+  if(!arr || !arr.length) throw new Error('No result for: '+q);
+  return { lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q };
+}
+async function _rpFetchOsmTags(latlngs){
+  // Best-effort: read OSM tags (lanes/maxspeed) near middle of route via Overpass.
+  // Never blocks routing; caller should also try/catch.
+  try{
+    if(!latlngs || latlngs.length<2) return null;
+    var mid = latlngs[Math.floor(latlngs.length/2)];
+    var lat=mid[0], lon=mid[1];
+    var q = '[out:json][timeout:10];way(around:80,'+lat+','+lon+')[highway];out tags 1;';
+    var resp = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)});
+    if(!resp.ok) return null;
+    var j = await resp.json();
+    var els = (j && j.elements) || [];
+    var best=null;
+    for(var i=0;i<els.length;i++){
+      var t=(els[i].tags)||{};
+      if(t.lanes || t.maxspeed){ best=t; break; }
+      if(!best && t.highway) best=t;
+    }
+    if(!best) return null;
+    var lanes = null, maxspeed=null;
+    if(best.lanes){ var ln=parseInt(String(best.lanes).replace(/[^0-9]/g,''),10); if(isFinite(ln)&&ln>0&&ln<=10) lanes=ln; }
+    if(best.maxspeed){
+      var ms=parseInt(String(best.maxspeed).replace(/[^0-9]/g,''),10);
+      if(isFinite(ms)&&ms>=20&&ms<=140) maxspeed=ms;
+    }
+    if(lanes==null && maxspeed==null) return null;
+    return {lanes:lanes, maxspeed:maxspeed, source:'OSM tags (Overpass, best-effort)', raw:best};
+  }catch(e){ console.warn('OSM tag fetch failed (fallback to assumed)', e); return null; }
+}
+
 function _rpUpdateHint(){
   var el=document.getElementById('rp-map-hint'); if(!el) return;
   var t=_rpState.tool;

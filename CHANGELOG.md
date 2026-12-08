@@ -186,6 +186,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Example file contains only EXAMPLE ONLY fake placeholders; UI labels uploaded values as user supplied, not verified by platform.
 - **Commit:** (this commit)
 
+## Route Planner part 1 (0, N1, R2, R3)
+
+### 0 — BUG: _rpFetchOsmTags undefined blocked routing
+- **Before:** Two map taps failed with "Routing failed: _rpFetchOsmTags is not defined" (function lost during R1 refactor).
+- **After:** Restored `_rpGeocode` and `_rpFetchOsmTags` (best-effort, try/catch, never blocks route). Fallback lanes/speed remain assumed.
+- **Commit:** (this commit)
+
 ## R1 Route Planner map picking
 
 ### R1 — Map toolbar (Origin/Destination/Waypoint/Measure/Draw/Select + layers)
