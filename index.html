@@ -1403,7 +1403,7 @@
                     </div>
                     <p class="text-slate-600 text-sm mb-3" data-key="meth_s4d">The browser computes the capacity metric (veh/hr/lane) using a weighted macro-mapping derived from individual micro-parameters. The formula explicitly incorporates physical vehicle length and gap:</p>
                     <div class="bg-white rounded-lg p-4 border border-slate-200 font-mono text-center text-sm">
-                        C = 3600 / ( &Sigma;<sub>i=1..n</sub>(MPR<sub>i</sub> &middot; &tau;<sub>i</sub>) + (&overline;L + &overline;Gap) / v )
+                        C = 3600 / ( &Sigma;<sub>i=1..n</sub>(MPR<sub>i</sub> &middot; &tau;<sub>i</sub>) + (&overline;L + &overline;Gap) / v ) &times; f<sub>HV</sub>
                     </div>
                     <p class="text-slate-600 text-sm mt-3" data-key="meth_s4d2">Where:</p>
                     <ul class="text-slate-600 text-sm mt-1 ml-6 list-disc space-y-1">
@@ -1411,6 +1411,7 @@
                         <li data-key="meth_s4_l2"><strong>&overline;Gap</strong> = weighted safe buffer distance (m) = &Sigma;(MPR<sub>i</sub> &middot; CC0<sub>i</sub>)</li>
                         <li data-key="meth_s4_l3"><strong>v</strong> = operational free-flow speed = 80 km/h (22.22 m/s) for Cairo Ring Road</li>
                         <li data-key="meth_s4_l4"><strong>&tau;<sub>i</sub></strong> = per-vehicle reaction time (s), from FLEET[i].cf.reaction</li>
+                        <li data-key="meth_s4_l5"><strong>f<sub>HV</sub></strong> = heavy-vehicle adjustment factor from the PCE mix (HCM-style)</li>
                     </ul>
                     <p class="text-slate-500 text-xs mt-3" data-key="meth_s4e">At MPR = 0% (all human): C &asymp; 1800 veh/hr/lane. At MPR = 100% (all AV): C &asymp; 3200 veh/hr/lane. The linear interpolation between these bounds is the capacity bar shown in the dashboard.</p>
                 </div>

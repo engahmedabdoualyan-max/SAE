@@ -21,6 +21,7 @@ const FILES = [
   'test-scenario.js',
   'test-multimodal.js',
   'test-analysis.js',
+  'test-capacity.js',
 ];
 
 async function main() {

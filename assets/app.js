@@ -558,8 +558,45 @@
         if (typeof airPCEmult !== 'undefined' && airPCEmult > 1) pce *= airPCEmult;
         return pce;
     }
-    function compositeCapacity(mpr, G) {
-        var m = mpr / 100;
+    // ── ONE capacity function for the whole hub (A1) ──
+    // Capacity is derived from the weighted headway h = tau + (len+gap)/v,
+    // i.e. C = 3600/h * fHV (veh/h/lane). The former linear 1,800 + 1,400×MPR
+    // line was removed; 1,800 and 3,200 are kept only as labelled reference
+    // values (assumed conventional / full-AV band), never as the model itself.
+    function weightedFleetParams(mpr) {
+        var mprClamped = Math.max(0, Math.min(100, +mpr || 0));
+        var m = mprClamped / 100;
+        var humanShare = 1 - m;
+        var v = (COUNTRY_DATA[currentCountry] ? COUNTRY_DATA[currentCountry].road.speedLimit / 3.6 : 22.22);
+        var tauFactor = (COUNTRY_DATA[currentCountry] ? (COUNTRY_DATA[currentCountry].reactionFactor || 1) : 1) * (currentScenario === 'B' ? 0.7 : 1);
+        var weighted = { tau: 0, safety: 0, accel: 0, decel: 0, sigma: 0, gap: 0, len: 0 };
+        var totalW = 0;
+        L0_ALL.forEach(function (p) { totalW += (p.weight || 0); });
+        if (totalW <= 0) totalW = 1;
+        L0_ALL.forEach(function (p) {
+            var w = humanShare * ((p.weight || 0) / totalW);
+            weighted.tau += tauFactor * w * p.cf.reaction;
+            weighted.safety += w * p.cf.safety;
+            weighted.accel += w * p.cf.accel;
+            weighted.decel += w * p.cf.decel;
+            weighted.sigma += w * p.cf.sigma;
+            weighted.gap += w * p.cf.minGap;
+            weighted.len += w * p.len;
+        });
+        if (m > 0) {
+            AV_PROFILES.forEach(function (p) {
+                var w = m * (1 / AV_PROFILES.length);
+                weighted.tau += tauFactor * w * p.cf.reaction;
+                weighted.safety += w * p.cf.safety;
+                weighted.accel += w * p.cf.accel;
+                weighted.decel += w * p.cf.decel;
+                weighted.sigma += w * p.cf.sigma;
+                weighted.gap += w * p.cf.minGap;
+                weighted.len += w * p.len;
+            });
+        }
+        // PCE / heavy-vehicle adjustment (used by the headway formula).
+        var G = countryGrade();
         var fleet = (COUNTRY_DATA[currentCountry] && COUNTRY_DATA[currentCountry].fleet)
             ? COUNTRY_DATA[currentCountry].fleet
             : { mlaijy:0.30, microbus:0.20, noss_naql:0.08, rob_naql:0.07, naql_taqeel:0.05, motorcycle:0.05, bicycle:0.02, trooscoor:0.015, tuktuk:0.015, av:0.20 };
@@ -570,30 +607,48 @@
                 var pa = dynamicPCE('av', G, m);
                 numPCE += m * share * pa; denom += m * share;
             } else {
-                var p = dynamicPCE(k, G, m);
-                numPCE += (1 - m) * share * p; denom += (1 - m) * share;
-                if (p > 1.3) pHV += (1 - m) * share;
+                var pk = dynamicPCE(k, G, m);
+                numPCE += (1 - m) * share * pk; denom += (1 - m) * share;
+                if (pk > 1.3) pHV += (1 - m) * share;
             }
         });
         var pceAvg = denom > 0 ? numPCE / denom : 1;
         var fHV = 1 / (1 + pHV * (pceAvg - 1));
-        var v = (COUNTRY_DATA[currentCountry] ? COUNTRY_DATA[currentCountry].road.speedLimit / 3.6 : 22.22);
+        // Simulated traffic volume is a demand factor, not a capacity clamp.
         if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.volume) {
             v = v * (1 - 0.4 * Math.max(0, Math.min(1, liveTraffic.volume)));
         }
         if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.hvShare) {
             pHV = pHV * 0.5 + liveTraffic.hvShare * 0.5;
+            fHV = 1 / (1 + pHV * (pceAvg - 1));
         }
-        var tauSum = computeWeightedFleet(mpr).weighted.tau;
-        var avgLenGap = 6.0;
-        var Cphys = Math.round(3600 * fHV / (tauSum + avgLenGap / v));
-        // Keep physics estimate but clamp to canonical range (never 3600 for conventional traffic).
-        var C = Math.max(1800, Math.min(3200, Cphys));
-        // Also ensure MPR monotonicity anchor: conventional (mpr=0) cannot exceed 1800 baseline by much.
-        var canonical = Math.round(1800 + (mpr / 100) * 1400);
-        // Use canonical for consistency; expose phys as reference if needed
-        C = canonical;
-        return { C: C, pceAvg: pceAvg, fHV: fHV, pHV: pHV, Cphys: Cphys };
+        return { weighted: weighted, pceAvg: pceAvg, fHV: fHV, pHV: pHV, humanPct: Math.round(humanShare * 100), v: v };
+    }
+
+    function capacityFor(mpr) {
+        var p = weightedFleetParams(mpr);
+        var tau = p.weighted.tau;
+        var effLenGap = Math.max(0.5, p.weighted.len + p.weighted.gap);
+        var headway = tau + effLenGap / Math.max(1, p.v);
+        var Cphys = Math.round(3600 / headway * p.fHV);
+        return {
+            C: Cphys,
+            Cphys: Cphys,
+            headway: headway,
+            method: 'headway',
+            ref0: 1800,
+            ref100: 3200,
+            pceAvg: p.pceAvg,
+            fHV: p.fHV,
+            pHV: p.pHV,
+            humanPct: p.humanPct,
+            weighted: p.weighted
+        };
+    }
+
+    function compositeCapacity(mpr, G) {
+        var r = capacityFor(mpr);
+        return { C: r.C, pceAvg: r.pceAvg, fHV: r.fHV, pHV: r.pHV, Cphys: r.Cphys, headway: r.headway };
     }
     function emissionsIndex(mpr, G) {
         return 1 + (G / 10) + ((100 - mpr) / 100) * 1.2;
@@ -638,42 +693,8 @@
     }
 
     function computeWeightedFleet(mpr) {
-        var m = mpr / 100;
-        var humanShare = 1 - m;
-        var v = (COUNTRY_DATA[currentCountry] ? COUNTRY_DATA[currentCountry].road.speedLimit / 3.6 : 22.22);
-    var tauFactor = (COUNTRY_DATA[currentCountry] ? (COUNTRY_DATA[currentCountry].reactionFactor || 1) : 1) * (currentScenario === 'B' ? 0.7 : 1);
-        var weighted = { tau: 0, safety: 0, accel: 0, decel: 0, sigma: 0, gap: 0, len: 0 };
-        var totalW = 0;
-        L0_ALL.forEach(function(p){ totalW += (p.weight || 0); });
-        if (totalW <= 0) totalW = 1;
-        L0_ALL.forEach(function(p) {
-            var w = humanShare * ((p.weight || 0) / totalW); // normalize to 100% human share
-            weighted.tau    += tauFactor * w * p.cf.reaction;
-            weighted.safety += w * p.cf.safety;
-            weighted.accel  += w * p.cf.accel;
-            weighted.decel  += w * p.cf.decel;
-            weighted.sigma  += w * p.cf.sigma;
-            weighted.gap    += w * p.cf.minGap;
-            weighted.len    += w * p.len;
-        });
-        if (m > 0) {
-            AV_PROFILES.forEach(function(p) {
-                var w = m * (1 / AV_PROFILES.length);
-                weighted.tau    += tauFactor * w * p.cf.reaction;
-                weighted.safety += w * p.cf.safety;
-                weighted.accel  += w * p.cf.accel;
-                weighted.decel  += w * p.cf.decel;
-                weighted.sigma  += w * p.cf.sigma;
-                weighted.gap    += w * p.cf.minGap;
-                weighted.len    += w * p.len;
-            });
-        }
-        var tauSum = weighted.tau;
-        var avgLenGap = weighted.len + weighted.gap;
-        // Canonical capacity: linear 1,800 (0% MPR) -> 3,200 (100% MPR), consistent across Hub/Math/Case.
-        var capacity = Math.round(1800 + (mpr / 100) * 1400);
-        capacity = Math.max(1800, Math.min(3200, capacity));
-        return { weighted: weighted, capacity: capacity, humanPct: Math.round(humanShare * 100) };
+        var p = weightedFleetParams(mpr);
+        return { weighted: p.weighted, capacity: capacityFor(mpr).C, humanPct: p.humanPct };
     }
 
     function updateFleetTable(mpr) {
@@ -692,7 +713,9 @@
         el = document.getElementById('metric-cap');  if (el) el.textContent = result.capacity.toLocaleString();
         el = document.getElementById('metric-ego');  if (el) el.textContent = result.humanPct + '%';
 
+        // Reference band only (assumed 1,800 conventional .. 3,200 full-AV).
         var capPct = ((result.capacity - 1800) / (3200 - 1800) * 100);
+        capPct = Math.max(0, Math.min(100, capPct));
         el = document.getElementById('cap-bar');     if (el) el.style.width = Math.max(2, capPct) + '%';
 
         el = document.getElementById('sim-mpr-label'); if (el) el.textContent = 'MPR: ' + mpr + '%';
@@ -1958,7 +1981,7 @@ function updateRingRoadStyle(mpr) {
     }
   }
   var stats = document.getElementById('rr-stats');
-  var cap = Math.round(1800 + (Math.max(0, Math.min(100, mpr)) / 100) * 1400);
+  var cap = capacityFor(mpr).C;
   var statusLabel = mpr < 40 ? 'Congested' : (mpr < 75 ? 'Transitioning' : 'Fluent Platooning');
   if (stats) {
     var cc = mpr < 40 ? 'text-red-400' : (mpr < 75 ? 'text-yellow-400' : 'text-green-400');
@@ -2694,7 +2717,7 @@ function exportReport() {
     ['Avg PET', ssamData.petAvg.toFixed(1) + ' s'],
     ['Rear-End conflicts', ssamData.rearEnd + ' /h'],
     ['Lane-Change conflicts', ssamData.laneChange + ' /h'],
-    ['Capacity', Math.round(1800 + (rrMPR / 100) * 1400).toLocaleString() + ' veh/h/lane'],
+    ['Capacity', capacityFor(rrMPR).C.toLocaleString() + ' veh/h/lane'],
     ['Conflict status', ssamData.ttcAvg >= 2.0 ? 'RESOLVED' : 'UNRESOLVED']
   ];
   rows.forEach(function(r){ doc.text(r[0]+':', 14, y); doc.text(String(r[1]), 70, y); y += 7; });
@@ -3378,11 +3401,11 @@ function refreshUnits() {
         document.getElementById('iw-hv-speed').textContent = fmtKmh(window._lastHV);
 }
 
-// ─── 5. CAPACITY (documented bands) ───
+// ─── 5. CAPACITY (single headway-based function, A1) ───
 function capacityAtMPR(mpr) {
-    // ONE shared capacity formula: 1,800 @ 0% MPR -> 3,200 @ 100% MPR.
-    var m = Math.max(0, Math.min(100, +mpr || 0));
-    return Math.round(1800 + (m / 100) * 1400);
+    // Delegates to capacityFor(): C = 3600 / (tau + (len+gap)/v) * fHV.
+    // 1,800 / 3,200 are reference bands only (assumed), not the model.
+    return capacityFor(mpr).C;
 }
 
 // ─── 6. SHARE STATE ───
