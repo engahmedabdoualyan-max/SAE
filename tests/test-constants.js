@@ -168,6 +168,17 @@ async function run() {
     assert.ok(idx.includes('Open data and code'));
   });
 
+  await test('A15: one command aggregates A1/A2/A9/A10/A11 tests', () => {
+    const pkg = JSON.parse(read('package.json'));
+    assert.equal(pkg.scripts.test, 'node tests/run-all.js');
+    const all = read('tests/run-all.js');
+    for (const f of ['test-capacity.js','test-constants.js','test-engine-runs.js']) {
+      assert.ok(all.includes(f), 'run-all missing ' + f);
+    }
+    const er = read('tests/test-engine-runs.js');
+    for (const tag of ['A9', 'A10', 'A11']) assert.ok(er.includes(tag), 'missing ' + tag);
+  });
+
   await test('A14: no dead google.maps fallback remains', () => {
     const app = read('assets/app.js');
     assert.ok(!/google\.maps|new google\.maps|googleapis/.test(app), 'google maps reference remains');
