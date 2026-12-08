@@ -24,6 +24,7 @@ const FILES = [
   'test-capacity.js',
   'test-constants.js',
   'test-engine-runs.js',
+  'test-calibration-upload.js',
 ];
 
 async function main() {

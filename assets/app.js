@@ -525,17 +525,19 @@
     }
     function a7Meta() {
         var m = (SAE_K && SAE_K.meta) ? SAE_K.meta : {};
+        var cal = (typeof getActiveCalibration === 'function') ? getActiveCalibration() : (typeof _calActive !== 'undefined' ? _calActive : null);
         return {
             version: m.version || '1.0.0',
             buildDate: m.buildDate || '2026-12-08',
             commit: (typeof _saeCommitId !== 'undefined' && _saeCommitId) ? _saeCommitId : (m.commit && m.commit !== 'dynamic' ? m.commit : 'unknown'),
             license: m.license || 'ISC',
-            repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE'
+            repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE',
+            calibration: cal ? ('User upload: ' + cal.name + ' (' + cal.tool + ' ' + cal.toolVersion + ', ' + cal.date + ') [user supplied, not verified]') : 'Built-in, assumed'
         };
     }
     function a7MetaLine() {
         var x = a7Meta();
-        return 'version=' + x.version + ' build=' + x.buildDate + ' commit=' + x.commit + ' license=' + x.license + ' repo=' + x.repo;
+        return 'version=' + x.version + ' build=' + x.buildDate + ' commit=' + x.commit + ' license=' + x.license + ' repo=' + x.repo + ' | calibration=' + (x.calibration || 'Built-in, assumed');
     }
     function a7Disclaimer() {
         var m = (SAE_K && SAE_K.meta) ? SAE_K.meta : null;
@@ -554,7 +556,8 @@
             license: m.license || 'ISC',
             repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE'
         };
-        var metaLine = 'version=' + meta.version + ' build=' + meta.buildDate + ' commit=' + meta.commit + ' license=' + meta.license + ' repo=' + meta.repo;
+        meta.calibration = (typeof getActiveCalibration === 'function' && getActiveCalibration()) ? ('User upload: '+getActiveCalibration().name+' ('+getActiveCalibration().tool+' '+getActiveCalibration().toolVersion+', '+getActiveCalibration().date+') [user supplied, not verified]') : 'Built-in, assumed';
+        var metaLine = 'version=' + meta.version + ' build=' + meta.buildDate + ' commit=' + meta.commit + ' license=' + meta.license + ' repo=' + meta.repo + ' | calibration=' + meta.calibration;
         if (ext === 'json' || ext === 'geojson') {
             try {
                 var o = JSON.parse(content);
@@ -613,6 +616,8 @@
         baseSpeed: { mlaijy:25.0, microbus:22.2, noss_naql:20.8, rob_naql:19.4, naql_taqeel:16.7, motorcycle:27.8, bicycle:4.2, trooscoor:12.0, tuktuk:10.0, av:22.0 }
     };
     function countryGrade() {
+        var cal = (typeof getActiveCalibration === 'function') ? getActiveCalibration() : null;
+        if (cal && cal.raw && cal.raw.road && isFinite(+cal.raw.road.grade_pct)) return +cal.raw.road.grade_pct;
         var table = SAE_K ? SAE_K.countryGrade : null;
         if (table && table[currentCountry] && typeof table[currentCountry].value === 'number') return table[currentCountry].value;
         return table && table.default ? table.default.value : 3.0;
@@ -705,15 +710,25 @@
         });
         if (m > 0) {
             var avMix = saeMixWeights();
+            var cal = (typeof getActiveCalibration === 'function') ? getActiveCalibration() : null;
+            var calLevels = (cal && cal.raw && cal.raw.saeLevels) ? cal.raw.saeLevels : null;
+            var calTauFactor = (cal && cal.raw && cal.raw.road && isFinite(+cal.raw.road.reactionFactor)) ? +cal.raw.road.reactionFactor : 1;
             AV_PROFILES.forEach(function (p, ai) {
                 var w = m * avMix[ai];
-                weighted.tau += tauFactor * w * p.cf.reaction;
-                weighted.safety += w * p.cf.safety;
-                weighted.accel += w * p.cf.accel;
-                weighted.decel += w * p.cf.decel;
-                weighted.sigma += w * p.cf.sigma;
-                weighted.gap += w * p.cf.minGap;
-                weighted.len += w * p.len;
+                var levelKey = 'L'+(ai+1);
+                var ov = (calLevels && calLevels[levelKey]) ? calLevels[levelKey] : null;
+                var cf = ov ? {
+                    reaction: +ov.reaction_s, safety: (isFinite(+ov.minGap_m)?+ov.minGap_m:p.cf.safety), accel:+ov.accel_mps2, decel:+ov.decel_mps2, sigma:+ov.sigma, minGap:+ov.minGap_m
+                } : p.cf;
+                var len = (ov && isFinite(+ov.length_m)) ? +ov.length_m : p.len;
+                var tauF = ov ? calTauFactor : tauFactor;
+                weighted.tau += tauF * w * cf.reaction;
+                weighted.safety += w * (cf.safety != null ? cf.safety : cf.minGap);
+                weighted.accel += w * cf.accel;
+                weighted.decel += w * cf.decel;
+                weighted.sigma += w * cf.sigma;
+                weighted.gap += w * cf.minGap;
+                weighted.len += w * len;
             });
         }
         // PCE / heavy-vehicle adjustment (used by the headway formula).
@@ -4199,6 +4214,96 @@ document.addEventListener('DOMContentLoaded', function(){
   // build corridor when lane/speed changed
   ['rp-lanes','rp-speed'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('change', function(){ if(_rpState.route) rpBuildCorridor(); }); });
 });
+
+// ─── Part C: Calibration upload (optional) ───
+var _calActive = null; // {name,tool,toolVersion,date,author,source,status,country,raw}
+function _calSetStatus(msg, isErr){
+  var el=document.getElementById('cal-status'); if(!el) return;
+  el.textContent=msg||''; el.className='mt-3 text-xs '+(isErr?'text-red-600':'text-slate-600');
+}
+function _calRenderActive(){
+  var el=document.getElementById('cal-active');
+  var label = _calActive
+    ? ('Active set: User upload: '+_calActive.name+' ('+_calActive.tool+' '+_calActive.toolVersion+', '+_calActive.date+') — user supplied, not verified by the platform')
+    : 'Active set: Built-in, assumed';
+  if(el) el.textContent=label;
+  // also show in open-data meta/footer by refreshing
+  try{ if(typeof renderOpenDataMeta==='function') renderOpenDataMeta(); }catch(e){}
+}
+function calibrationReset(){
+  _calActive=null;
+  _calSetStatus('Reset to built-in values (assumed).');
+  _calRenderActive();
+  try{ if(typeof updateAllModules==='function') updateAllModules((typeof mprValue!=='undefined'?mprValue:0)); }catch(e){}
+  try{ if(typeof renderCapacity==='function') renderCapacity(); }catch(e){}
+}
+function _calNum(v, name, min, max){
+  if(typeof v!=='number' || !isFinite(v)) throw new Error(name+': must be a number');
+  if(v<min||v>max) throw new Error(name+': out of range ['+min+', '+max+']');
+  return v;
+}
+function _calStr(v, name){
+  if(typeof v!=='string' || !v.trim()) throw new Error(name+': required string');
+  return v.trim();
+}
+function validateCalibration(obj){
+  if(!obj || typeof obj!=='object' || Array.isArray(obj)) throw new Error('root: must be a JSON object');
+  if(obj.schema!=='sae-calibration-v1') throw new Error('schema: must be "sae-calibration-v1"');
+  _calStr(obj.name,'name'); _calStr(obj.country,'country'); _calStr(obj.tool,'tool'); _calStr(obj.toolVersion,'toolVersion'); _calStr(obj.date,'date'); _calStr(obj.author,'author');
+  if(!obj.road || typeof obj.road!=='object') throw new Error('road: required object');
+  _calNum(obj.road.speedLimit_kmh,'road.speedLimit_kmh',5,200);
+  _calNum(obj.road.lanes,'road.lanes',1,10);
+  _calNum(obj.road.grade_pct,'road.grade_pct',-15,15);
+  if(obj.road.capacityPerLane_vph!=null) _calNum(obj.road.capacityPerLane_vph,'road.capacityPerLane_vph',100,5000);
+  if(obj.road.reactionFactor!=null) _calNum(obj.road.reactionFactor,'road.reactionFactor',0.1,3);
+  _calStr(obj.road.source,'road.source'); _calStr(obj.road.status,'road.status');
+  if(!obj.saeLevels || typeof obj.saeLevels!=='object') throw new Error('saeLevels: required object');
+  ['L1','L2','L3','L4','L5'].forEach(function(k){
+    var s=obj.saeLevels[k]; if(!s||typeof s!=='object') throw new Error('saeLevels.'+k+': required object');
+    _calNum(s.reaction_s,'saeLevels.'+k+'.reaction_s',0,10);
+    _calNum(s.minGap_m,'saeLevels.'+k+'.minGap_m',0,20);
+    _calNum(s.accel_mps2,'saeLevels.'+k+'.accel_mps2',0,10);
+    _calNum(s.decel_mps2,'saeLevels.'+k+'.decel_mps2',0,15);
+    _calNum(s.sigma,'saeLevels.'+k+'.sigma',0,2);
+    _calNum(s.desiredSpeed_mps,'saeLevels.'+k+'.desiredSpeed_mps',0,60);
+    _calStr(s.source,'saeLevels.'+k+'.source'); _calStr(s.status,'saeLevels.'+k+'.status');
+  });
+  if(!obj.profiles || typeof obj.profiles!=='object' || Array.isArray(obj.profiles)) throw new Error('profiles: required object');
+  Object.keys(obj.profiles).forEach(function(pk){
+    var p=obj.profiles[pk]; if(!p||typeof p!=='object') throw new Error('profiles.'+pk+': required object');
+    _calNum(p.reaction_s,'profiles.'+pk+'.reaction_s',0,10);
+    _calNum(p.minGap_m,'profiles.'+pk+'.minGap_m',0,20);
+    _calNum(p.accel_mps2,'profiles.'+pk+'.accel_mps2',0,10);
+    _calNum(p.decel_mps2,'profiles.'+pk+'.decel_mps2',0,15);
+    _calNum(p.sigma,'profiles.'+pk+'.sigma',0,2);
+    _calNum(p.desiredSpeed_mps,'profiles.'+pk+'.desiredSpeed_mps',0,60);
+    _calNum(p.length_m,'profiles.'+pk+'.length_m',1,30);
+    _calStr(p.source,'profiles.'+pk+'.source'); _calStr(p.status,'profiles.'+pk+'.status');
+  });
+  return obj;
+}
+function calibrationUpload(ev){
+  var file=ev && ev.target && ev.target.files && ev.target.files[0];
+  if(!file) return;
+  if(file.size > 1024*1024){ _calSetStatus('File too large (max 1 MB).', true); ev.target.value=''; return; }
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var obj=JSON.parse(String(reader.result||''));
+      validateCalibration(obj);
+      _calActive = { name:obj.name, tool:obj.tool, toolVersion:obj.toolVersion, date:obj.date, author:obj.author, source:obj.source||'', country:obj.country, raw:obj };
+      _calSetStatus('Calibration loaded: '+obj.name+' ['+obj.tool+' '+obj.toolVersion+'] — user supplied, not verified by the platform.');
+      _calRenderActive();
+      try{ if(typeof updateAllModules==='function') updateAllModules((typeof mprValue!=='undefined'?mprValue:0)); }catch(e){}
+      try{ if(typeof renderCapacity==='function') renderCapacity(); }catch(e){}
+    }catch(e){
+      _calSetStatus('Calibration rejected: '+(e&&e.message?e.message:e), true);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value='';
+}
+function getActiveCalibration(){ return _calActive; }
 // ─── 2. MORE MENU ───
 function toggleMoreMenu() {
     var m = document.getElementById('more-menu');
@@ -4338,8 +4443,11 @@ function renderOpenDataMeta() {
         + t('od_license') + ' ' + m.license + ' · '
         + t('od_repo') + ': <a class="underline text-cyan-300" href="' + m.repo + '" target="_blank" rel="noopener">'
         + m.repo.replace(/^https?:\/\//, '') + '</a>';
+    var cal = (typeof getActiveCalibration === 'function') ? getActiveCalibration() : null;
+    var calLabel = cal ? ('User upload: ' + cal.name + ' [' + cal.tool + ' ' + cal.toolVersion + ', ' + cal.date + '] — user supplied, not verified') : 'Built-in, assumed';
+    var calEl = document.getElementById('cal-active'); if (calEl) calEl.textContent = 'Active set: ' + calLabel;
     var footer = document.getElementById('footer-build-meta');
-    if (footer) footer.textContent = 'v' + m.version + ' · ' + m.buildDate + ' · ' + commit + ' · ' + m.license;
+    if (footer) footer.textContent = 'v' + m.version + ' · ' + m.buildDate + ' · ' + commit + ' · ' + m.license + ' · ' + calLabel;
 }
 
 // ─── 4b. PARAMETER REGISTER (A2, generated from assets/constants.js) ───

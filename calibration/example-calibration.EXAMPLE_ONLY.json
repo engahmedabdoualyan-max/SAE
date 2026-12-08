@@ -1,0 +1,22 @@
+{
+  "schema": "sae-calibration-v1",
+  "name": "EXAMPLE ONLY - DO NOT USE AS CALIBRATED DATA",
+  "country": "EXAMPLE",
+  "tool": "EXAMPLE_TOOL",
+  "toolVersion": "0.0-example",
+  "date": "2026-01-01",
+  "author": "EXAMPLE ONLY",
+  "source": "EXAMPLE ONLY - synthetic placeholder, not field-calibrated",
+  "notes": "EXAMPLE ONLY. All values are fake placeholders. Replace with real calibrated values before use.",
+  "profiles": {
+    "HV": {"reaction_s":1.0,"minGap_m":2.0,"accel_mps2":1.0,"decel_mps2":4.0,"sigma":0.5,"desiredSpeed_mps":20,"length_m":4.5,"pce":1.0,"lcPoliteness":0.3,"lcMinGap_m":1.0,"source":"EXAMPLE ONLY","status":"example"}
+  },
+  "saeLevels": {
+    "L1": {"reaction_s":0.9,"minGap_m":1.8,"accel_mps2":1.2,"decel_mps2":4.5,"sigma":0.3,"desiredSpeed_mps":22,"lcPoliteness":0.3,"lcMinGap_m":1.0,"source":"EXAMPLE ONLY","status":"example"},
+    "L2": {"reaction_s":0.8,"minGap_m":1.6,"accel_mps2":1.3,"decel_mps2":4.5,"sigma":0.2,"desiredSpeed_mps":23,"lcPoliteness":0.3,"lcMinGap_m":1.0,"source":"EXAMPLE ONLY","status":"example"},
+    "L3": {"reaction_s":0.7,"minGap_m":1.4,"accel_mps2":1.4,"decel_mps2":4.5,"sigma":0.1,"desiredSpeed_mps":24,"lcPoliteness":0.3,"lcMinGap_m":1.0,"source":"EXAMPLE ONLY","status":"example"},
+    "L4": {"reaction_s":0.6,"minGap_m":1.2,"accel_mps2":1.5,"decel_mps2":4.5,"sigma":0.05,"desiredSpeed_mps":25,"lcPoliteness":0.2,"lcMinGap_m":0.8,"source":"EXAMPLE ONLY","status":"example"},
+    "L5": {"reaction_s":0.5,"minGap_m":1.0,"accel_mps2":1.6,"decel_mps2":4.8,"sigma":0.01,"desiredSpeed_mps":26,"lcPoliteness":0.1,"lcMinGap_m":0.6,"source":"EXAMPLE ONLY","status":"example"}
+  },
+  "road": {"speedLimit_kmh":60,"lanes":2,"capacityPerLane_vph":null,"grade_pct":0,"reactionFactor":1.0,"source":"EXAMPLE ONLY","status":"example"}
+}

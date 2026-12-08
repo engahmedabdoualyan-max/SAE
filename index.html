@@ -1822,6 +1822,18 @@
                     </div>
                 </div>
             </div>
+            <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span></h3>
+                <p class="text-xs text-slate-500 mb-3" data-key="cal_desc">Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.</p>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <label class="px-3 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primaryDark cursor-pointer"><i class="fas fa-upload mr-1"></i><span data-key="cal_upload_btn">Upload calibration JSON</span><input id="cal-upload" type="file" accept="application/json,.json" class="hidden" data-call-change="calibrationUpload"></label>
+                    <button data-call-click="calibrationReset" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" data-key="cal_reset">Reset to built-in (assumed)</button>
+                    <a href="/calibration/calibration-schema.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_schema">Download schema</a>
+                    <a href="/calibration/example-calibration.EXAMPLE_ONLY.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_example">Download EXAMPLE ONLY</a>
+                </div>
+                <div id="cal-status" class="mt-3 text-xs text-slate-600"></div>
+                <div id="cal-active" class="mt-2 text-xs font-mono p-2 bg-slate-50 border border-slate-200 rounded">Active set: Built-in, assumed</div>
+            </div>
         </div>
     </section>
 

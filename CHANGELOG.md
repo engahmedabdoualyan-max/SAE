@@ -164,6 +164,28 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** References/value-status table lists each value, source, and status (computed/external/assumed/model/run-derived). No "used in" claim without code use.
 - **Commit:** (this commit)
 
+## Part C — Calibration upload (optional, new feature)
+
+### C1 — Upload format / schema
+- **Before:** No calibration upload; only built-in country/profile data.
+- **After:** Added `calibration/calibration-schema.json` (documented schema) and `calibration/example-calibration.EXAMPLE_ONLY.json` (clearly fake EXAMPLE ONLY). JSON validation checks required fields/units/ranges and rejects bad files with field-named errors.
+- **Commit:** (this commit)
+
+### C2 — Use uploaded set
+- **Before:** Engine/dashboard/exports used built-in assumed values only.
+- **After:** Uploaded calibration (browser-only) can override SAE level params and road grade/reaction factor used by weighting/capacity; active set shown in calibration panel, open-data/footer meta, and export meta/stamp (`Built-in, assumed` or `User upload: ... user supplied, not verified`). No upload = same behaviour as before.
+- **Commit:** (this commit)
+
+### C3 — Safety
+- **Before:** No upload path.
+- **After:** File parsed in browser only (no server storage, no code execution), max 1 MB, JSON only. Invalid files rejected with clear field message. One-click reset restores built-in values. Automated tests added (`tests/test-calibration-upload.js`).
+- **Commit:** (this commit)
+
+### C4 — No invented calibration
+- **Before:** N/A.
+- **After:** Example file contains only EXAMPLE ONLY fake placeholders; UI labels uploaded values as user supplied, not verified by platform.
+- **Commit:** (this commit)
+
 ## Assumptions / placeholders / unverified
 - Engine results are **simulation outputs** from the bundled IDM model and assumed FLEET parameters; not field-validated.
 - TTC/PET thresholds and several parameters remain **assumed** (shown in constants/register/UI where relevant).

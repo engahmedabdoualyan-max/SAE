@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SAE AutoSim Calibration Upload (v1)",
+  "description": "User-supplied calibration set. All values are user supplied and not verified by the platform. Example values are EXAMPLE ONLY.",
+  "type": "object",
+  "required": ["schema", "name", "country", "tool", "toolVersion", "date", "author", "profiles", "saeLevels", "road"],
+  "properties": {
+    "schema": { "const": "sae-calibration-v1" },
+    "name": { "type": "string", "minLength": 1 },
+    "country": { "type": "string", "minLength": 1 },
+    "tool": { "type": "string", "minLength": 1, "description": "Vissim/SUMO/other" },
+    "toolVersion": { "type": "string" },
+    "date": { "type": "string", "description": "ISO date" },
+    "author": { "type": "string" },
+    "source": { "type": "string", "description": "Calibration data source" },
+    "notes": { "type": "string" },
+    "profiles": {
+      "type": "object",
+      "description": "Per vehicle profile (keys like HV, AV_L1..AV_L5 or custom).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["reaction_s","minGap_m","accel_mps2","decel_mps2","sigma","desiredSpeed_mps","length_m","source","status"],
+        "properties": {
+          "reaction_s": {"type":"number","minimum":0,"maximum":10},
+          "minGap_m": {"type":"number","minimum":0,"maximum":20},
+          "accel_mps2": {"type":"number","minimum":0,"maximum":10},
+          "decel_mps2": {"type":"number","minimum":0,"maximum":15},
+          "sigma": {"type":"number","minimum":0,"maximum":2},
+          "desiredSpeed_mps": {"type":"number","minimum":0,"maximum":60},
+          "length_m": {"type":"number","minimum":1,"maximum":30},
+          "lcPoliteness": {"type":"number","minimum":0,"maximum":1},
+          "lcMinGap_m": {"type":"number","minimum":0,"maximum":20},
+          "pce": {"type":"number","minimum":0.1,"maximum":10},
+          "source": {"type":"string"},
+          "status": {"type":"string"}
+        }
+      }
+    },
+    "saeLevels": {
+      "type": "object",
+      "description": "Per SAE level L1-L5 car-following/lane-change params.",
+      "required": ["L1","L2","L3","L4","L5"],
+      "additionalProperties": false,
+      "properties": {
+        "L1": {"$ref":"#/$defs/sae"},
+        "L2": {"$ref":"#/$defs/sae"},
+        "L3": {"$ref":"#/$defs/sae"},
+        "L4": {"$ref":"#/$defs/sae"},
+        "L5": {"$ref":"#/$defs/sae"}
+      }
+    },
+    "road": {
+      "type": "object",
+      "required": ["speedLimit_kmh","lanes","grade_pct","source","status"],
+      "properties": {
+        "speedLimit_kmh": {"type":"number","minimum":5,"maximum":200},
+        "lanes": {"type":"number","minimum":1,"maximum":10},
+        "capacityPerLane_vph": {"type":["number","null"],"minimum":100,"maximum":5000},
+        "grade_pct": {"type":"number","minimum":-15,"maximum":15},
+        "reactionFactor": {"type":"number","minimum":0.1,"maximum":3},
+        "source": {"type":"string"},
+        "status": {"type":"string"}
+      }
+    }
+  },
+  "$defs": {
+    "sae": {
+      "type":"object",
+      "required":["reaction_s","minGap_m","accel_mps2","decel_mps2","sigma","desiredSpeed_mps","source","status"],
+      "properties":{
+        "reaction_s":{"type":"number","minimum":0,"maximum":10},
+        "minGap_m":{"type":"number","minimum":0,"maximum":20},
+        "accel_mps2":{"type":"number","minimum":0,"maximum":10},
+        "decel_mps2":{"type":"number","minimum":0,"maximum":15},
+        "sigma":{"type":"number","minimum":0,"maximum":2},
+        "desiredSpeed_mps":{"type":"number","minimum":0,"maximum":60},
+        "lcPoliteness":{"type":"number","minimum":0,"maximum":1},
+        "lcMinGap_m":{"type":"number","minimum":0,"maximum":20},
+        "source":{"type":"string"},
+        "status":{"type":"string"}
+      }
+    }
+  }
+}
