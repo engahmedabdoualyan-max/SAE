@@ -3131,8 +3131,10 @@ function exportVISSIM() {
   _dl('sae_vissim_wiedemann99_params_mpr' + Math.round(mpr*100) + '.csv', csv);
 }
 function getSimSnapshot() {
-  var mpr = (typeof mprValue !== 'undefined') ? mprValue : ((typeof rrMPR !== 'undefined') ? rrMPR : 0);
-  var run = (typeof engineRunFor === 'function') ? engineRunFor(mpr) : null;
+  var sliderMpr = (typeof mprValue !== 'undefined') ? mprValue : ((typeof rrMPR !== 'undefined') ? rrMPR : 0);
+  var run = (typeof engineRunFor === 'function') ? engineRunFor(sliderMpr) : null;
+  // F7: tie all numbers to the same run/MPR. If a stepped engine run exists, use its MPR.
+  var mpr = (run && run.mpr != null) ? +run.mpr : +sliderMpr;
   var cap = (typeof capacityFor === 'function') ? capacityFor(mpr) : { C: 0 };
   var ssam = (run && run.safety) ? {
     ttcAvg: run.safety.ttcAvg, petAvg: run.safety.petAvg,
@@ -3143,7 +3145,7 @@ function getSimSnapshot() {
     source: 'engine', runId: run.runId, seed: run.seed, mpr: run.mpr,
     measuredSeconds: run.safety.measuredSeconds
   } : ((typeof ssamData !== 'undefined' && ssamData) ? ssamData : {});
-  return { mpr: mpr, run: run, capacity: cap.C, ssam: ssam };
+  return { mpr: mpr, sliderMpr: sliderMpr, run: run, capacity: cap.C, ssam: ssam };
 }
 function exportReport() {
   if (!window.jspdf || !jspdf.jsPDF) { showToast('PDF library not loaded'); return; }
@@ -3158,11 +3160,11 @@ function exportReport() {
   doc.setFontSize(9); doc.setTextColor(110);
   doc.text(meta.buildDate + ' | v' + meta.version + ' | commit ' + meta.commit + ' | ' + meta.repo, 14, y); y += 10; doc.setTextColor(0);
   doc.setFontSize(11);
+  var mprLabel = snap.mpr + '%' + ((snap.sliderMpr != null && +snap.sliderMpr !== +snap.mpr) ? ' (slider ' + snap.sliderMpr + '% rounded to engine step)' : '');
   var rows = [
     ['Corridor', (typeof currentCorridor !== 'undefined' ? currentCorridor : 'egypt').toUpperCase()],
     ['Scenario', ((typeof rrScenario !== 'undefined' ? rrScenario : 'A') === 'B') ? 'B - Managed AV Corridor' : 'A - Current Baseline'],
-    ['MPR (slider)', snap.mpr + '%'],
-    ['Engine run MPR', (ssam.mpr != null ? ssam.mpr + '%' : 'n/a')],
+    ['MPR (run)', mprLabel],
     ['Run ID', (ssam.runId || 'n/a') + (ssam.seed != null ? ' (seed ' + ssam.seed + ')' : '')],
     ['Measured window', (ssam.measuredSeconds != null ? ssam.measuredSeconds + ' s' : 'n/a')],
     ['Avg TTC', (ssam.ttcAvg == null ? 'n/a' : Number(ssam.ttcAvg).toFixed(2) + ' s')],

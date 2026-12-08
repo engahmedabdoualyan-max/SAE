@@ -193,7 +193,7 @@
           var rear = dx > 0 ? A : B;
           var front = dx > 0 ? B : A;
           var gap = Math.abs(dx) - rear.len;
-          if (gap < -2 || gap > 60) continue;
+          if (gap < 0.5 || gap > 60) continue; /* exclude physical overlap/collision artefacts */
           var rel = rear.speed - front.speed;
           if (rel <= 0.05) continue;
           var ttc = Math.max(gap, 0) / rel;
