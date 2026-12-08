@@ -4708,10 +4708,12 @@ function _rpRunEngineOnCorridor(){
   var ttcMin = (run && run.safety && isFinite(+run.safety.ttcMin)) ? +run.safety.ttcMin : null;
   var missingReason = !run ? 'Engine unavailable (SAE_EngineRuns not loaded)' : null;
   var traffic = (typeof _rpTrafficData==='function') ? _rpTrafficData() : null;
+  var engineMpr = run ? run.mpr : mpr;
   var result = {
     runId: run ? run.runId : ('route-seed'+seed+'-mpr'+mpr),
     seed: seed,
     mpr: mpr,
+    engineMpr: engineMpr,
     preset:{id:preset.id,name:preset.name,mix:mix,note:preset.note},
     corridor:c,
     inputs:{ roadType:c.roadType, direction:c.direction, weather:c.weather, lanes:c.lanes, speedKmh:c.speedKmh, sourceLabels:{roadType:(c.assumptions[2]||{}).source, direction:(c.assumptions[3]||{}).source, weather:(c.assumptions[4]||{}).source, lanes:(c.assumptions[0]||{}).source, speed:(c.assumptions[1]||{}).source} },
@@ -4969,7 +4971,7 @@ function rpRenderComparison(){
     ['Rear-end/h','rearEndPerHour',1],['Min TTC s','minTTCs',2],['Capacity/lane','capacityVehHPerLane',1],['Emissions idx','emissionsIndex',4]
   ];
   var rows = cmp.rows.filter(function(r){ return showBaseline || r !== base; });
-  var html = '<div class="overflow-x-auto"><table class="w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
+  var html = '<div class="overflow-x-auto max-w-full" style="-webkit-overflow-scrolling:touch"><table class="min-w-[720px] w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
   cols.forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+c[0]+'</th>'; });
   cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">Δ '+c[0]+'</th>'; });
   html += '</tr></thead><tbody>';
@@ -4981,6 +4983,7 @@ function rpRenderComparison(){
   });
   html += '</tbody></table></div>';
   html += '<div class="mt-1 text-[10px] text-slate-400">Engine values from SAE_EngineRuns (speed/flow/vehicles/rear-end/min TTC). Capacity/emissions are model-derived (labeled). "missing" = engine value unavailable. Baseline = first preset (P0).</div>';
+  html += '<div class="mt-1 text-[10px] text-amber-700">Single seed, 81 s window: differences between presets are not statistically meaningful.</div>';
   el.innerHTML = html;
 }
 
@@ -5047,7 +5050,7 @@ function rpDownloadPDF(){
 
     // Inputs table
     var rows = [
-      ['Run ID', run.runId],['MPR (exact)', run.mpr+'%'],['Preset', run.preset.name],
+      ['Run ID', run.runId],['MPR (preset, exact)', run.mpr+'%'+((run.engineMpr!=null && +run.engineMpr!==+run.mpr)?' (engine run MPR '+run.engineMpr+'%, 10% step)':'')],['Preset', run.preset.name],
       ['Lanes', c.lanes+' ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].source)||'assumed')+')'],
       ['Speed limit', c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].source)||'assumed')+')'],
       ['Road type', (c.roadType||'')+' ('+((c.assumptions&&c.assumptions[2]&&c.assumptions[2].source)||'assumed')+')'],
@@ -5129,7 +5132,7 @@ function rpPrintReport(){
   var w=window.open('','_blank');
   if(!w){ rpSetStatus('Popup blocked. Allow popups to print report.', true); return; }
   var rows = [
-    ['Run ID', run.runId],['Seed', run.seed],['MPR (exact)', run.mpr+'%'],['Preset', run.preset.name],
+    ['Run ID', run.runId],['Seed', run.seed],['MPR (preset, exact)', run.mpr+'%'+((run.engineMpr!=null && +run.engineMpr!==+run.mpr)?' (engine run MPR '+run.engineMpr+'%, 10% step)':'')],['Preset', run.preset.name],
     ['SAE mix L1-L5', [run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2)+'%';}).join(' / ')],
     ['Corridor length (geometry)', c.lengthKm.toFixed(3)+' km'],['OSRM distance', c.osrmDistanceKm.toFixed(3)+' km'],['OSRM duration', c.osrmDurationMin.toFixed(2)+' min'],
     ['Lanes', c.lanes+' ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].source)||'assumed')+')'],
@@ -5209,6 +5212,8 @@ function rpStartNewSimulation(){
   ['rp-density','rp-volume','rp-avg-speed','rp-travel-time','rp-accident','rp-co2','rp-fuel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
   _rpState.compare=null;
   rpRenderComparison();
+  var b=document.getElementById('rp-baseline-summary'); if(b) b.innerHTML='Baseline Summary (0% AV): —';
+  try{ rpRenderBaselineSummary(); }catch(e){}
   rpSetStatus('New simulation started. Route and inputs cleared.');
   rpGoStep('route');
 }

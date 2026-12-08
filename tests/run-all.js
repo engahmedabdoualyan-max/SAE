@@ -30,6 +30,7 @@ const FILES = [
   'test-route-planner-r2.js',
   'test-route-planner-r3.js',
   'test-route-planner-r4.js',
+  'test-route-planner-r4-feeds-run.js',
   'test-route-planner-r5.js',
   'test-route-planner-r8.js',
   'test-route-planner-g2.js',

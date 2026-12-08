@@ -256,6 +256,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R8 — Step bar, Start New Simulation, contact
 - **Before:** No step flow controls or footer contact.
 - **After:** Added step bar (Route/Scenarios/Run/Report) with Back/Next, Start New Simulation (clears route/inputs/comparison), and contact details in footer.
+- **Commit:** `31d31f5`
+
+### Post-live fixes (31d31f5 review)
+- **Before:** R5 table had no statistical note and could overflow page at 360px; PDF showed engine Run ID (stepped MPR) without clarifying preset MPR and baked commit lagged; Start New Simulation left old baseline summary; step highlight/current step needed confirmation; edited preset feed lacked explicit test.
+- **After:** Added R5 note "Single seed, 81 s window: differences between presets are not statistically meaningful."; made compare table scroll inside container (min-width + overflow-x-auto) with scroll hint; PDF/report show preset MPR + engine run MPR (10% step) alongside Run ID; updated baked commit to `31d31f5` (latest head at fix time); Start New Simulation clears baseline summary; step bar highlights current step; added test confirming edited preset feeds engine run.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening
