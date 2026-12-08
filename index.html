@@ -1875,7 +1875,14 @@
                 </div>
             </div>
 
-            <div class="grid lg:grid-cols-2 gap-6 mt-6">
+
+            <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="route">
+              <div><button type="button" data-call-click="rpUseStandardRingRoad" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 text-slate-700">Use standard Ring Road scenario</button></div>
+              <div class="flex flex-col items-end gap-1">
+                <button id="rp-next-route" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <div id="rp-next-hint-route" class="text-[11px] text-amber-700"></div>
+              </div>
+            </div>            <div class="grid lg:grid-cols-2 gap-6 mt-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <h3 id="rp-sec-scenarios" class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
                     <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg min-w-0">
@@ -1921,7 +1928,14 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+
+            <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="scenarios">
+              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50">← Back</button></div>
+              <div class="flex flex-col items-end gap-1">
+                <button id="rp-next-scenarios" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <div id="rp-next-hint-scenarios" class="text-[11px] text-amber-700"></div>
+              </div>
+            </div>                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <h3 id="rp-sec-run" class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-line text-primary mr-2"></i><span data-key="rp_results">Route run results</span></h3>
                     <div id="rp-results" class="text-sm text-slate-600">
                         <div class="text-slate-400 text-xs" data-key="rp_no_results">No route run yet. Run the engine on a route to see traced results.</div>
@@ -1946,7 +1960,14 @@
                 </div>
             </div>
 
-            <div class="grid lg:grid-cols-2 gap-6 mt-6">
+
+            <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="run">
+              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50">← Back</button></div>
+              <div class="flex flex-col items-end gap-1">
+                <button id="rp-next-run" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <div id="rp-next-hint-run" class="text-[11px] text-amber-700"></div>
+              </div>
+            </div>            <div class="grid lg:grid-cols-2 gap-6 mt-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <h3 id="rp-sec-report" class="font-bold text-slate-800 mb-3"><i class="fas fa-list-ol text-primary mr-2"></i><span data-key="rp_trace">Calculation trace (from real run)</span></h3>
                     <div id="rp-trace" class="text-xs text-slate-600 space-y-1 font-mono whitespace-pre-wrap"></div>
@@ -1961,7 +1982,14 @@
                     </div>
                 </div>
             </div>
-            <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
+
+            <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="report">
+              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50">← Back</button></div>
+              <div class="flex flex-col items-end gap-1">
+                <button id="rp-next-report" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <div id="rp-next-hint-report" class="text-[11px] text-amber-700"></div>
+              </div>
+            </div>            <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
                 <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span> <span class="ml-2 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Optional</span></h3>
                 <p class="text-xs text-slate-500 mb-3" data-key="cal_desc">Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.</p>
                 <div class="flex flex-wrap gap-2 items-center">

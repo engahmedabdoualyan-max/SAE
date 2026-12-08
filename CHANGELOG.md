@@ -296,6 +296,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V2 — SW mismatch / handler / header overflow / i18n fixes
 - **Before:** New HTML could load old cached app.js (cache-first), causing missing handlers like `rpSkipCalibration`; calibration buttons showed raw keys; header could overflow at 360/768; Tools/engine-nav labels not translated in AR.
 - **After:** SW uses network-first for HTML + `/assets/app.js` + `/locales/*` (prevents HTML/JS mismatch) and cache bumped (v63); exposed `rpSkipCalibration` on window; added cal_* and tools_menu keys to app.js dictionary + locales; compacted header at narrow widths (icon-only Tools/Route label on small screens, smaller lang select, min-w-0/overflow-hidden); translated engine sub-nav labels/Tools in AR. Added test ensuring every data-call-* in HTML has a handler in app.js.
+- **Commit:** `88f3e3b`
+
+### N2 — Bottom step navigation (Route/Scenarios/Run/Report)
+- **Before:** User had to scroll back to top step bar to move between stages.
+- **After:** Added bottom Next/Back navigation for each stage. Next disabled until stage complete (Route: route/corridor exists or standard Ring Road scenario selected; Scenarios: AV share/preset chosen; Run: engine run finished). Shows short hint when disabled. Next scrolls to next stage and updates step bar highlight. Calibration remains optional (no gate). Added "Use standard Ring Road scenario" action in Route stage.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

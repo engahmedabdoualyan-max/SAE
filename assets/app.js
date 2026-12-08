@@ -4222,7 +4222,7 @@ function rpRenderRoute(){
 }
 
 function rpClear(){
-  _rpState.route=null; _rpState.corridor=null; _rpState.result=null;
+  _rpState.route=null; _rpState.corridor=null; _rpState.result=null; _rpState.lastRun=null; _rpState.routeGeometry=null; _rpState.standardRingRoad=false;
   if(_rpState.line && _rpState.map){ try{_rpState.map.removeLayer(_rpState.line);}catch(e){} _rpState.line=null; }
   (_rpState.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} }); _rpState.markers=[];
   // R1: clear origin/destination/waypoints/measure/draw
@@ -4244,6 +4244,7 @@ function rpClear(){
   var r=document.getElementById('rp-results'); if(r) r.innerHTML='<div class="text-slate-400 text-xs">No route run yet. Run the engine on a route to see traced results.</div>';
   var t=document.getElementById('rp-trace'); if(t) t.textContent='';
   rpSetStatus('Cleared.');
+  try{ rpUpdateStepNav(); }catch(e){}
 }
 function _rpRoadTypeFromTag(tags){
   if(!tags || !tags.highway) return null;
@@ -4252,6 +4253,41 @@ function _rpRoadTypeFromTag(tags){
   if(['tertiary','unclassified','residential','living_street','service'].indexOf(h)>=0) return 'urban';
   return 'rural';
 }
+function rpUseStandardRingRoad(){
+  // Standard Ring Road scenario (traceable constants). No route geometry required.
+  var rr = (window.SAE_CONSTANTS && SAE_CONSTANTS.ringRoad && SAE_CONSTANTS.ringRoad.geometry_km_per_direction) ? +SAE_CONSTANTS.ringRoad.geometry_km_per_direction.value : 19.99;
+  var lanes = (window.SAE_CONSTANTS && SAE_CONSTANTS.ringRoad && SAE_CONSTANTS.ringRoad.lanes_per_direction) ? +SAE_CONSTANTS.ringRoad.lanes_per_direction.value : 4;
+  var speedKmh = 100;
+  _rpState.standardRingRoad = true;
+  _rpState.route = _rpState.route || { name:'Standard Ring Road scenario', start:{display:'Ring Road (standard)',lat:30.05,lon:31.25}, end:{display:'Ring Road (standard)',lat:30.05,lon:31.25}, waypoints:[], osrmDistanceM: rr*1000, osrmDurationS: (rr/speedKmh)*3600, geomDistanceM: rr*1000, osmTags:null, osrmSteps:[] };
+  _rpState.routeGeometry = _rpState.routeGeometry || {latlngs:[[30.05,31.25],[30.06,31.26]], source:'Standard Ring Road scenario (no OSRM geometry)'};
+  _rpState.corridor = {
+    name:'Standard Ring Road scenario (no custom route)',
+    lengthKm:+rr.toFixed(3),
+    osrmDistanceKm:+rr.toFixed(3),
+    osrmDurationMin:+((rr/speedKmh)*60).toFixed(2),
+    lanes:lanes,
+    speedKmh:speedKmh,
+    roadType:'highway',
+    direction:'one-way',
+    weather:(((document.getElementById('rp-weather')||{}).value)||'clear'),
+    gradePct:0,
+    ringNetwork:{used:false},
+    assumptions:[
+      {field:'lanes', value:lanes, unit:'lanes/dir', status:'from ring constants (assumed default)', source:'SAE_CONSTANTS.ringRoad.lanes_per_direction'},
+      {field:'speed_limit', value:speedKmh, unit:'km/h', status:'assumed default (user can edit)', source:'default'},
+      {field:'road_type', value:'highway', unit:'', status:'assumed default', source:'default'},
+      {field:'direction', value:'one-way', unit:'', status:'default', source:'default'},
+      {field:'weather', value:(((document.getElementById('rp-weather')||{}).value)||'clear'), unit:'', status:'user input', source:'user input'},
+      {field:'grade', value:0, unit:'%', status:'assumed (no elevation profile)', source:'fallback/default'}
+    ],
+    source:{geometry:'Standard Ring Road constant length (no custom route)', routing:'not used (standard scenario)', geocoding:'not used (standard scenario)', ringNetwork:'not used'}
+  };
+  rpRenderCorridor();
+  rpSetStatus('Standard Ring Road scenario selected (length/lanes/speed only; engine remains standard Ring Road scenario).');
+  try{ rpUpdateStepNav(); }catch(e){}
+}
+
 function rpBuildCorridor(){
   var rt=_rpState.route; if(!rt) return;
   var lanes=+((document.getElementById('rp-lanes')||{}).value||2);
@@ -4323,6 +4359,7 @@ function rpBuildCorridor(){
   rpRenderCorridor();
   if(_rpTrafficMode()==='auto') rpDeriveTrafficDefaults(); else rpRenderBaselineSummary();
   rpRenderRefs();
+  try{ rpUpdateStepNav(); }catch(e){}
 }
 function rpRenderCorridor(){
   var c=_rpState.corridor, el=document.getElementById('rp-corridor');
@@ -4536,6 +4573,7 @@ function rpInitPresets(){
   sel.innerHTML = RP_PRESETS.map(function(p){ return '<option value="'+_rpEsc(p.id)+'">'+_rpEsc(p.name)+'</option>'; }).join('');
   rpRenderPresetTable();
   rpRenderRefs();
+  try{ rpUpdateStepNav(); }catch(e){}
 }
 function rpSelectedPreset(){
   var id=((document.getElementById('rp-preset')||{}).value)||RP_PRESETS[0].id;
@@ -4548,6 +4586,7 @@ function rpSetMpr(v){
   // sync main slider/state if present
   try{ if(typeof setMprValue==='function') setMprValue(n); else { if(typeof mprValue!=='undefined') mprValue=n; var sl=document.getElementById('mpr-slider'); if(sl) sl.value=String(n); } }catch(e){}
   try{ window._rpChosenMpr = n; }catch(e){}
+  try{ rpUpdateStepNav(); }catch(e){}
 }
 function rpGetChosenMpr(){
   var el=document.getElementById('rp-mpr');
@@ -4623,6 +4662,7 @@ function rpApplyPreset(id){
     if(typeof renderAVList==='function') renderAVList(mprValue);
   }catch(e){}
   rpSetStatus('Preset applied: '+p.name+' (assumed scenario input). MPR='+p.mpr+'% exact.');
+  try{ rpUpdateStepNav(); }catch(e){}
 }
 function rpExportPresets(){
   var payload={schema:'sae.route-presets.v1', exportedAt:new Date().toISOString(), note:'Assumed scenario inputs. Editable. No rounding.', presets:RP_PRESETS};
@@ -4779,11 +4819,13 @@ function rpRunEngine(){
     setTimeout(function(){
       try{
         var run=_rpRunEngineOnCorridor();
+        _rpState.lastRun = run;
         rpRenderResults(run);
         rpRenderTrace(run);
         rpRenderRefs(run);
         var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId + (run.missingReason ? ' ('+run.missingReason+')' : '');
         rpSetStatus('Engine run complete (deterministic).');
+        try{ rpUpdateStepNav(); }catch(e){}
       }catch(e){
         var st3=document.getElementById('rp-run-status'); if(st3) st3.textContent='';
         rpSetStatus('Engine run failed: '+(e&&e.message?e.message:e), true);
@@ -5219,9 +5261,54 @@ function rpPrintReport(){
 }
 
 
-// R8 Step bar
+// R8 Step bar + N2 bottom navigation
 var _rpStepOrder = ['route','scenarios','run','report'];
 var _rpCurrentStep = 'route';
+function _rpRouteComplete(){
+  return !!((_rpState && _rpState.corridor && isFinite(+_rpState.corridor.lengthKm) && +_rpState.corridor.lengthKm>0)
+    || (_rpState && _rpState.routeGeometry && _rpState.routeGeometry.latlngs && _rpState.routeGeometry.latlngs.length>1)
+    || (_rpState && _rpState.standardRingRoad));
+}
+function _rpScenariosComplete(){
+  try {
+    var m = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : NaN;
+    var p = (typeof rpSelectedPreset==='function') ? rpSelectedPreset() : null;
+    return (isFinite(+m) && +m>=0 && +m<=100) || !!p;
+  } catch(e){ return true; }
+}
+function _rpRunComplete(){
+  return !!(_rpState && _rpState.lastRun && _rpState.lastRun.runId);
+}
+function _rpStepComplete(step){
+  if(step==='route') return _rpRouteComplete();
+  if(step==='scenarios') return _rpScenariosComplete();
+  if(step==='run') return _rpRunComplete();
+  if(step==='report') return true;
+  return false;
+}
+function _rpStepHint(step){
+  if(step==='route') return _rpRouteComplete() ? '' : 'Finish the route first (plan a route or use the standard Ring Road scenario).';
+  if(step==='scenarios') return _rpScenariosComplete() ? '' : 'Choose an AV share or preset first.';
+  if(step==='run') return _rpRunComplete() ? '' : 'Run the engine first to generate results.';
+  return '';
+}
+function rpUpdateStepNav(){
+  _rpStepOrder.forEach(function(step, idx){
+    var nextBtn = document.getElementById('rp-next-'+step);
+    var hint = document.getElementById('rp-next-hint-'+step);
+    var complete = _rpStepComplete(step);
+    if(nextBtn){
+      var isLast = (idx === _rpStepOrder.length - 1);
+      if(!isLast){
+        nextBtn.disabled = !complete;
+        nextBtn.setAttribute('aria-disabled', (!complete)?'true':'false');
+      }
+    }
+    if(hint){
+      hint.textContent = (!complete && idx < _rpStepOrder.length - 1) ? _rpStepHint(step) : '';
+    }
+  });
+}
 function rpGoStep(step){
   _rpCurrentStep = step || 'route';
   var map = {route:'rp-stepbar', scenarios:'rp-sec-scenarios', run:'rp-sec-run', report:'rp-sec-report'};
@@ -5231,9 +5318,12 @@ function rpGoStep(step){
   });
   var target = document.getElementById(map[_rpCurrentStep] || 'rp-stepbar');
   if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+  rpUpdateStepNav();
 }
 function rpStepNext(){
   var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
+  var cur = _rpStepOrder[i];
+  if(cur && !_rpStepComplete(cur)) { rpUpdateStepNav(); return; }
   rpGoStep(_rpStepOrder[Math.min(_rpStepOrder.length-1, i+1)]);
 }
 function rpStepBack(){
@@ -5245,11 +5335,13 @@ function rpStartNewSimulation(){
   // clear traffic inputs to defaults
   ['rp-density','rp-volume','rp-avg-speed','rp-travel-time','rp-accident','rp-co2','rp-fuel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
   _rpState.compare=null;
+  _rpState.lastRun=null;
   rpRenderComparison();
   var b=document.getElementById('rp-baseline-summary'); if(b) b.innerHTML='Baseline Summary (0% AV): —';
   try{ rpRenderBaselineSummary(); }catch(e){}
   rpSetStatus('New simulation started. Route and inputs cleared.');
   rpGoStep('route');
+  try{ rpUpdateStepNav(); }catch(e){}
 }
 
 // R7 Help dialogs
