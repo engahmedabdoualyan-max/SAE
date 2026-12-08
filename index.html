@@ -131,17 +131,17 @@
 <body class="bg-slate-50 text-slate-800">
 
     <!-- Header -->
-    <header class="bg-white/95 backdrop-blur shadow-sm sticky top-0 z-50 border-b border-slate-100">
+    <header id="site-header" class="bg-white/95 backdrop-blur shadow-sm sticky top-0 z-50 border-b border-slate-100">
         <div class="container mx-auto px-4 py-2">
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap lg:flex-nowrap">
                 <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
                     <div class="relative w-9 h-9 shrink-0">
                         <div class="gear-rotate absolute inset-0 flex items-center justify-center"><i class="fas fa-cog text-xl text-slate-300 group-hover:text-slate-400 transition"></i></div>
                         <div class="absolute inset-0 flex items-center justify-center"><i class="fas fa-road text-base text-primary"></i></div>
                     </div>
                     <div class="leading-tight">
-                        <h1 class="text-[17px] font-extrabold tracking-tight text-slate-800">SAE <span class="text-primary">AutoSim</span> Hub</h1>
-                        <p class="text-[10px] text-slate-400 hidden lg:block" data-key="m">Traffic simulation researchers worldwide</p>
+                        <h1 class="header-title text-[17px] font-extrabold tracking-tight text-slate-800">SAE <span class="text-primary">AutoSim</span> Hub</h1>
+                        <p class="header-sub text-[10px] text-slate-400 hidden lg:block" data-key="m">Traffic simulation researchers worldwide</p>
                     </div>
                 </a>
                 <nav class="hidden lg:flex items-center gap-4">
@@ -160,9 +160,9 @@
                         </div>
                     </div>
                 </nav>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
                     <button id="mobile-menu-btn" data-call-click="toggleMobileNav" aria-label="Open menu" class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition"><i class="fas fa-bars"></i></button>
-                    <div id="view-tabs" class="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                    <div id="view-tabs" class="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200 overflow-x-auto max-w-full">
                         <button data-call-click="setView" data-args='["main"]' id="tab-main" title="Main reference" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-cyan-100 text-slate-900 border border-cyan-500 shadow-sm transition">📚 <span data-key="tab_main">Reference</span></button>
                         <button data-call-click="setView" data-args='["case"]' id="tab-case" title="Ring Road case study" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🛣️ <span data-key="tab_case">Case Study</span></button>
                         <button data-call-click="setView" data-args='["route"]' id="tab-route" title="Route Planner" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🗺️ <span data-key="tab_route">Route Planner</span></button>
@@ -170,7 +170,7 @@
                     
                     <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition"><span id="theme-icon">🌙</span></button>
                     <select id="lang-select" data-call-change="setLanguage" data-pass-value class="border border-slate-200 rounded-lg px-1.5 py-2 text-sm bg-white cursor-pointer min-w-[48px] hover:border-slate-300 transition">
-                        <option value="en" selected>🇬🇧</option><option value="ar" >🇪🇬 العربية</option><option value="ru" >🇷🇺 Русский</option><option value="hi" >🇮🇳 हिन्दी</option><option value="de" >🇩🇪 Deutsch</option><option value="zh" >🇨🇳 中文</option><option value="ja" >🇯🇵 日本語</option><option value="ko" >🇰🇷 한국어</option><option value="fr" >🇫🇷 Français</option>
+                        <option value="en" selected>🇬🇧 English</option><option value="ar" >🇪🇬 العربية</option><option value="ru" >🇷🇺 Русский</option><option value="hi" >🇮🇳 हिन्दी</option><option value="de" >🇩🇪 Deutsch</option><option value="zh" >🇨🇳 中文</option><option value="ja" >🇯🇵 日本語</option><option value="ko" >🇰🇷 한국어</option><option value="fr" >🇫🇷 Français</option>
                     </select>
                 </div>
             </div>

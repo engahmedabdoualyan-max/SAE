@@ -1,10 +1,42 @@
 /* SAE AutoSim Hub — consolidated styles (extracted from index.html) */
 
+/* ─── Theme variables (header) ─── */
+:root {
+  --header-bg: rgba(255,255,255,0.95);
+  --header-text: #1e293b;
+  --header-muted: #64748b;
+  --header-btn-bg: #ffffff;
+  --header-btn-text: #0f172a;
+  --header-btn-border: #94a3b8;
+  --header-btn-active-bg: #cffafe;
+  --header-btn-active-text: #0f172a;
+  --header-btn-active-border: #06b6d4;
+}
+html.sae-dark {
+  --header-bg: rgba(15,23,42,0.96);
+  --header-text: #f1f5f9;
+  --header-muted: #cbd5e1;
+  --header-btn-bg: #1a2947;
+  --header-btn-text: #f1f5f9;
+  --header-btn-border: #64748b;
+  --header-btn-active-bg: rgba(6,182,212,.22);
+  --header-btn-active-text: #ecfeff;
+  --header-btn-active-border: #22d3ee;
+}
+#site-header { background-color: var(--header-bg) !important; }
+#site-header .header-title, #site-header .header-title span { color: var(--header-text); }
+#site-header .header-title .text-primary { color: #0891b2 !important; }
+#site-header .header-sub { color: var(--header-muted) !important; }
+#site-header .nav-link { color: var(--header-muted) !important; }
+#site-header .nav-link:hover { color: #0891b2 !important; }
+#view-tabs { background-color: color-mix(in srgb, var(--header-btn-bg) 70%, #94a3b8 10%) !important; }
+
 /* ─── Dark Mode Overrides ─── */
 html.sae-dark .bg-white { background-color: #101b31 !important; }
 html.sae-dark .bg-slate-50 { background-color: #0b1424 !important; }
 html.sae-dark .bg-slate-100 { background-color: #16233c !important; }
 html.sae-dark .bg-slate-200 { background-color: #1e2d4a !important; }
+html.sae-dark .text-slate-900 { color: #f1f5f9 !important; }
 html.sae-dark .text-slate-800 { color: #e2e8f0 !important; }
 html.sae-dark .text-slate-700 { color: #cbd5e1 !important; }
 html.sae-dark .text-slate-600 { color: #94a3b8 !important; }
@@ -29,6 +61,7 @@ html.sae-dark [class*="bg-purple-100"] { background-color: rgba(168,85,247,.15) 
 html.sae-dark [class*="bg-teal-100"] { background-color: rgba(20,184,166,.15) !important; }
 html.sae-dark [class*="bg-emerald-100"] { background-color: rgba(16,185,129,.15) !important; }
 html.sae-dark [class*="bg-indigo-100"] { background-color: rgba(99,102,241,.15) !important; }
+html.sae-dark [class*="bg-cyan-100"] { background-color: rgba(6,182,212,.18) !important; }
 /* Light row backgrounds */
 html.sae-dark [class*="hover:bg-blue-50"]:hover { background-color: rgba(59,130,246,.08) !important; }
 html.sae-dark [class*="hover:bg-orange-50"]:hover { background-color: rgba(249,115,22,.08) !important; }

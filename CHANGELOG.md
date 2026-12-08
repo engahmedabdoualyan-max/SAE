@@ -186,6 +186,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Example file contains only EXAMPLE ONLY fake placeholders; UI labels uploaded values as user supplied, not verified by platform.
 - **Commit:** (this commit)
 
+## D1-D3 header/language design fixes
+
+### D1 — Header unreadable in dark mode
+- **Before:** Header title/buttons could become unreadable in dark mode (dark text on dark bg, missing dark overrides for `text-slate-900`/`bg-cyan-100`/header bg).
+- **After:** Added theme CSS variables for header (bg/text/button/icon colors) and dark overrides for header/tabs; view-tab classes keep contrast in both themes.
+- **Commit:** (this commit)
+
 ## H1-H5 fixes (round 4)
 
 ### H1 — Commit showed "unknown" in footer/PDF/JSON/print

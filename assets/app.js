@@ -3768,7 +3768,7 @@ function applyView(v) {
     document.body.classList.toggle('view-case', v === 'case');
     document.body.classList.toggle('view-route', v === 'route');
     var tm = document.getElementById('tab-main'), tc = document.getElementById('tab-case'), tr = document.getElementById('tab-route');
-    var base = 'px-3 py-1.5 rounded-lg text-sm font-extrabold border transition inline-flex items-center gap-1 ';
+    var base = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-sm font-extrabold border transition inline-flex items-center gap-1 whitespace-nowrap ';
     var onCls = 'bg-cyan-100 text-slate-900 border-cyan-500 shadow-sm';
     var offCls = 'bg-white text-slate-900 border-slate-400 hover:bg-slate-100';
     if (tm) tm.className = base + (v === 'main' ? onCls : offCls);
