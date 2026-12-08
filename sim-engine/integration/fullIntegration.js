@@ -150,7 +150,7 @@
     var animId = null;
     var dt = 0.045; /* ~60fps → real-time seconds per frame */
     var simSpeed = 1;
-    var mpr = (mprValue || 30) / 100;
+    var mpr = ((mprValue === 0 || mprValue === '0') ? 0 : (Number(mprValue) || 30)) / 100;
     var saeMixOverride = null;   /* A10: { L1..L5 } shares, sum normalised */
     var trailsOn = true;
     var TRAIL_LEN = 12, TRAIL_ALPHA = 0.25;

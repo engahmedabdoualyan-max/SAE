@@ -221,6 +221,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **Blocked:** Google Drive files required sign-in (HTTP 302 to accounts.google.com); bytes could not be downloaded in this environment. Added `assets/data/README.md` with file IDs/paths; code works once files are placed at `assets/data/ring.json` / `ring.geojson`.
 - **Commit:** `a4b2e24`
 
+## E1 engine MPR bug
+
+### E1 — MPR 0 defaulted to 30% (identical outputs)
+- **Before:** `createMainSim` used `(mprValue || 30)` so MPR 0 became 30, making MPR 0 and 30 identical.
+- **After:** Treat numeric 0 as 0 (`(mprValue === 0 || mprValue === '0') ? 0 : (Number(mprValue) || 30)`). Added test: 0/30/70 not all identical and MPR 0 is preserved.
+- **Commit:** (this commit)
+
 ## G1b geocoder hardening
 
 ### G1b — Not-found status, timeout, failed-cache, short retry

@@ -24,6 +24,7 @@ const FILES = [
   'test-capacity.js',
   'test-constants.js',
   'test-engine-runs.js',
+  'test-engine-mpr-effect.js',
   'test-calibration-upload.js',
   'test-route-planner-r1.js',
   'test-route-planner-r2.js',
