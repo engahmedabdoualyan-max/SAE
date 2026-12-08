@@ -2001,6 +2001,29 @@ function _syncLangUI(lang){
     document.querySelectorAll('.rp-caveat-text').forEach(function(el){ el.textContent = isAr ? 'بذرة واحدة، نافذة 81 ثانية. الفروق ليست ذات دلالة إحصائية.' : 'Single seed, 81 s window. Differences are not statistically meaningful.'; });
     document.querySelectorAll('.rp-pdf-label').forEach(function(el){ el.textContent = isAr ? 'تحميل PDF' : 'Download PDF'; });
     document.querySelectorAll('.rp-new-sim-label').forEach(function(el){ el.textContent = isAr ? 'بدء محاكاة جديدة' : 'Start new simulation'; });
+    // calibration / misc labels
+    var skipBtn = document.querySelector('[data-call-click="rpSkipCalibration"]'); if(skipBtn) skipBtn.textContent = isAr ? 'تخطي ومتابعة' : 'Skip and continue';
+    var calReset = document.querySelector('[data-key="cal_reset"]'); if(calReset) calReset.textContent = isAr ? 'إعادة إلى الافتراضي (مفترض)' : 'Reset to built-in (assumed)';
+    var calSchema = document.querySelector('[data-key="cal_schema"]'); if(calSchema) calSchema.textContent = isAr ? 'المخطط (Schema)' : 'Download schema';
+    var calExample = document.querySelector('[data-key="cal_example"]'); if(calExample) calExample.textContent = isAr ? 'تحميل مثال (EXAMPLE ONLY)' : 'Download EXAMPLE ONLY';
+    var calUploadBtn = document.querySelector('[data-key="cal_upload_btn"]'); if(calUploadBtn) calUploadBtn.textContent = isAr ? 'رفع ملف معايرة JSON' : 'Upload calibration JSON';
+    var calTitle = document.querySelector('[data-key="cal_title"]'); if(calTitle) calTitle.textContent = isAr ? 'رفع المعايرة (اختياري)' : 'Calibration upload (optional)';
+    var calDesc = document.querySelector('[data-key="cal_desc"]'); if(calDesc) calDesc.textContent = isAr ? 'ارفع ملف معايرة (JSON). يتم التحليل في المتصفح فقط؛ لا يتم تنفيذ أي كود؛ لا تخزين على الخادم. القيم المرفوعة تُسمّى "مقدّمة من المستخدم، غير مُحققة من المنصة".' : 'Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.';
+    var calActive = document.getElementById('cal-active'); if(calActive && /Built-in, assumed/.test(calActive.textContent||'')) calActive.textContent = isAr ? 'المجموعة النشطة: مدمجة، مفترضة' : 'Active set: Built-in, assumed';
+    var calWarn = document.getElementById('cal-warning'); if(calWarn) calWarn.textContent = isAr ? 'تحذير: النتائج ليست صالحة 100% بدون معايرة سلوك السائق من بياناتك الخاصة. يمكنك أخذ معاملات السلوك من Vissim أو SUMO أو بيانات ميدانية.' : 'Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.';
+    // optional badge
+    document.querySelectorAll('#rp-calibration-block .bg-amber-100').forEach(function(el){ if(/Optional/i.test(el.textContent||'')) el.textContent = isAr ? 'اختياري' : 'Optional'; });
+    // run view buttons
+    var expJson=document.querySelector('[data-call-click="rpExportResult"]'); if(expJson) expJson.textContent = isAr ? 'تصدير نتيجة JSON' : 'Export result JSON';
+    var expCsv=document.querySelector('[data-call-click="rpExportCSV"]'); if(expCsv) expCsv.textContent = isAr ? 'تصدير CSV' : 'Export CSV';
+    var prn=document.querySelector('[data-call-click="rpPrintReport"]'); if(prn) prn.textContent = isAr ? 'طباعة التقرير' : 'Print report';
+    var runBtn=document.querySelector('[data-call-click="rpRunEngine"]'); if(runBtn) runBtn.innerHTML = isAr ? '<i class="fas fa-play mr-1"></i>شغّل المحرك على المسار' : '<i class="fas fa-play mr-1"></i>Run engine on route';
+    var runAll=document.querySelector('[data-call-click="rpRunAllPresets"]'); if(runAll) runAll.innerHTML = isAr ? '<i class="fas fa-layer-group mr-1"></i>شغّل كل الـ9 presets' : '<i class="fas fa-layer-group mr-1"></i>Run all 9 presets';
+    var stdBtn=document.querySelector('[data-call-click="rpUseStandardRingRoad"]'); if(stdBtn) stdBtn.textContent = isAr ? 'استخدم سيناريو الطريق الدائري القياسي' : 'Use standard Ring Road scenario';
+    var buildBtn=document.querySelector('[data-call-click="rpBuildCorridorFromRoute"]'); if(buildBtn) buildBtn.textContent = isAr ? 'بناء الممر من المسار' : 'Build corridor from route';
+    var planBtn=document.querySelector('[data-call-click="rpPlanRoute"]'); if(planBtn) planBtn.textContent = isAr ? 'تخطيط المسار' : 'Plan route';
+    var baseLbl=document.querySelector('label.inline-flex input#rp-show-baseline');
+    if(baseLbl && baseLbl.parentNode) { var t = baseLbl.parentNode; t.childNodes.forEach(function(n){ if(n.nodeType===3 && /Show baseline row/.test(n.textContent||'')) n.textContent = isAr ? ' إظهار صف الأساس (0%)' : ' Show baseline row (0%)'; }); }
 }
 function setLanguage(lang) {
     currentLang = lang;
@@ -4566,7 +4589,9 @@ function rpMaybeSnap(latlng, role){
 function rpBuildOsmXmlFromRoute(){
   var rt=_rpState.route, c=_rpState.corridor; if(!rt||!c) return null;
   // Build a minimal OSM XML so we can feed the corridor to the existing OSM import (imports/osm.js).
-  var latlngs=rt.latlngs;
+  var latlngs = (rt && Array.isArray(rt.latlngs) && rt.latlngs.length>=2) ? rt.latlngs
+    : (_rpState && _rpState.routeGeometry && Array.isArray(_rpState.routeGeometry.latlngs) && _rpState.routeGeometry.latlngs.length>=2 ? _rpState.routeGeometry.latlngs : null);
+  if(!latlngs || latlngs.length < 2) return null;
   // downsample to avoid huge XML
   var maxN=120;
   var step=Math.max(1, Math.floor(latlngs.length/maxN));
@@ -5166,17 +5191,20 @@ function rpRenderReportPage(){
   var selMpr = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : (run?run.mpr:null);
   var sel = null;
   if(cmp && cmp.rows){ sel = cmp.rows.filter(function(r){ return selMpr!=null && +r.mpr===+selMpr; })[0] || cmp.rows[cmp.rows.length-1]; }
-  if(!sel && run && run.results){ sel = {mpr:run.mpr, speedKmh:run.results.avgSpeedKmh, flowVehH:run.results.flowVehH, capacityVehHPerLane:run.results.capacityVehHPerLane, minTTCs:run.results.ttcMinS}; }
-  if(!base && sel) base = sel;
+  // V74b: KPI baseline/selected strictly from the 9-preset batch rows (0% baseline, slider row). No last-run fallback.
+
 
   function kpi(title, val, baseVal, unit, d, better){
     var delta = _rpReportDelta(val, baseVal, d, better);
+    var baseTxt = (isAr ? 'الأساس (0%): ' : 'Baseline (0%): ') + _rpReportFmt(baseVal,d) + ' ' + unit;
+    var deltaTxt = (isAr ? 'الفرق مقابل 0%: ' : 'Delta vs 0%: ') + delta.text + ' ' + unit;
+    var evTxt = isAr ? 'قيمة المحرك، بذرة واحدة' : 'engine value, single seed';
     return '<div class="p-3 rounded-xl border border-slate-200 bg-white">'
       +'<div class="text-xs text-slate-500 mb-1">'+title+'</div>'
       +'<div class="text-2xl font-extrabold text-slate-800">'+_rpReportFmt(val,d)+' <span class="text-sm font-semibold text-slate-500">'+unit+'</span></div>'
-      +'<div class="text-xs text-slate-500 mt-1">Baseline (0%): '+_rpReportFmt(baseVal,d)+' '+unit+'</div>'
-      +'<div class="text-xs mt-1 '+delta.cls+'">Delta vs 0%: '+delta.text+' '+unit+'</div>'
-      +'<div class="text-[10px] text-slate-400 mt-2">engine value, single seed</div>'
+      +'<div class="text-xs text-slate-500 mt-1">'+baseTxt+'</div>'
+      +'<div class="text-xs mt-1 '+delta.cls+'">'+deltaTxt+'</div>'
+      +'<div class="text-[10px] text-slate-400 mt-2">'+evTxt+'</div>'
       +'</div>';
   }
   if(sel && base){
@@ -5204,11 +5232,11 @@ function rpRenderReportPage(){
 
   if(details){
     if(cmp && cmp.rows && cmp.rows.length){
-      details.innerHTML = '<div class="overflow-x-auto max-w-full"><table class="min-w-[520px] w-full text-xs border-collapse"><thead><tr class="border-b text-slate-500"><th class="py-1 pr-2 text-left">Preset</th><th class="py-1 pr-2 text-left">MPR</th><th class="py-1 pr-2 text-left">L1-L5 mix</th><th class="py-1 pr-2 text-left">Source</th></tr></thead><tbody>'
-        + cmp.rows.map(function(r){ return '<tr class="border-b border-slate-100"><td class="py-1 pr-2">'+_rpEsc(r.name||r.presetId||'')+'</td><td class="py-1 pr-2">'+_rpEsc(String(r.mpr))+'%</td><td class="py-1 pr-2 font-mono">'+_rpEsc(String(r.mix||''))+'</td><td class="py-1 pr-2">scenario input (assumed)</td></tr>'; }).join('')
+      details.innerHTML = '<div class="overflow-x-auto max-w-full"><table class="min-w-[520px] w-full text-xs border-collapse"><thead><tr class="border-b text-slate-500"><th class="py-1 pr-2 text-left">'+(isAr?'الإعداد':'Preset')+'</th><th class="py-1 pr-2 text-left">MPR</th><th class="py-1 pr-2 text-left">'+(isAr?'مزيج L1-L5':'L1-L5 mix')+'</th><th class="py-1 pr-2 text-left">'+(isAr?'المصدر':'Source')+'</th></tr></thead><tbody>'
+        + cmp.rows.map(function(r){ return '<tr class="border-b border-slate-100"><td class="py-1 pr-2">'+_rpEsc(r.name||r.presetId||'')+'</td><td class="py-1 pr-2">'+_rpEsc(String(r.mpr))+'%</td><td class="py-1 pr-2 font-mono">'+_rpEsc(String(r.mix||''))+'</td><td class="py-1 pr-2">'+(isAr?'مدخل سيناريو (مفترض)':'scenario input (assumed)')+'</td></tr>'; }).join('')
         + '</tbody></table></div>';
     } else {
-      details.innerHTML = '<div class="text-sm text-slate-500">No scenario details yet. Run presets to populate.</div>';
+      details.innerHTML = '<div class="text-sm text-slate-500">'+(isAr?'لا توجد تفاصيل سيناريو بعد. شغّل الإعدادات المسبقة للتعبئة.':'No scenario details yet. Run presets to populate.')+'</div>';
     }
   }
 
@@ -5221,7 +5249,7 @@ function rpRenderReportPage(){
     ];
     var html = '<div class="overflow-x-auto max-w-full"><table class="min-w-[980px] w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
     cols.forEach(function(c,i){ html += '<th class="py-1 pr-2 text-left '+(i===0?'sticky left-0 bg-white z-10':'')+'">'+c[0]+'</th>'; });
-    cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">Δ '+c[0]+' vs 0%</th>'; });
+    cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+(isAr?'Δ ':'Δ ')+c[0]+' '+(isAr?'مقابل 0%':'vs 0%')+'</th>'; });
     html += '</tr></thead><tbody>';
     cmp.rows.forEach(function(r){
       html += '<tr class="border-b border-slate-100'+(r===base?' bg-slate-50':'')+'">';
@@ -5229,10 +5257,10 @@ function rpRenderReportPage(){
       cols.slice(1).forEach(function(c){ var d=_rpReportDelta(r[c[1]], base[c[1]], c[2], c[3]); var chip = d.cls.indexOf('emerald')>=0 ? 'bg-emerald-50 text-emerald-700' : (d.cls.indexOf('red')>=0 ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-500'); html += '<td class="py-1 pr-2"><span class="px-1.5 py-0.5 rounded '+chip+'">'+d.text+'</span></td>'; });
       html += '</tr>';
     });
-    html += '</tbody></table></div><div class="text-[10px] text-slate-400 mt-2">Values from engine/model outputs (single seed, 81 s window). Colour is not the only signal (signed delta shown).</div>';
+    html += '</tbody></table></div><div class="text-[10px] text-slate-400 mt-2">'+(isAr?'قيم من مخرجات المحرك/النموذج (بذرة واحدة، نافذة 81 ثانية). اللون ليس الإشارة الوحيدة (يُعرض فرق مُوقّع).':'Values from engine/model outputs (single seed, 81 s window). Colour is not the only signal (signed delta shown).')+'</div>';
     cmpEl.innerHTML = html;
   } else if(cmpEl) {
-    cmpEl.innerHTML = '<div class="text-sm text-slate-500">No comparison yet. Run "Run all 9 presets".</div>';
+    cmpEl.innerHTML = '<div class="text-sm text-slate-500">'+(isAr?'لا توجد مقارنة بعد. شغّل "تشغيل كل الـ9 presets".':'No comparison yet. Run "Run all 9 presets".')+'</div>';
   }
 
   try{ rpReportTab('overview'); }catch(e){}
@@ -5316,7 +5344,7 @@ function rpRenderComparison(){
   var rows = cmp.rows.filter(function(r){ return showBaseline || r !== base; });
   var html = '<div class="overflow-x-auto max-w-full" style="-webkit-overflow-scrolling:touch"><table class="min-w-[720px] w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
   cols.forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+c[0]+'</th>'; });
-  cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">Δ '+c[0]+'</th>'; });
+  cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+(isAr?'Δ ':'Δ ')+c[0]+' '+(isAr?'مقابل 0%':'vs 0%')+'</th>'; });
   html += '</tr></thead><tbody>';
   rows.forEach(function(r){
     html += '<tr class="border-b border-slate-100'+(r===base?' bg-slate-50':'')+'">';
@@ -5325,8 +5353,8 @@ function rpRenderComparison(){
     html += '</tr>';
   });
   html += '</tbody></table></div>';
-  html += '<div class="mt-1 text-[10px] text-slate-400">Engine values from SAE_EngineRuns (speed/flow/vehicles/rear-end/min TTC). Capacity/emissions are model-derived (labeled). "missing" = engine value unavailable. Baseline = first preset (P0).</div>';
-  html += '<div class="mt-1 text-[10px] text-amber-700">Single seed, 81 s window: differences between presets are not statistically meaningful.</div>';
+  html += '<div class="mt-1 text-[10px] text-slate-400">'+(isAr?'قيم المحرك من SAE_EngineRuns (السرعة/التدفق/المركبات/تصادم خلفي/أقل TTC). السعة/الانبعاثات مشتقة من النموذج (مُسمّاة). "missing" = قيمة محرك غير متاحة. الأساس = أول إعداد (P0).':'Engine values from SAE_EngineRuns (speed/flow/vehicles/rear-end/min TTC). Capacity/emissions are model-derived (labeled). "missing" = engine value unavailable. Baseline = first preset (P0).')+'</div>';
+  html += '<div class="mt-1 text-[10px] text-amber-700">'+(isAr?'بذرة واحدة، نافذة 81 ثانية: الفروق بين الإعدادات ليست ذات دلالة إحصائية.':'Single seed, 81 s window: differences between presets are not statistically meaningful.')+'</div>';
   el.innerHTML = html;
 }
 
@@ -5346,31 +5374,15 @@ function rpExportResult(){
 function _rpSummaryCards(){
   var cmp=_rpState.compare; if(!cmp||!cmp.rows||!cmp.rows.length) return [];
   var base=cmp.rows[0];
-  var metrics=[
-    {k:'speedKmh',label:'Speed',better:'higher'},
-    {k:'flowVehH',label:'Flow',better:'higher'},
-    {k:'rearEndPerHour',label:'Rear-end rate',better:'lower'},
-    {k:'minTTCs',label:'Min TTC',better:'higher'},
-    {k:'capacityVehHPerLane',label:'Capacity',better:'higher'},
-    {k:'emissionsIndex',label:'Emissions index',better:'lower'}
+  var rows=[
+    {label:'Baseline speed (0% MPR)', value: (base.speedKmh!=null? (+base.speedKmh).toFixed(3):'missing')+' km/h'},
+    {label:'Baseline flow (0% MPR)', value: (base.flowVehH!=null? (+base.flowVehH).toFixed(3):'missing')+' veh/h'},
+    {label:'Baseline rear-end rate (0% MPR)', value: (base.rearEndPerHour!=null? (+base.rearEndPerHour).toFixed(2):'missing')+' /h'},
+    {label:'Baseline min TTC (0% MPR)', value: (base.minTTCs!=null? (+base.minTTCs).toFixed(3):'missing')+' s'},
+    {label:'Baseline capacity per lane (0% MPR)', value: (base.capacityVehHPerLane!=null? (+base.capacityVehHPerLane).toFixed(2):'missing')+' veh/h/lane'},
+    {label:'Baseline emissions index (0% MPR)', value: (base.emissionsIndex!=null? (+base.emissionsIndex).toFixed(4):'missing')}
   ];
-  function val(r,k){ var v=r[k]; return (v==null||!isFinite(+v))?null:+v; }
-  var best=null;
-  // best preset: highest speed, fallback first
-  cmp.rows.forEach(function(r){ var v=val(r,'speedKmh'); if(v==null) return; if(!best||v>val(best,'speedKmh')) best=r; });
-  var cards=[];
-  cards.push({label:'Best preset (by speed)', value: best ? (best.name+' ('+best.mpr+'%)') : 'missing'});
-  metrics.forEach(function(m){
-    var bv=val(base,m.k); if(bv==null||bv===0) { cards.push({label:'Largest change '+m.label, value:'missing baseline'}); return; }
-    var bestRow=null, bestPct=null;
-    cmp.rows.forEach(function(r){
-      var v=val(r,m.k); if(v==null) return;
-      var pct=((v-bv)/Math.abs(bv))*100;
-      if(bestPct==null || Math.abs(pct)>Math.abs(bestPct)){ bestPct=pct; bestRow=r; }
-    });
-    cards.push({label:'Largest change '+m.label, value: bestRow? (bestRow.name+': '+(bestPct>=0?'+':'')+bestPct.toFixed(1)+'% vs baseline') : 'missing'});
-  });
-  return cards;
+  return rows;
 }
 
 function rpDownloadPDF(){
@@ -5661,6 +5673,13 @@ function _rpApplyStepView(){
     el.classList.toggle('hidden', !active);
     if(active){ el.style.removeProperty('display'); el.removeAttribute('hidden'); }
   });
+  // extra blocks (e.g. calibration) shown on selected step(s), hidden on report
+  document.querySelectorAll('[data-rp-view-extra]').forEach(function(el){
+    var s = el.getAttribute('data-rp-view-extra');
+    var active = (s===step);
+    el.classList.toggle('hidden', !active);
+    if(active){ el.style.removeProperty('display'); el.removeAttribute('hidden'); }
+  });
 }
 function rpGoStep(step){
   try{
@@ -5832,7 +5851,14 @@ function rpSkipCalibration(){
 window.rpSkipCalibration = rpSkipCalibration;
 function _calSetStatus(msg, isErr){
   var el=document.getElementById('cal-status'); if(!el) return;
-  el.textContent=msg||''; el.className='mt-3 text-xs '+(isErr?'text-red-600':'text-slate-600');
+  var isAr=(typeof currentLang!=='undefined' && currentLang==='ar');
+  var text = msg;
+  if(/Calibration skipped/.test(msg||'')) text = isAr ? 'تم تخطي المعايرة (اختياري). يمكنك المتابعة؛ النتائج غير معايرة.' : 'Calibration skipped (optional). You can continue; results are not fully calibrated.';
+  if(/Reset to built-in/.test(msg||'')) text = isAr ? 'تمت إعادة القيم الافتراضية.' : 'Reset to built-in values (assumed).';
+  if(/File too large/.test(msg||'')) text = isAr ? 'الملف كبير جدًا (الحد الأقصى 1 م.ب).' : 'File too large (max 1 MB).';
+  if(/Calibration loaded/.test(msg||'')) text = isAr ? 'تم تحميل المعايرة (ملف مستخدم): '+(msg.replace(/^Calibration loaded \(user file\):\s*/,'')) : msg;
+  if(/^Calibration rejected/.test(msg||'')) text = isAr ? 'رفضت المعايرة: '+(msg.replace(/^Calibration rejected:\s*/,'')) : msg;
+  el.textContent=text; el.className='mt-3 text-xs '+(isErr?'text-red-600':'text-slate-600');
 }
 function _calRenderActive(){
   var el=document.getElementById('cal-active');

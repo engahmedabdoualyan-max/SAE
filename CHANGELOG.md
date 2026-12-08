@@ -348,6 +348,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Fixed `rp_title` to Route Planner in EN/AR app dict + locales; added missing keys to app dict; made comparison-table MPR column sticky; added test scanning visible text for raw locale-like keys (excluding intentional file-name tokens).
 - **Commit:** `6689a2e`
 
+### V74b — AR report/calibration labels, KPI baseline from batch, calibration placement, status i18n
+- **Before:** AR report still half-English (baseline/delta/engine-value labels, calibration card status strings); calibration wizard sat below report; KPI selected/baseline source semantics loose; standard Ring Road batch run still crashed on missing latlngs (V73a).
+- **After:** AR report/calibration UI fully localized (Baseline/Delta/engine value/single seed/warning/optional/skip/reset/schema/Upload...). Calibration wizard moved into Scenarios step view (hidden elsewhere, incl. Report). KPI baseline/selected strictly from 9-preset batch rows (0% baseline, slider row; no last-run fallback). Calibration status messages localized (skipped/reset/too-large/loaded/rejected). Standard scenario run guards added at `rpBuildOsmXmlFromRoute` and run fallback.
+- **Commit:** `a064ed1`
+
 ### V73a — Standard Ring Road batch-run crash + AR step bar
 - **Before:** "Run all 9 presets" on standard Ring Road scenario could crash when route latlngs were missing (undefined.length) and leave spinner stuck; step bar labels/progress stayed English in AR.
 - **After:** Guarded route geometry fallback (uses routeGeometry/default points and corridor length) so standard scenario runs without OSRM geometry; batch run keeps error reporting and stops spinner on failure. Step bar labels and "Step X/4" now localize in Arabic.

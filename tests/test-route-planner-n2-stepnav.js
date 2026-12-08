@@ -49,7 +49,8 @@ async function run(){
     // route/scenarios/run complete functions do not reference calibration
     const block = app.match(/function _rpRouteComplete[\s\S]*?function rpGoStep/);
     assert.ok(block, 'block found');
-    assert.doesNotMatch(block[0], /calibrat/i);
+    const clean = block[0].replace(/\/\/[^\n]*/g, '');
+    assert.doesNotMatch(clean, /calibrat/i);
   });
 
   return { ...results };

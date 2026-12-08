@@ -1944,7 +1944,25 @@
                 <div id="rp-next-hint-scenarios" class="text-[11px] text-amber-700"></div>
               </div>
             </div>
-            </div>                <div id="rp-view-run" data-rp-view="run" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-w-0 overflow-x-auto mt-6 hidden">
+            </div>                
+            <div data-rp-view-extra="scenarios" id="rp-calibration-wrap" class="hidden">
+<div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
+                <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span> <span class="ml-2 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Optional</span></h3>
+                <p class="text-xs text-slate-500 mb-3" data-key="cal_desc">Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.</p>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <label class="px-3 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primaryDark cursor-pointer"><i class="fas fa-upload mr-1"></i><span data-key="cal_upload_btn">Upload calibration JSON</span><input id="cal-upload" type="file" accept="application/json,.json" class="hidden" data-call-change="calibrationUpload"></label>
+                    <button data-call-click="calibrationReset" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" data-key="cal_reset">Reset to built-in (assumed)</button>
+                    <button data-call-click="rpSkipCalibration" class="px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm border border-amber-200 hover:bg-amber-100 font-semibold">Skip and continue</button>
+                    <a href="/calibration/calibration-schema.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_schema">Download schema</a>
+                    <a href="/calibration/example-calibration.EXAMPLE_ONLY.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_example">Download EXAMPLE ONLY</a>
+                </div>
+                <div id="cal-status" class="mt-3 text-xs text-slate-600"></div>
+                <div id="cal-active" class="mt-2 text-xs font-mono p-2 bg-slate-50 border border-slate-200 rounded">Active set: Built-in, assumed</div>
+                <div id="cal-warning" class="mt-2 text-xs p-2 rounded border border-amber-300 bg-amber-50 text-amber-800">Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.</div>
+            </div>
+            </div>
+
+            <div id="rp-view-run" data-rp-view="run" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-w-0 overflow-x-auto mt-6 hidden">
                     <h3 id="rp-sec-run" class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-line text-primary mr-2"></i><span data-key="rp_results">Route run results</span></h3>
                     <div class="mt-3 flex flex-wrap gap-2 items-center">
                         <button data-call-click="rpRunEngine" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition"><i class="fas fa-play mr-1"></i><span data-key="rp_run">Run engine on route</span></button>
@@ -2051,20 +2069,7 @@
               </div>
             </div>
 
-<div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
-                <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span> <span class="ml-2 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Optional</span></h3>
-                <p class="text-xs text-slate-500 mb-3" data-key="cal_desc">Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.</p>
-                <div class="flex flex-wrap gap-2 items-center">
-                    <label class="px-3 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primaryDark cursor-pointer"><i class="fas fa-upload mr-1"></i><span data-key="cal_upload_btn">Upload calibration JSON</span><input id="cal-upload" type="file" accept="application/json,.json" class="hidden" data-call-change="calibrationUpload"></label>
-                    <button data-call-click="calibrationReset" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" data-key="cal_reset">Reset to built-in (assumed)</button>
-                    <button data-call-click="rpSkipCalibration" class="px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm border border-amber-200 hover:bg-amber-100 font-semibold">Skip and continue</button>
-                    <a href="/calibration/calibration-schema.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_schema">Download schema</a>
-                    <a href="/calibration/example-calibration.EXAMPLE_ONLY.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_example">Download EXAMPLE ONLY</a>
-                </div>
-                <div id="cal-status" class="mt-3 text-xs text-slate-600"></div>
-                <div id="cal-active" class="mt-2 text-xs font-mono p-2 bg-slate-50 border border-slate-200 rounded">Active set: Built-in, assumed</div>
-                <div id="cal-warning" class="mt-2 text-xs p-2 rounded border border-amber-300 bg-amber-50 text-amber-800">Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.</div>
-            </div>
+
         </div>
     </section>
 
