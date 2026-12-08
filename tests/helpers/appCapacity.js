@@ -16,6 +16,8 @@ function load() {
   if (end < 0) throw new Error('appCapacity: updateFleetTable marker not found');
   const head = src.slice(0, end);
 
+  const SAE_CONSTANTS = require(path.join(__dirname, '..', '..', 'assets', 'constants.js'));
+
   const countryData = {
     egypt: {
       road: { speedLimit: 80 },
@@ -37,12 +39,13 @@ function load() {
     airQuality: { aqi: null, pm25: null, co: null, no2: null },
     liveTraffic: { volume: 0.62, hvShare: 0.22, weather: 'Clear' },
     COUNTRY_DATA: countryData,
+    SAE_CONSTANTS,
   };
   vm.createContext(sandbox);
   vm.runInContext(
     head + '\n;this.__exposed = { capacityFor, capacityAtMPR:' +
       ' (typeof capacityAtMPR === "function" ? capacityAtMPR : null), ' +
-      'FLEET, L0_ALL, AV_PROFILES, weightedFleetParams };',
+      'FLEET, L0_ALL, AV_PROFILES, weightedFleetParams, emissionsIndex };',
     sandbox,
     { filename: file },
   );

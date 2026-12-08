@@ -22,6 +22,7 @@ const FILES = [
   'test-multimodal.js',
   'test-analysis.js',
   'test-capacity.js',
+  'test-constants.js',
 ];
 
 async function main() {

@@ -1,0 +1,91 @@
+'use strict';
+// A2 (Part A) — one constants table; weather applied once.
+// Run with: node tests/test-constants.js
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { load } = require('./helpers/appCapacity.js');
+const K = require('../assets/constants.js');
+
+const results = { total: 0, passed: 0, failed: 0 };
+async function test(name, fn) {
+  results.total += 1;
+  try { await fn(); results.passed += 1; console.log(`  ok   ${name}`); }
+  catch (err) { results.failed += 1; console.error(`  FAIL ${name}`); console.error(`       ${err.message}`); }
+}
+const repo = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(repo, p), 'utf8');
+
+async function run() {
+  console.log('\n=== tests/test-constants.js — A2 constants ===');
+
+  await test('every register row has value, unit, source and status', () => {
+    const rows = K.register();
+    assert.ok(rows.length >= 10);
+    for (const r of rows) {
+      assert.equal(typeof r.value, 'number', `${r.group}.${r.key} value`);
+      assert.ok(r.unit && typeof r.unit === 'string', `${r.group}.${r.key} unit`);
+      assert.ok(r.source && typeof r.source === 'string', `${r.group}.${r.key} source`);
+      assert.ok(r.status === 'assumed' || r.status === 'derived');
+    }
+  });
+
+  await test('weather clear is identity and rain applies once (not squared)', () => {
+    assert.equal(K.weather.clear.factor, 1);
+    assert.equal(K.weather.rain.factor, 0.8);
+    const R = 100;
+    const once = R * K.weather.rain.factor;
+    assert.equal(once, 80);
+    assert.notEqual(once, R * K.weather.rain.factor * K.weather.rain.factor);
+  });
+
+  await test('app.js applies the weather factor in exactly one place', () => {
+    const src = read('assets/app.js');
+    const calls = src.match(/\*\s*getWeatherFactor\(\)/g) || [];
+    assert.equal(calls.length, 1, `expected 1 multiplication by getWeatherFactor(), got ${calls.length}`);
+    assert.ok(/function weatherAdjustedSpeed\([^)]*\)\s*\{\s*return baseSpeed \* getWeatherFactor\(\);/.test(src));
+  });
+
+  await test('the engine does not re-apply the weather speed factor', () => {
+    const files = [];
+    (function walk(dir) {
+      for (const e of fs.readdirSync(path.join(repo, dir), { withFileTypes: true })) {
+        const rel = path.join(dir, e.name);
+        if (e.isDirectory()) walk(rel);
+        else if (e.name.endsWith('.js')) files.push(rel);
+      }
+    })('sim-engine');
+    for (const f of files) {
+      const s = read(f);
+      assert.ok(!/WEATHER_IMPACT|getWeatherFactor|weatherAdjustedSpeed/.test(s), `${f} applies weather`);
+    }
+  });
+
+  await test('emissionsIndex reads its coefficients from the constants table', () => {
+    const a = load();
+    const base = a.emissionsIndex(50, 3.5);
+    // The helper returns the sandbox bindings; mutate through the loaded object.
+    const k = require('../assets/constants.js');
+    const old = k.emissionsIndex.humanShareWeight.value;
+    k.emissionsIndex.humanShareWeight.value = old * 2;
+    const changed = a.emissionsIndex(50, 3.5);
+    k.emissionsIndex.humanShareWeight.value = old;
+    assert.ok(changed > base);
+  });
+
+  await test('English methods text shows the same reference bands as constants', () => {
+    const en = read('locales/en.js');
+    const low = K.capacity.referenceBandLow.value.toLocaleString('en-US');
+    const high = K.capacity.referenceBandHigh.value.toLocaleString('en-US');
+    const m = en.match(/"meth_s4e":\s*"([^"]+)"/);
+    assert.ok(m, 'meth_s4e missing');
+    assert.ok(m[1].includes(low), `meth_s4e must contain ${low}`);
+    assert.ok(m[1].includes(high), `meth_s4e must contain ${high}`);
+  });
+
+  return results;
+}
+
+if (require.main === module) run().then((r) => { if (r.failed) process.exitCode = 1; });
+module.exports = { __run: run };

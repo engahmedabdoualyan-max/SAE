@@ -535,15 +535,18 @@
     // FLEET CALCULATOR — Weighted τ, capacity, metrics
     // ══════════════════════════════════════════════════════════
 
-    const PHYS = {
+    // A2: all modelled constants live in assets/constants.js (single table).
+    var SAE_K = (typeof SAE_CONSTANTS !== 'undefined' && SAE_CONSTANTS) ? SAE_CONSTANTS : null;
+    const PHYS = SAE_K ? SAE_K.phys : {
         dCoeff: { mlaijy:0.25, microbus:0.6, noss_naql:0.8, rob_naql:0.7, naql_taqeel:1.4, motorcycle:0.15, bicycle:0.05, trooscoor:0.5, tuktuk:0.4, av:0.1 },
         pceFlat: { mlaijy:1.0, microbus:1.5, noss_naql:1.8, rob_naql:1.6, naql_taqeel:2.5, motorcycle:0.5, bicycle:0.3, trooscoor:0.8, tuktuk:0.7, av:1.0 },
         pceIncline: { mlaijy:1.1, microbus:2.2, noss_naql:2.6, rob_naql:2.3, naql_taqeel:4.5, motorcycle:0.6, bicycle:0.35, trooscoor:1.1, tuktuk:0.9, av:1.0 },
         baseSpeed: { mlaijy:25.0, microbus:22.2, noss_naql:20.8, rob_naql:19.4, naql_taqeel:16.7, motorcycle:27.8, bicycle:4.2, trooscoor:12.0, tuktuk:10.0, av:22.0 }
     };
     function countryGrade() {
-        var g = { egypt: 3.5, ksa: 0.5, uae: 1.0, jordan: 4.0 };
-        return g[currentCountry] !== undefined ? g[currentCountry] : 3.0;
+        var table = SAE_K ? SAE_K.countryGrade : null;
+        if (table && table[currentCountry] && typeof table[currentCountry].value === 'number') return table[currentCountry].value;
+        return table && table.default ? table.default.value : 3.0;
     }
     function gradeAdjustedSpeed(key, G) {
         var vf = PHYS.baseSpeed[key] !== undefined ? PHYS.baseSpeed[key] : 22.0;
@@ -636,8 +639,8 @@
             Cphys: Cphys,
             headway: headway,
             method: 'headway',
-            ref0: 1800,
-            ref100: 3200,
+            ref0: SAE_K ? SAE_K.capacity.referenceBandLow.value : 1800,
+            ref100: SAE_K ? SAE_K.capacity.referenceBandHigh.value : 3200,
             pceAvg: p.pceAvg,
             fHV: p.fHV,
             pHV: p.pHV,
@@ -651,7 +654,8 @@
         return { C: r.C, pceAvg: r.pceAvg, fHV: r.fHV, pHV: r.pHV, Cphys: r.Cphys, headway: r.headway };
     }
     function emissionsIndex(mpr, G) {
-        return 1 + (G / 10) + ((100 - mpr) / 100) * 1.2;
+        var e = SAE_K ? SAE_K.emissionsIndex : { gradeDivisor:{value:10}, humanShareWeight:{value:1.2} };
+        return 1 + (G / e.gradeDivisor.value) + ((100 - Math.max(0, Math.min(100, +mpr || 0))) / 100) * e.humanShareWeight.value;
     }
     function updatePhysicsBox(mpr) {
         var G = countryGrade();
@@ -670,14 +674,16 @@
             el = document.getElementById('env-co2'); if (el) el.textContent = (airQuality.co).toFixed(airQuality.cou === 'PARTS_PER_BILLION' ? 0 : 2) + ' ' + (airQuality.cou || '');
             el = document.getElementById('env-nox'); if (el) el.textContent = (airQuality.no2).toFixed(1) + ' ' + (airQuality.no2u || '');
         } else {
-            el = document.getElementById('env-co2'); if (el) el.textContent = (e * 0.18).toFixed(2) + ' g/km';
-            el = document.getElementById('env-nox'); if (el) el.textContent = (e * 0.9).toFixed(2) + ' mg/km';
+            var ec = SAE_K ? SAE_K.emissionsIndex : { co2PerIndex:{value:0.18}, noxPerIndex:{value:0.9} };
+            el = document.getElementById('env-co2'); if (el) el.textContent = (e * ec.co2PerIndex.value).toFixed(2) + ' g/km';
+            el = document.getElementById('env-nox'); if (el) el.textContent = (e * ec.noxPerIndex.value).toFixed(2) + ' mg/km';
         }
         var aqi;
         if (airQuality.aqi != null) aqi = Math.round(airQuality.aqi);
         else {
-            aqi = Math.round(40 + (e - 1) * 60);
-            if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.volume) aqi = Math.round(aqi + liveTraffic.volume * 40);
+            var ea = SAE_K ? SAE_K.emissionsIndex : { aqiBase:{value:40}, aqiPerIndex:{value:60}, aqiPerVolume:{value:40} };
+            aqi = Math.round(ea.aqiBase.value + (e - 1) * ea.aqiPerIndex.value);
+            if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.volume) aqi = Math.round(aqi + liveTraffic.volume * ea.aqiPerVolume.value);
         }
         el = document.getElementById('env-aqi'); if (el) el.textContent = aqi;
         var banner = document.getElementById('env-banner');
@@ -713,8 +719,10 @@
         el = document.getElementById('metric-cap');  if (el) el.textContent = result.capacity.toLocaleString();
         el = document.getElementById('metric-ego');  if (el) el.textContent = result.humanPct + '%';
 
-        // Reference band only (assumed 1,800 conventional .. 3,200 full-AV).
-        var capPct = ((result.capacity - 1800) / (3200 - 1800) * 100);
+        // Reference band only (assumed conventional .. full-AV; see constants.js).
+        var refLo = SAE_K ? SAE_K.capacity.referenceBandLow.value : 1800;
+        var refHi = SAE_K ? SAE_K.capacity.referenceBandHigh.value : 3200;
+        var capPct = ((result.capacity - refLo) / (refHi - refLo) * 100);
         capPct = Math.max(0, Math.min(100, capPct));
         el = document.getElementById('cap-bar');     if (el) el.style.width = Math.max(2, capPct) + '%';
 
@@ -1717,6 +1725,7 @@
             }
         });
         try { if (typeof refreshRingRoadLabels === 'function') refreshRingRoadLabels(); } catch (e) {}
+        try { if (typeof renderParameterRegister === 'function') renderParameterRegister(); } catch (e) {}
         updateDisplay();
         try { if (typeof updateURL === 'function') updateURL(); } catch (e) {}
     }
@@ -1940,7 +1949,8 @@ var rrScenario = 'A';
 var rrMap = null, rrPolyA = null, rrPolyB = null, rrMarkers = [], rrMPR = 10;
 var rrOverlay = null, rrAnim = null;
 var rrSnappedPath = null, rrDirectionsRenderer = null, rrSnappedPathB = null;
-var liveTraffic = { volume: 0.62, hvShare: 0.22, speed: 45, aqi: 120, co2: 0, nox: 0, weather: 'Clear', ts: 0 };
+var _st = SAE_K ? SAE_K.simulatedTraffic : { volumeBase:{value:0.60}, hvBase:{value:0.22} };
+var liveTraffic = { volume: _st.volumeBase.value, hvShare: _st.hvBase.value, speed: 45, aqi: 120, co2: 0, nox: 0, weather: 'Clear', ts: 0 };
 var airQuality = { aqi: null, pm25: null, co: null, no2: null, pm25u: '', cou: '', no2u: '', ts: 0 };
 var airPCEmult = 1;
 
@@ -2001,9 +2011,15 @@ function startLiveTrafficFeed() {
   if (window._rrFeed) return;
   function tick() {
     var tm = Date.now() / 1000;
-    liveTraffic.volume = Math.max(0.15, Math.min(0.98, 0.60 + 0.10 * Math.sin(tm / 25)));
-    liveTraffic.hvShare = Math.max(0.08, Math.min(0.45, 0.22 + 0.04 * Math.sin(tm / 40)));
-    liveTraffic.speed = Math.round(35 + 30 * (1 - liveTraffic.volume));
+    var s = SAE_K ? SAE_K.simulatedTraffic : null;
+    var volBase = s ? s.volumeBase.value : 0.60, volAmp = s ? s.volumeAmplitude.value : 0.10;
+    var volPer = s ? s.volumePeriod.value : 25, volMin = s ? s.volumeMin.value : 0.15, volMax = s ? s.volumeMax.value : 0.98;
+    var hvBase = s ? s.hvBase.value : 0.22, hvAmp = s ? s.hvAmplitude.value : 0.04, hvPer = s ? s.hvPeriod.value : 40;
+    var hvMin = s ? s.hvMin.value : 0.08, hvMax = s ? s.hvMax.value : 0.45;
+    var spBase = s ? s.speedBase.value : 35, spRange = s ? s.speedRange.value : 30;
+    liveTraffic.volume = Math.max(volMin, Math.min(volMax, volBase + volAmp * Math.sin(tm / volPer)));
+    liveTraffic.hvShare = Math.max(hvMin, Math.min(hvMax, hvBase + hvAmp * Math.sin(tm / hvPer)));
+    liveTraffic.speed = Math.round(spBase + spRange * (1 - liveTraffic.volume));
     liveTraffic.weather = 'Clear';
     liveTraffic.ts = Date.now();
     updateLiveTelemetry();
@@ -2430,14 +2446,29 @@ function rateLimitedFetch(key, fn) {
 // ══════════════════════════════════════════════════════════
 // WEATHER IMPACT MODELING
 // ══════════════════════════════════════════════════════════
-var WEATHER_IMPACT = {
-    clear:   { factor: 1.00, reduction: '0%',   label: 'Clear',   color: 'text-green-500' },
-    rain:    { factor: 0.80, reduction: '-20%', label: 'Rain',    color: 'text-yellow-500' },
-    fog:     { factor: 0.65, reduction: '-35%', label: 'Fog',     color: 'text-orange-500' },
-    ice:     { factor: 0.50, reduction: '-50%', label: 'Ice/Snow', color: 'text-red-500' },
-    snow:    { factor: 0.55, reduction: '-45%', label: 'Snow',    color: 'text-red-400' },
-    drizzle: { factor: 0.90, reduction: '-10%', label: 'Drizzle', color: 'text-yellow-300' }
+var WEATHER_COLORS = {
+    clear: 'text-green-500', rain: 'text-yellow-500', fog: 'text-orange-500',
+    ice: 'text-red-500', snow: 'text-red-400', drizzle: 'text-yellow-300'
 };
+var WEATHER_IMPACT = (function () {
+    var src = SAE_K ? SAE_K.weather : null;
+    if (!src) return {
+        clear:   { factor: 1.00, reduction: '0%',   label: 'Clear',   color: 'text-green-500' },
+        rain:    { factor: 0.80, reduction: '-20%', label: 'Rain',    color: 'text-yellow-500' },
+        fog:     { factor: 0.65, reduction: '-35%', label: 'Fog',     color: 'text-orange-500' },
+        ice:     { factor: 0.50, reduction: '-50%', label: 'Ice/Snow', color: 'text-red-500' },
+        snow:    { factor: 0.55, reduction: '-45%', label: 'Snow',    color: 'text-red-400' },
+        drizzle: { factor: 0.90, reduction: '-10%', label: 'Drizzle', color: 'text-yellow-300' }
+    };
+    var out = {};
+    Object.keys(src).forEach(function (k) {
+        var w = src[k], pct = Math.round((w.factor - 1) * 100);
+        out[k] = { factor: w.factor, reduction: (pct > 0 ? '+' : '') + pct + '%',
+                   label: w.label, color: WEATHER_COLORS[k] || 'text-slate-500',
+                   source: w.source, status: w.status };
+    });
+    return out;
+})();
 var currentWeatherCondition = 'clear';
 function getWeatherFactor() {
     var w = WEATHER_IMPACT[currentWeatherCondition];
@@ -3118,14 +3149,25 @@ function updateAllModules(mpr) {
 // ══════════════════════════════════════════════════════════
 // NIGHT-TIME DRIVING & ROAD SURFACE MODELING
 // ══════════════════════════════════════════════════════════
-var NIGHT_SURFACE = {
-    headlightRange: 80,
-    laneDetection: 0.92,
-    nightSpeedReduction: 0.15,
-    crashRiskMultiplier: 2.1,
-    friction: { dry: 0.70, wet: 0.45, icy: 0.20, snow: 0.30 },
-    brakingFactor: { dry: 1.0, wet: 1.56, icy: 3.5, snow: 2.33 }
-};
+var NIGHT_SURFACE = (function () {
+    var n = SAE_K && SAE_K.nightSurface;
+    if (!n) return {
+        headlightRange: 80, laneDetection: 0.92, nightSpeedReduction: 0.15,
+        crashRiskMultiplier: 2.1,
+        friction: { dry: 0.70, wet: 0.45, icy: 0.20, snow: 0.30 },
+        brakingFactor: { dry: 1.0, wet: 1.56, icy: 3.5, snow: 2.33 }
+    };
+    return {
+        headlightRange: n.headlightRange.value,
+        laneDetection: n.laneDetection.value,
+        nightSpeedReduction: n.nightSpeedReduction.value,
+        crashRiskMultiplier: n.crashRiskMultiplier.value,
+        friction: { dry: n.friction.dry.value, wet: n.friction.wet.value, icy: n.friction.icy.value, snow: n.friction.snow.value },
+        brakingFactor: { dry: n.brakingFactor.dry.value, wet: n.brakingFactor.wet.value, icy: n.brakingFactor.icy.value, snow: n.brakingFactor.snow.value }
+    };
+})();
+var NIGHT_CRASH = { wet: SAE_K ? SAE_K.nightSurface.wetCrashMultiplier.value : 1.3,
+                    icy: SAE_K ? SAE_K.nightSurface.icyCrashMultiplier.value : 1.8 };
 var isNightTime = false;
 var currentSurface = 'dry';
 function updateNightSurface() {
@@ -3141,7 +3183,7 @@ function updateNightSurface() {
     var nightMod = isNightTime ? NIGHT_SURFACE.nightSpeedReduction : 0;
     var laneDet = isNightTime ? NIGHT_SURFACE.laneDetection : 0.98;
     var crashRisk = isNightTime ? NIGHT_SURFACE.crashRiskMultiplier : 1.0;
-    crashRisk *= (currentSurface === 'icy' ? 1.8 : currentSurface === 'wet' ? 1.3 : 1.0);
+    crashRisk *= (currentSurface === 'icy' ? NIGHT_CRASH.icy : currentSurface === 'wet' ? NIGHT_CRASH.wet : 1.0);
     var condLabel = currentSurface.charAt(0).toUpperCase() + currentSurface.slice(1);
     var gripLabel = friction >= 0.6 ? 'Optimal' : friction >= 0.35 ? 'Reduced' : 'Critical';
     var gripColor = friction >= 0.6 ? 'text-green-400' : friction >= 0.35 ? 'text-yellow-400' : 'text-red-400';
@@ -3399,6 +3441,37 @@ function refreshUnits() {
         document.getElementById('iw-speed-wz').textContent = fmtKmh(WORKZONE.speedLimit);
     if (window._lastHV && document.getElementById('iw-hv-speed'))
         document.getElementById('iw-hv-speed').textContent = fmtKmh(window._lastHV);
+}
+
+// ─── 4b. PARAMETER REGISTER (A2, generated from assets/constants.js) ───
+function renderParameterRegister() {
+    var host = document.getElementById('param-register');
+    if (!host || !SAE_K || typeof SAE_K.register !== 'function') return;
+    var rows = SAE_K.register();
+    var h = '<h3 class="text-xl font-bold text-slate-800 mb-2">' + t('pref_title') + '</h3>'
+          + '<p class="text-slate-600 text-sm mb-4">' + t('pref_desc') + '</p>'
+          + '<div class="overflow-x-auto rounded-xl border border-slate-200">'
+          + '<table class="w-full text-xs md:text-sm text-left">'
+          + '<thead class="bg-slate-100 text-slate-700"><tr>'
+          + '<th class="px-3 py-2">' + t('pref_col_param') + '</th>'
+          + '<th class="px-3 py-2">' + t('pref_col_value') + '</th>'
+          + '<th class="px-3 py-2">' + t('pref_col_unit') + '</th>'
+          + '<th class="px-3 py-2">' + t('pref_col_source') + '</th>'
+          + '<th class="px-3 py-2">' + t('pref_col_status') + '</th>'
+          + '</tr></thead><tbody>';
+    rows.forEach(function (r, i) {
+        var statusTxt = r.status === 'derived' ? t('pref_status_derived') : t('pref_status_assumed');
+        var statusCls = r.status === 'derived' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+        h += '<tr class="' + (i % 2 ? 'bg-slate-50' : 'bg-white') + ' border-t border-slate-200">'
+           + '<td class="px-3 py-2 font-mono text-slate-800">' + r.group + '.' + r.key + '</td>'
+           + '<td class="px-3 py-2 font-mono">' + r.value + '</td>'
+           + '<td class="px-3 py-2 text-slate-600">' + r.unit + '</td>'
+           + '<td class="px-3 py-2 text-slate-600">' + r.source + '</td>'
+           + '<td class="px-3 py-2"><span class="inline-block text-[10px] px-2 py-0.5 rounded ' + statusCls + '">' + statusTxt + '</span></td>'
+           + '</tr>';
+    });
+    h += '</tbody></table></div>';
+    host.innerHTML = h;
 }
 
 // ─── 5. CAPACITY (single headway-based function, A1) ───
