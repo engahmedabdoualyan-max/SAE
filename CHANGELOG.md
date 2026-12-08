@@ -85,6 +85,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - Localized remaining fixed English menu/case CTA labels (`More`, menu items, mobile nav title, case-study CTA) via `data-key`/locale strings (EN/AR/other locales updated). No layout change intended.
 - This `CHANGELOG.md` added.
 
+## Post-A fixes (requested, one commit each)
+
+### Fix 1 — References tab raw i18n keys
+- **Before:** Parameter register rendered raw keys like `pref_title` / `pref_status_assumed` because inline EN translation table missed `pref_*` keys and `t()` did not fall back to `window.TRANSLATIONS`.
+- **After:** Added missing `pref_*` keys to inline EN and made `t()` / `ensureLang()` fall back to `window.TRANSLATIONS`; register labels/status render translated text.
+- **Commit:** (this commit)
+
 ## Assumptions / placeholders / unverified
 - Engine results are **simulation outputs** from the bundled IDM model and assumed FLEET parameters; not field-validated.
 - TTC/PET thresholds and several parameters remain **assumed** (shown in constants/register/UI where relevant).

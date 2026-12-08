@@ -1226,6 +1226,15 @@
     "nav_refs": "References",
 "sim_title": "Traffic Flow Simulation (Illustrative)",
     "sim_desc": "Visualize how increasing AV penetration smooths chaotic Egyptian Ring Road traffic in real-time.",
+    "pref_title": "Parameter register (generated)",
+    "pref_desc": "Every modelled constant, its unit and source. Rows are generated from assets/constants.js so the text and code use the same values.",
+    "pref_col_param": "Parameter",
+    "pref_col_value": "Value",
+    "pref_col_unit": "Unit",
+    "pref_col_source": "Source",
+    "pref_col_status": "Status",
+    "pref_status_assumed": "assumed",
+    "pref_status_derived": "derived",
     "adv_mode": "Advanced IDM Mode",
     "run_sim": "Run",
     "pause_sim": "Pause",
@@ -1881,9 +1890,14 @@
     let mprValue = 30;
 
     function t(key) {
-        const langData = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+        const gT = (typeof window !== 'undefined' && window.TRANSLATIONS) ? window.TRANSLATIONS : null;
+        const langData = TRANSLATIONS[currentLang] || (gT && gT[currentLang]) || TRANSLATIONS['en'] || (gT && gT['en']);
         if (!langData) return key;
-        return langData[key] || (TRANSLATIONS['en'] && TRANSLATIONS['en'][key]) || key;
+        return langData[key]
+            || (TRANSLATIONS['en'] && TRANSLATIONS['en'][key])
+            || (gT && gT['en'] && gT['en'][key])
+            || (gT && gT[currentLang] && gT[currentLang][key])
+            || key;
     }
 
     function _applyLanguageData(lang) {
@@ -1914,7 +1928,8 @@
 // ─── Lazy per-language loader (restored) ───
 const _langPromises = {};
 function ensureLang(lang) {
-    if (TRANSLATIONS[lang]) return Promise.resolve();
+    var gT = (typeof window !== 'undefined' && window.TRANSLATIONS) ? window.TRANSLATIONS : null;
+    if (TRANSLATIONS[lang] || (gT && gT[lang])) return Promise.resolve();
     if (!_langPromises[lang]) {
         _langPromises[lang] = new Promise(function (resolve) {
             var s = document.createElement('script');
