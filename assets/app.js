@@ -2322,7 +2322,6 @@ function initRingRoadMap() {
   }
 }
 
-function loadGoogleMaps(){ return loadRingRoadMap(); }
 function loadRingRoadMap() {
   // Leaflet + OpenStreetMap (no external map API key/billing).
   if (typeof L !== 'undefined') { initRingRoadMap(); return; }

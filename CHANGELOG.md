@@ -125,6 +125,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 8 — Version/commit in footer too
 - **Before:** Version/build/commit were shown in open-data notice and exports, but the bottom footer did not show build metadata.
 - **After:** Added `#footer-build-meta` and `renderOpenDataMeta()` fills both the notice and footer with version/build date/commit/licence.
+- **Commit:** `2414696`
+
+### Fix 9 — Remove old google.maps-named function
+- **Before:** A leftover alias `loadGoogleMaps()` (name referenced old Google Maps) still existed after A14.
+- **After:** Alias removed; only `loadRingRoadMap()`/`initRingRoadMap()` remain (Leaflet/OSM).
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
