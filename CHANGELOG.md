@@ -219,6 +219,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **Before:** No real Ring Road network geometry layer; routing/corridor used only OSM/OSRM.
 - **After:** Added static-asset loader for `/assets/data/ring.json` (fallback `ring.geojson`), map rendering of real corridor edges (mainline/ramps; BRT hidden by default with toggle), edge tap popup (id/direction/kind/lanes/length/speed/from-to, no elevation), and snap-to-network for Origin/Destination (250 m threshold). When both endpoints snap to ring network, corridor lanes/speed are taken from ring edge and labeled "SUMO ring network (ring.json)"; OSRM/OSM remain fallback elsewhere. No elevation/grades claimed.
 - **Blocked:** Google Drive files required sign-in (HTTP 302 to accounts.google.com); bytes could not be downloaded in this environment. Added `assets/data/README.md` with file IDs/paths; code works once files are placed at `assets/data/ring.json` / `ring.geojson`.
+- **Commit:** `a4b2e24`
+
+## G1b geocoder hardening
+
+### G1b — Not-found status, timeout, failed-cache, short retry
+- **Before:** Geocoder could leave unclear status on failure; no per-service timeout; no failed-lookup cache; no short-name retry.
+- **After:** Per-service timeout (6s each, bounded for <=12s total), clear status `Not found: try a shorter name or tap the map`, failed lookups cached for 60s (no repeat calls), retry once with text before first comma when full name fails. Search status is cleared/replaced on failure.
 - **Commit:** (this commit)
 
 ## R1 Route Planner map picking

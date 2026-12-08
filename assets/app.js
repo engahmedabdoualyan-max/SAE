@@ -3829,39 +3829,75 @@ var RP_PRESETS = [
 function _rpEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rpSetStatus(msg, isErr){ var el=document.getElementById('rp-status'); if(el){ el.textContent=msg||''; el.className='text-xs min-h-[1.25rem] '+(isErr?'text-red-600':'text-slate-500'); } }
 
-async function _rpGeocode(q){
-  // G1: cache + rate limit + Photon fallback. (Nominatim usage policy: max 1 req/s)
-  _rpState.geoCache = _rpState.geoCache || {};
-  var key = String(q||'').trim().toLowerCase();
-  if(!key) throw new Error('Empty place name');
-  if(_rpState.geoCache[key]) return _rpState.geoCache[key];
-  var now=Date.now();
-  var wait=1000 - (now - (_rpState.lastGeocodeAt||0));
-  if(wait>0) await new Promise(function(res){ setTimeout(res, wait); });
-  _rpState.lastGeocodeAt=Date.now();
-  var headers = {'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')};
-  // Try Nominatim
+async function _rpFetchWithTimeout(url, opts, ms){
+  var ctrl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+  var timer = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, ms||10000);
   try{
-    var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
-    var resp=await fetch(url,{headers:headers});
-    if(!resp.ok) throw new Error('Nominatim HTTP '+resp.status);
-    var arr=await resp.json();
-    if(arr && arr.length){
-      var out={ lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q, source:'Nominatim/OSM' };
-      _rpState.geoCache[key]=out; return out;
+    var o = Object.assign({}, opts||{});
+    if(ctrl) o.signal = ctrl.signal;
+    return await fetch(url, o);
+  } finally { clearTimeout(timer); }
+}
+async function _rpGeocode(q){
+  // G1/G1b: cache + rate limit + Photon fallback + timeout + failed-cache + short retry.
+  _rpState.geoCache = _rpState.geoCache || {};
+  var raw = String(q||'').trim();
+  if(!raw) throw new Error('Empty place name');
+  var key = raw.toLowerCase();
+  var now0 = Date.now();
+  var cached = _rpState.geoCache[key];
+  if(cached){
+    if(cached.__miss){ if((now0 - cached.ts) < 60000) throw new Error('Not found: try a shorter name or tap the map'); }
+    else return cached;
+  }
+
+  async function tryOnce(query){
+    var now=Date.now();
+    var wait=1000 - (now - (_rpState.lastGeocodeAt||0));
+    if(wait>0) await new Promise(function(res){ setTimeout(res, wait); });
+    _rpState.lastGeocodeAt=Date.now();
+    var headers = {'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')};
+    // Nominatim
+    try{
+      var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(query);
+      var resp=await _rpFetchWithTimeout(url,{headers:headers}, 6000);
+      if(resp && resp.ok){
+        var arr=await resp.json();
+        if(arr && arr.length){
+          return { lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||query, source:'Nominatim/OSM' };
+        }
+      }
+    }catch(e){ console.warn('Nominatim failed/timeout, trying Photon', e); }
+    // Photon fallback
+    try{
+      var purl='https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(query);
+      var presp=await _rpFetchWithTimeout(purl,{headers:{'Accept':'application/json'}}, 6000);
+      if(presp && presp.ok){
+        var pj=await presp.json();
+        var feat=pj && pj.features && pj.features[0];
+        if(feat && feat.geometry && feat.geometry.coordinates){
+          var props=feat.properties||{};
+          var display=[props.name,props.city,props.state,props.country].filter(Boolean).join(', ') || query;
+          return { lat:+feat.geometry.coordinates[1], lon:+feat.geometry.coordinates[0], display:display, source:'Photon/OSM' };
+        }
+      }
+    }catch(e){ console.warn('Photon failed/timeout', e); }
+    return null;
+  }
+
+  var out = await tryOnce(raw);
+  if(!out && raw.indexOf(',') !== -1){
+    var shorter = raw.split(',')[0].trim();
+    if(shorter && shorter.toLowerCase() !== key){
+      out = await tryOnce(shorter);
     }
-  }catch(e){ console.warn('Nominatim failed, trying Photon', e); }
-  // Fallback: Photon (Komoot)
-  var purl='https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q);
-  var presp=await fetch(purl,{headers:{'Accept':'application/json'}});
-  if(!presp.ok) throw new Error('Geocoding failed (Nominatim/Photon).');
-  var pj=await presp.json();
-  var feat=pj && pj.features && pj.features[0];
-  if(!feat || !feat.geometry || !feat.geometry.coordinates) throw new Error('No result for: '+q);
-  var props=feat.properties||{};
-  var display=[props.name,props.city,props.state,props.country].filter(Boolean).join(', ') || q;
-  var out2={ lat:+feat.geometry.coordinates[1], lon:+feat.geometry.coordinates[0], display:display, source:'Photon/OSM' };
-  _rpState.geoCache[key]=out2; return out2;
+  }
+  if(out){
+    _rpState.geoCache[key]=out;
+    return out;
+  }
+  _rpState.geoCache[key] = { __miss:true, ts: Date.now() };
+  throw new Error('Not found: try a shorter name or tap the map');
 }
 async function _rpFetchOsmTags(latlngs){
   // Best-effort: read OSM tags (lanes/maxspeed) near middle of route via Overpass.
@@ -3962,7 +3998,7 @@ async function rpSearchPlace(){
     var p=await _rpGeocode(q); // rate-limited, no origin set
     if(_rpState.map) _rpState.map.setView([p.lat,p.lon], 13);
     rpSetStatus('Map moved to: '+p.display);
-  }catch(e){ rpSetStatus('Search failed: '+(e&&e.message?e.message:e), true); }
+  }catch(e){ var msg=(e&&e.message)?e.message:String(e); rpSetStatus(msg.indexOf('Not found')===0 ? msg : ('Search failed: '+msg), true); }
 }
 function rpToggleMap(){
   var el=document.getElementById('rp-map'); var btn=document.getElementById('rp-toggle-map');
