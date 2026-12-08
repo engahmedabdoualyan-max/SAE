@@ -80,3 +80,7 @@ CI runs both on every push (Node 18/20/22 matrix) plus HTML validation.
 ## License
 
 Proprietary — © 2026 SAE AutoSim Hub / Fimtosoft. All rights reserved.
+
+## Route Planner map toolbar (R1)
+- Origin/Destination/Waypoint map picking, draggable markers, OSRM auto-route (with via points), layer switch (Map/Satellite/Dark), Measure, Draw, Select.
+- TODO: snap drawn polyline to roads / convert drawn line directly into engine-run corridor; richer waypoint list editing UI; reverse-geocode picked points into place names (currently coordinates are filled).

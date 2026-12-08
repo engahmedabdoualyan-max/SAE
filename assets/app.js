@@ -3805,7 +3805,16 @@ function openCaseStudy() { setView('case'); }
 
 
 // ─── Route Planner (Part B) ───
-var _rpState = { route:null, corridor:null, result:null, lastGeocodeAt:0, map:null, line:null, markers:[] };
+
+var _rpState = {
+  route:null, corridor:null, result:null, lastGeocodeAt:0,
+  map:null, line:null, markers:[], // legacy
+  tool:'origin', layers:{}, activeLayer:'osm',
+  origin:null, destination:null, waypoints:[], // {lat,lng,marker}
+  measure:{points:[], markers:[], line:null},
+  draw:{points:[], markers:[], lines:[], current:null},
+  selected:null
+};
 var RP_PRESETS = [
   { id:'p0',  name:'P0  (MPR 0%)',  mpr:0,  l1:20,l2:20,l3:20,l4:20,l5:20, note:'assumed scenario input' },
   { id:'p10', name:'P10 (MPR 10%)', mpr:10, l1:40,l2:30,l3:20,l4:10,l5:0,  note:'assumed scenario input' },
@@ -3819,63 +3828,191 @@ var RP_PRESETS = [
 ];
 function _rpEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rpSetStatus(msg, isErr){ var el=document.getElementById('rp-status'); if(el){ el.textContent=msg||''; el.className='text-xs min-h-[1.25rem] '+(isErr?'text-red-600':'text-slate-500'); } }
+function _rpUpdateHint(){
+  var el=document.getElementById('rp-map-hint'); if(!el) return;
+  var t=_rpState.tool;
+  if(t==='origin') el.textContent='Choose Origin, then tap the map.';
+  else if(t==='destination') el.textContent='Choose Destination, then tap the map.';
+  else if(t==='waypoint') el.textContent='Waypoint mode: tap the map to add via points (orange).';
+  else if(t==='measure') el.textContent='Measure mode: tap points to measure distance. Tap Select/Clear to reset.';
+  else if(t==='draw') el.textContent='Draw mode: tap to add points to a free polyline.';
+  else if(t==='select') el.textContent='Select mode: tap a marker or drawn line to remove it.';
+  else el.textContent='Tap the map to set start, tap again to set end.';
+}
+function _rpToolBtnClass(active, kind){
+  var base='px-2 py-1.5 rounded border text-xs font-bold ';
+  if(active){
+    if(kind==='origin') return base+'bg-emerald-100 border-emerald-400 text-emerald-900';
+    if(kind==='destination') return base+'bg-red-100 border-red-400 text-red-900';
+    if(kind==='waypoint') return base+'bg-amber-100 border-amber-400 text-amber-900';
+    if(kind==='measure') return base+'bg-indigo-100 border-indigo-400 text-indigo-900';
+    if(kind==='draw') return base+'bg-violet-100 border-violet-400 text-violet-900';
+    if(kind==='select') return base+'bg-slate-200 border-slate-500 text-slate-900';
+    return base+'bg-cyan-50 border-cyan-300 text-cyan-800';
+  }
+  return base+'bg-white border-slate-200 text-slate-700';
+}
+function _rpLayerBtnClass(active){ return 'px-2 py-1.5 rounded border text-xs font-bold '+(active?'bg-cyan-50 border-cyan-300 text-cyan-800':'bg-white border-slate-200 text-slate-700'); }
+function rpSetTool(tool){
+  _rpState.tool=tool;
+  ['origin','destination','waypoint','measure','draw','select'].forEach(function(k){ var b=document.getElementById('rp-tool-'+k); if(b) b.className=_rpToolBtnClass(tool===k,k); });
+  _rpUpdateHint();
+}
+function rpSetLayer(name){
+  rpEnsureMap(); if(!_rpState.map) return;
+  ['osm','satellite','dark'].forEach(function(k){
+    var l=_rpState.layers[k]; if(!l) return;
+    if(k===name){ if(!_rpState.map.hasLayer(l)) l.addTo(_rpState.map); }
+    else { if(_rpState.map.hasLayer(l)) _rpState.map.removeLayer(l); }
+    var b=document.getElementById('rp-layer-'+k); if(b) b.className=_rpLayerBtnClass(k===name);
+  });
+  _rpState.activeLayer=name;
+  var attr=document.getElementById('rp-map-attr');
+  if(attr){
+    if(name==='satellite') attr.textContent='Map: © Esri World Imagery (satellite). Markers/route: © OpenStreetMap contributors.';
+    else if(name==='dark') attr.textContent='Map: © CARTO / OpenStreetMap contributors. Route geometry: OSRM (when available).';
+    else attr.textContent='Map: © OpenStreetMap contributors (Leaflet). Route geometry: OSRM (when available).';
+  }
+}
 function rpEnsureMap(){
   if (_rpState.map || typeof L==='undefined') return _rpState.map;
   var el=document.getElementById('rp-map'); if(!el) return null;
   _rpState.map = L.map(el,{zoomControl:true}).setView([30.0444,31.2357], 7);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; OpenStreetMap contributors'}).addTo(_rpState.map);
+  _rpState.layers.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; OpenStreetMap contributors'});
+  _rpState.layers.satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19, attribution:'Tiles &copy; Esri'});
+  _rpState.layers.dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:20, attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
+  _rpState.layers.osm.addTo(_rpState.map);
+  _rpState.activeLayer='osm';
+  _rpState.map.on('click', function(e){ rpHandleMapClick(e.latlng); });
   setTimeout(function(){ try{ _rpState.map.invalidateSize(); }catch(e){} }, 100);
   return _rpState.map;
 }
-function rpClear(){
-  _rpState.route=null; _rpState.corridor=null; _rpState.result=null;
-  if(_rpState.line && _rpState.map){ try{_rpState.map.removeLayer(_rpState.line);}catch(e){} _rpState.line=null; }
-  (_rpState.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} }); _rpState.markers=[];
-  var c=document.getElementById('rp-corridor'); if(c) c.innerHTML='<div class="text-slate-400 text-xs">No route yet.</div>';
-  var r=document.getElementById('rp-results'); if(r) r.innerHTML='<div class="text-slate-400 text-xs">No route run yet. Run the engine on a route to see traced results.</div>';
-  var t=document.getElementById('rp-trace'); if(t) t.textContent='';
-  rpSetStatus('Cleared.');
+function _rpPointLabel(ll){ return (+ll.lat).toFixed(5)+', '+(+ll.lng).toFixed(5); }
+function _rpMakeMarker(latlng, role, color){
+  var m=L.marker(latlng,{draggable:true});
+  m.__rpRole=role; m.__rpColor=color;
+  m.on('dragend', function(){ rpOnMarkerDrag(); });
+  m.on('click', function(ev){ if(_rpState.tool==='select'){ L.DomEvent.stopPropagation(ev); rpDeleteMarker(m); } });
+  m.addTo(_rpState.map);
+  return m;
 }
-async function _rpGeocode(q){
-  var now=Date.now();
-  var wait=1000 - (now - (_rpState.lastGeocodeAt||0));
-  if(wait>0) await new Promise(function(res){ setTimeout(res, wait); });
-  _rpState.lastGeocodeAt=Date.now();
-  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
-  var resp=await fetch(url,{headers:{'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')}});
-  if(!resp.ok) throw new Error('Nominatim HTTP '+resp.status);
-  var arr=await resp.json();
-  if(!arr || !arr.length) throw new Error('No result for: '+q);
-  return { lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q };
+function rpDeleteMarker(m){
+  if(!m) return;
+  if(_rpState.origin && _rpState.origin.marker===m){ _rpState.map.removeLayer(m); _rpState.origin=null; }
+  else if(_rpState.destination && _rpState.destination.marker===m){ _rpState.map.removeLayer(m); _rpState.destination=null; }
+  else {
+    var idx=_rpState.waypoints.findIndex(function(w){return w.marker===m;});
+    if(idx>=0){ try{_rpState.map.removeLayer(m);}catch(e){} _rpState.waypoints.splice(idx,1); }
+  }
+  rpSyncPointFields();
+  rpMaybeAutoRoute();
 }
-async function _rpFetchOsmTags(latlngs){
-  // Best-effort: read OSM tags (lanes/maxspeed) near middle of route via Overpass.
-  try{
-    if(!latlngs || latlngs.length<2) return null;
-    var mid = latlngs[Math.floor(latlngs.length/2)];
-    var lat=mid[0], lon=mid[1];
-    var q = '[out:json][timeout:10];way(around:80,'+lat+','+lon+')[highway];out tags 1;';
-    var resp = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)});
-    if(!resp.ok) return null;
-    var j = await resp.json();
-    var els = (j && j.elements) || [];
-    // pick first element that has lanes or maxspeed
-    var best=null;
-    for(var i=0;i<els.length;i++){
-      var t=(els[i].tags)||{};
-      if(t.lanes || t.maxspeed){ best=t; break; }
-      if(!best && t.highway) best=t;
-    }
-    if(!best) return null;
-    var lanes = null, maxspeed=null;
-    if(best.lanes){ var ln=parseInt(String(best.lanes).replace(/[^0-9]/g,''),10); if(isFinite(ln)&&ln>0&&ln<=10) lanes=ln; }
-    if(best.maxspeed){
-      var ms=parseInt(String(best.maxspeed).replace(/[^0-9]/g,''),10);
-      if(isFinite(ms)&&ms>=20&&ms<=140) maxspeed=ms;
-    }
-    if(lanes==null && maxspeed==null) return null;
-    return {lanes:lanes, maxspeed:maxspeed, source:'OSM tags (Overpass, best-effort)', raw:best};
-  }catch(e){ console.warn('OSM tag fetch failed', e); return null; }
+function rpOnMarkerDrag(){
+  rpSyncPointFields();
+  rpMaybeAutoRoute();
+}
+function rpSyncPointFields(){
+  var s=document.getElementById('rp-start');
+  var e=document.getElementById('rp-end');
+  if(s) s.value = _rpState.origin ? _rpPointLabel(_rpState.origin) : (s.value||'');
+  if(e) e.value = _rpState.destination ? _rpPointLabel(_rpState.destination) : (e.value||'');
+  if(_rpState.origin && _rpState.origin.marker) _rpState.origin.marker.bindPopup('Start: '+_rpPointLabel(_rpState.origin));
+  if(_rpState.destination && _rpState.destination.marker) _rpState.destination.marker.bindPopup('End: '+_rpPointLabel(_rpState.destination));
+}
+function rpHandleMapClick(latlng){
+  rpEnsureMap();
+  var tool=_rpState.tool||'origin';
+  if(tool==='origin') rpSetOrigin(latlng);
+  else if(tool==='destination') rpSetDestination(latlng);
+  else if(tool==='waypoint') rpAddWaypoint(latlng);
+  else if(tool==='measure') rpMeasureClick(latlng);
+  else if(tool==='draw') rpDrawClick(latlng);
+  else if(tool==='select') rpSelectClick(latlng);
+}
+function rpSetOrigin(latlng){
+  if(_rpState.origin && _rpState.origin.marker) try{_rpState.map.removeLayer(_rpState.origin.marker);}catch(e){}
+  var m=_rpMakeMarker(latlng,'origin','#22c55e');
+  _rpState.origin={lat:latlng.lat,lng:latlng.lng,marker:m,display:_rpPointLabel(latlng)};
+  rpSyncPointFields();
+  rpSetStatus('Origin set: '+_rpPointLabel(latlng));
+  if(!_rpState.destination) rpSetTool('destination');
+  rpMaybeAutoRoute();
+}
+function rpSetDestination(latlng){
+  if(_rpState.destination && _rpState.destination.marker) try{_rpState.map.removeLayer(_rpState.destination.marker);}catch(e){}
+  var m=_rpMakeMarker(latlng,'destination','#ef4444');
+  _rpState.destination={lat:latlng.lat,lng:latlng.lng,marker:m,display:_rpPointLabel(latlng)};
+  rpSyncPointFields();
+  rpSetStatus('Destination set: '+_rpPointLabel(latlng));
+  rpMaybeAutoRoute();
+}
+function rpAddWaypoint(latlng){
+  var m=_rpMakeMarker(latlng,'waypoint','#f59e0b');
+  _rpState.waypoints.push({lat:latlng.lat,lng:latlng.lng,marker:m,display:_rpPointLabel(latlng)});
+  rpSetStatus('Waypoint added: '+_rpPointLabel(latlng)+' ('+_rpState.waypoints.length+')');
+  rpMaybeAutoRoute();
+}
+function rpMeasureClick(latlng){
+  _rpState.measure.points.push(latlng);
+  var mk=L.circleMarker(latlng,{radius:5,color:'#6366f1',fillColor:'#6366f1',fillOpacity:0.9}).addTo(_rpState.map);
+  mk.__rpMeasure=true; mk.on('click', function(ev){ if(_rpState.tool==='select'){ L.DomEvent.stopPropagation(ev); _rpState.map.removeLayer(mk);} });
+  _rpState.measure.markers.push(mk);
+  if(_rpState.measure.line){ try{_rpState.map.removeLayer(_rpState.measure.line);}catch(e){} }
+  _rpState.measure.line=L.polyline(_rpState.measure.points,{color:'#6366f1',weight:3,dashArray:'6,4'}).addTo(_rpState.map);
+  var dist=0; for(var i=1;i<_rpState.measure.points.length;i++) dist+=_rpHaversineM(_rpState.measure.points[i-1].lat,_rpState.measure.points[i-1].lng,_rpState.measure.points[i].lat,_rpState.measure.points[i].lng);
+  rpSetStatus('Measure: '+dist.toFixed(1)+' m ('+(dist/1000).toFixed(3)+' km), '+_rpState.measure.points.length+' points.');
+}
+function rpDrawClick(latlng){
+  _rpState.draw.points.push(latlng);
+  if(_rpState.draw.current){ try{_rpState.map.removeLayer(_rpState.draw.current);}catch(e){} }
+  _rpState.draw.current=L.polyline(_rpState.draw.points,{color:'#8b5cf6',weight:4}).addTo(_rpState.map);
+  _rpState.draw.current.__rpDraw=true;
+  _rpState.draw.current.on('click', function(ev){ if(_rpState.tool==='select'){ L.DomEvent.stopPropagation(ev); try{_rpState.map.removeLayer(ev.target);}catch(e){} _rpState.draw.lines=_rpState.draw.lines.filter(function(x){return x!==ev.target;}); rpSetStatus('Drawn line removed.'); }});
+  rpSetStatus('Draw: '+_rpState.draw.points.length+' points. (Use Select to remove line)');
+}
+function rpSelectClick(latlng){
+  // selection is handled by marker/line click handlers
+  rpSetStatus('Select mode: tap a marker or drawn line to remove it.');
+}
+function rpMaybeAutoRoute(){
+  if(_rpState.origin && _rpState.destination){
+    rpRouteFromPoints().catch(function(e){ rpSetStatus('Routing failed: '+(e&&e.message?e.message:e), true); });
+  }
+}
+function _rpCurrentPoints(){
+  var pts=[];
+  if(_rpState.origin) pts.push({lat:_rpState.origin.lat, lon:_rpState.origin.lng, display:_rpState.origin.display||_rpPointLabel(_rpState.origin)});
+  (_rpState.waypoints||[]).forEach(function(w){ pts.push({lat:w.lat, lon:w.lng, display:w.display||_rpPointLabel(w)}); });
+  if(_rpState.destination) pts.push({lat:_rpState.destination.lat, lon:_rpState.destination.lng, display:_rpState.destination.display||_rpPointLabel(_rpState.destination)});
+  return pts;
+}
+async function rpRouteFromPoints(){
+  var pts=_rpCurrentPoints();
+  if(pts.length<2) { rpSetStatus('Set origin and destination first.', true); return; }
+  rpSetStatus('Routing (OSRM)...');
+  var coordStr=pts.map(function(p){ return p.lon+','+p.lat; }).join(';');
+  var rurl='https://router.project-osrm.org/route/v1/driving/'+coordStr+'?overview=full&geometries=geojson&steps=false';
+  var rresp=await fetch(rurl,{headers:{'Accept':'application/json'}});
+  if(!rresp.ok) throw new Error('OSRM HTTP '+rresp.status);
+  var rj=await rresp.json();
+  if(!rj || rj.code!=='Ok' || !rj.routes || !rj.routes[0]) throw new Error('OSRM could not route these points. ('+_rpEsc(rj && rj.code)+')');
+  var route=rj.routes[0];
+  var coords=(route.geometry && route.geometry.coordinates)||[];
+  if(coords.length<2) throw new Error('Route geometry missing.');
+  var latlngs=coords.map(function(c){ return [c[1], c[0]]; });
+  var geomM=0; for(var i=1;i<latlngs.length;i++){ geomM+=haversineM({lat:latlngs[i-1][0],lng:latlngs[i-1][1]},{lat:latlngs[i][0],lng:latlngs[i][1]}); }
+  var a=pts[0], b=pts[pts.length-1];
+  _rpState.route={ start:a, end:b, waypoints:pts.slice(1,-1), latlngs:latlngs, osrmDistanceM:route.distance, osrmDurationS:route.duration, geomDistanceM:geomM, osmTags:null };
+  rpRenderRoute();
+  rpSetStatus('Route ready. Reading OSM tags (lanes/maxspeed)...');
+  var tags = await _rpFetchOsmTags(latlngs);
+  if(tags){
+    _rpState.route.osmTags = tags;
+    if(tags.lanes!=null){ var le=document.getElementById('rp-lanes'); if(le) le.value=String(tags.lanes); }
+    if(tags.maxspeed!=null){ var se=document.getElementById('rp-speed'); if(se) se.value=String(tags.maxspeed); }
+  }
+  rpBuildCorridor();
+  rpSetStatus('Route ready. Distance/duration from OSRM; length from geometry.' + (tags ? ' OSM tags applied where available.' : ' OSM tags unavailable; fallback assumptions used.'));
 }
 
 async function rpPlanRoute(){
@@ -3884,34 +4021,29 @@ async function rpPlanRoute(){
     var start=(document.getElementById('rp-start')||{}).value||'';
     var end=(document.getElementById('rp-end')||{}).value||'';
     start=start.trim(); end=end.trim();
-    if(!start||!end){ rpSetStatus('Enter both start and end place names.', true); return; }
-    rpSetStatus('Searching start place (Nominatim)...');
-    var a=await _rpGeocode(start);
-    rpSetStatus('Searching end place (Nominatim)...');
-    var b=await _rpGeocode(end);
-    rpSetStatus('Routing (OSRM)...');
-    var rurl='https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=full&geometries=geojson&steps=false';
-    var rresp=await fetch(rurl,{headers:{'Accept':'application/json'}});
-    if(!rresp.ok) throw new Error('OSRM HTTP '+rresp.status);
-    var rj=await rresp.json();
-    if(!rj || rj.code!=='Ok' || !rj.routes || !rj.routes[0]) throw new Error('OSRM could not route these places. ('+_rpEsc(rj && rj.code)+')');
-    var route=rj.routes[0];
-    var coords=(route.geometry && route.geometry.coordinates)||[];
-    if(coords.length<2) throw new Error('Route geometry missing.');
-    var latlngs=coords.map(function(c){ return [c[1], c[0]]; });
-    // distance from geometry for traceability (also keep OSRM distance)
-    var geomM=0; for(var i=1;i<latlngs.length;i++){ geomM+=haversineM({lat:latlngs[i-1][0],lng:latlngs[i-1][1]},{lat:latlngs[i][0],lng:latlngs[i][1]}); }
-    _rpState.route={ start:a, end:b, latlngs:latlngs, osrmDistanceM:route.distance, osrmDurationS:route.duration, geomDistanceM:geomM, osmTags:null };
-    rpRenderRoute();
-    rpSetStatus('Route ready. Reading OSM tags (lanes/maxspeed)...');
-    var tags = await _rpFetchOsmTags(latlngs);
-    if(tags){
-      _rpState.route.osmTags = tags;
-      if(tags.lanes!=null){ var le=document.getElementById('rp-lanes'); if(le) le.value=String(tags.lanes); }
-      if(tags.maxspeed!=null){ var se=document.getElementById('rp-speed'); if(se) se.value=String(tags.maxspeed); }
+    // If fields look like coordinates, use them directly
+    var coordRe=/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/;
+    var sm=start.match(coordRe), em=end.match(coordRe);
+    var a,b;
+    if(sm){ a={lat:+sm[1],lon:+sm[2],display:_rpPointLabel({lat:+sm[1],lng:+sm[2]})}; }
+    else {
+      if(!start) { rpSetStatus('Enter start place or pick Origin on map.', true); return; }
+      rpSetStatus('Searching start place (Nominatim)...');
+      a=await _rpGeocode(start);
     }
-    rpBuildCorridor();
-    rpSetStatus('Route ready. Distance/duration from OSRM; length from geometry.' + (tags ? ' OSM tags applied where available.' : ' OSM tags unavailable; fallback assumptions used.'));
+    if(em){ b={lat:+em[1],lon:+em[2],display:_rpPointLabel({lat:+em[1],lng:+em[2]})}; }
+    else {
+      if(!end) { rpSetStatus('Enter end place or pick Destination on map.', true); return; }
+      rpSetStatus('Searching end place (Nominatim)...');
+      b=await _rpGeocode(end);
+    }
+    // set markers
+    if(_rpState.origin && _rpState.origin.marker) try{_rpState.map.removeLayer(_rpState.origin.marker);}catch(e){}
+    if(_rpState.destination && _rpState.destination.marker) try{_rpState.map.removeLayer(_rpState.destination.marker);}catch(e){}
+    _rpState.origin={lat:a.lat,lng:a.lon,display:a.display||_rpPointLabel(a),marker:_rpMakeMarker({lat:a.lat,lng:a.lon},'origin','#22c55e')};
+    _rpState.destination={lat:b.lat,lng:b.lon,display:b.display||_rpPointLabel(b),marker:_rpMakeMarker({lat:b.lat,lng:b.lon},'destination','#ef4444')};
+    rpSyncPointFields();
+    await rpRouteFromPoints();
   }catch(e){
     console.warn('rpPlanRoute', e);
     rpSetStatus('Route failed: '+(e && e.message ? e.message : e)+'. Public servers may be slow or unavailable.', true);
@@ -3920,12 +4052,34 @@ async function rpPlanRoute(){
 function rpRenderRoute(){
   rpEnsureMap(); if(!_rpState.map || !_rpState.route) return;
   if(_rpState.line){ try{_rpState.map.removeLayer(_rpState.line);}catch(e){} }
-  (_rpState.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} }); _rpState.markers=[];
   var rt=_rpState.route;
   _rpState.line=L.polyline(rt.latlngs,{color:'#0ea5e9',weight:5,opacity:0.85}).addTo(_rpState.map);
-  _rpState.markers.push(L.marker(rt.latlngs[0]).addTo(_rpState.map).bindPopup('Start: '+_rpEsc(rt.start.display)));
-  _rpState.markers.push(L.marker(rt.latlngs[rt.latlngs.length-1]).addTo(_rpState.map).bindPopup('End: '+_rpEsc(rt.end.display)));
   try{ _rpState.map.fitBounds(_rpState.line.getBounds(),{padding:[20,20]}); }catch(e){}
+}
+
+function rpClear(){
+  _rpState.route=null; _rpState.corridor=null; _rpState.result=null;
+  if(_rpState.line && _rpState.map){ try{_rpState.map.removeLayer(_rpState.line);}catch(e){} _rpState.line=null; }
+  (_rpState.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} }); _rpState.markers=[];
+  // R1: clear origin/destination/waypoints/measure/draw
+  ['origin','destination'].forEach(function(k){ var p=_rpState[k]; if(p && p.marker && _rpState.map){ try{_rpState.map.removeLayer(p.marker);}catch(e){} } _rpState[k]=null; });
+  (_rpState.waypoints||[]).forEach(function(w){ if(w.marker && _rpState.map){ try{_rpState.map.removeLayer(w.marker);}catch(e){} } }); _rpState.waypoints=[];
+  if(_rpState.measure){
+    (_rpState.measure.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} });
+    if(_rpState.measure.line && _rpState.map){ try{_rpState.map.removeLayer(_rpState.measure.line);}catch(e){} }
+    _rpState.measure={points:[],markers:[],line:null};
+  }
+  if(_rpState.draw){
+    (_rpState.draw.lines||[]).forEach(function(l){ try{_rpState.map.removeLayer(l);}catch(e){} });
+    if(_rpState.draw.current && _rpState.map){ try{_rpState.map.removeLayer(_rpState.draw.current);}catch(e){} }
+    _rpState.draw={points:[],markers:[],lines:[],current:null};
+  }
+  var s=document.getElementById('rp-start'); if(s) s.value='';
+  var e=document.getElementById('rp-end'); if(e) e.value='';
+  var c=document.getElementById('rp-corridor'); if(c) c.innerHTML='<div class="text-slate-400 text-xs">No route yet.</div>';
+  var r=document.getElementById('rp-results'); if(r) r.innerHTML='<div class="text-slate-400 text-xs">No route run yet. Run the engine on a route to see traced results.</div>';
+  var t=document.getElementById('rp-trace'); if(t) t.textContent='';
+  rpSetStatus('Cleared.');
 }
 function rpBuildCorridor(){
   var rt=_rpState.route; if(!rt) return;
@@ -4284,7 +4438,8 @@ function rpExportResult(){
   var run=_rpState.result;
   if(!run){ rpSetStatus('No run result to export.', true); return; }
   var meta=(typeof a7Meta==='function')?a7Meta():{};
-  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', run:run};
+  var routeInfo = _rpState.route ? { start:_rpState.route.start, end:_rpState.route.end, waypoints:_rpState.route.waypoints||[], origin:{lat:_rpState.route.start.lat,lng:_rpState.route.start.lon,display:_rpState.route.start.display}, destination:{lat:_rpState.route.end.lat,lng:_rpState.route.end.lon,display:_rpState.route.end.display} } : null;
+  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', route: routeInfo, run:run};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
@@ -4318,6 +4473,7 @@ function rpPrintReport(){
     +'<div class="box"><b>DISCLAIMER:</b> '+_rpEsc(disc)+'</div>'
     +'<div class="muted">Version '+_rpEsc(meta.version||'')+' | Build '+_rpEsc(meta.buildDate||'')+' | Commit '+_rpEsc((typeof getCommitId==='function')?getCommitId():(meta.commit||'unknown'))+' | '+_rpEsc(meta.repo||'')+'</div>'
     +'<div class="muted">Route: '+_rpEsc(rt.start.display)+' → '+_rpEsc(rt.end.display)+'</div>'
+    +'<div class="muted">Origin: '+_rpEsc(String(rt.start.lat))+', '+_rpEsc(String(rt.start.lon))+' | Destination: '+_rpEsc(String(rt.end.lat))+', '+_rpEsc(String(rt.end.lon)) + ((rt.waypoints&&rt.waypoints.length)?' | Waypoints: '+rt.waypoints.map(function(w){return _rpEsc(w.lat+','+w.lon);}).join(' ; '):'') + '</div>'
     +'<div class="box" style="border-color:#d97706;background:#fffbeb"><b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.</div>'
     +'<table><tbody>'+rows.map(function(rw){return '<tr><th>'+_rpEsc(rw[0])+'</th><td>'+_rpEsc(String(rw[1]))+'</td></tr>';}).join('')+'</tbody></table>'
     +'<h3>Assumptions</h3><ul>'+assumptions+'</ul>'

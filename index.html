@@ -1772,8 +1772,21 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+                    <div class="mb-2 text-xs text-slate-600" id="rp-map-hint">Choose Origin, then tap the map.</div>
+                    <div class="flex flex-wrap gap-1.5 mb-2" id="rp-map-toolbar">
+                        <button type="button" data-call-click="rpSetTool" data-args='["origin"]' id="rp-tool-origin" class="px-2 py-1.5 rounded border text-xs font-bold bg-emerald-50 border-emerald-300 text-emerald-800">Origin</button>
+                        <button type="button" data-call-click="rpSetTool" data-args='["destination"]' id="rp-tool-destination" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Destination</button>
+                        <button type="button" data-call-click="rpSetTool" data-args='["waypoint"]' id="rp-tool-waypoint" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Waypoint</button>
+                        <button type="button" data-call-click="rpSetTool" data-args='["measure"]' id="rp-tool-measure" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Measure</button>
+                        <button type="button" data-call-click="rpSetTool" data-args='["draw"]' id="rp-tool-draw" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Draw</button>
+                        <button type="button" data-call-click="rpSetTool" data-args='["select"]' id="rp-tool-select" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Select</button>
+                        <span class="mx-1 self-center text-slate-300">|</span>
+                        <button type="button" data-call-click="rpSetLayer" data-args='["osm"]' id="rp-layer-osm" class="px-2 py-1.5 rounded border text-xs font-bold bg-cyan-50 border-cyan-300 text-cyan-800">Map</button>
+                        <button type="button" data-call-click="rpSetLayer" data-args='["satellite"]' id="rp-layer-satellite" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Satellite</button>
+                        <button type="button" data-call-click="rpSetLayer" data-args='["dark"]' id="rp-layer-dark" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Dark</button>
+                    </div>
                     <div id="rp-map" style="height:420px;border-radius:12px;" class="bg-slate-100"></div>
-                    <div class="mt-2 text-[11px] text-slate-400" data-key="rp_map_attr">Map: © OpenStreetMap contributors (Leaflet). Route geometry: OSRM (when available).</div>
+                    <div class="mt-2 text-[11px] text-slate-400" id="rp-map-attr">Map: © OpenStreetMap contributors (Leaflet). Route geometry: OSRM (when available).</div>
                 </div>
             </div>
 

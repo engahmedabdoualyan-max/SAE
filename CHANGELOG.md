@@ -186,6 +186,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Example file contains only EXAMPLE ONLY fake placeholders; UI labels uploaded values as user supplied, not verified by platform.
 - **Commit:** (this commit)
 
+## R1 Route Planner map picking
+
+### R1 — Map toolbar (Origin/Destination/Waypoint/Measure/Draw/Select + layers)
+- **Before:** Route Planner required typing place names only; no map-click picking, no waypoint/layer toolbar.
+- **After:** Added toolbar (Origin, Destination, Waypoint, Measure, Draw, Select) and layer switch (Map/Satellite/Dark). Map tap sets origin/destination/waypoints with draggable green/red/orange markers; after origin+destination OSRM auto-routes (waypoints included). Coordinates fill Start/End fields. Clear removes markers/route/draw/measure. Place-name search remains alternative. JSON/print report include origin, destination, waypoints.
+- **Commit:** (this commit)
+
 ## D1-D3 header/language design fixes
 
 ### D1 — Header unreadable in dark mode
