@@ -750,14 +750,8 @@
         });
         var pceAvg = denom > 0 ? numPCE / denom : 1;
         var fHV = 1 / (1 + pHV * (pceAvg - 1));
-        // Simulated traffic volume is a demand factor, not a capacity clamp.
-        if (typeof simulatedTraffic !== 'undefined' && simulatedTraffic && simulatedTraffic.volume) {
-            v = v * (1 - 0.4 * Math.max(0, Math.min(1, simulatedTraffic.volume)));
-        }
-        if (typeof simulatedTraffic !== 'undefined' && simulatedTraffic && simulatedTraffic.hvShare) {
-            pHV = pHV * 0.5 + simulatedTraffic.hvShare * 0.5;
-            fHV = 1 / (1 + pHV * (pceAvg - 1));
-        }
+        // F6: Capacity is computed once from inputs/assumptions (not from fluctuating simulated feed).
+        // simulatedTraffic is kept as a visual illustrative indicator only.
         return { weighted: weighted, pceAvg: pceAvg, fHV: fHV, pHV: pHV, humanPct: Math.round(humanShare * 100), v: v };
     }
 

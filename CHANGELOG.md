@@ -211,6 +211,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-5 — Lanes/speed always fallback
 - **Before:** Corridor lanes/speed were always assumed fallback (user inputs), even when OSM tags existed.
 - **After:** Route planner does a best-effort Overpass query for OSM tags near the route midpoint and applies `lanes`/`maxspeed` when present (labelled as OSM tag, best-effort). If unavailable/fails, fields remain assumed fallback (explicitly labelled).
+- **Commit:** `f44c82c`
+
+### V38-6 (F2) — Capacity fluctuated over time
+- **Before:** `weightedFleetParams()` adjusted speed/pHV using `simulatedTraffic.volume/hvShare` (sine-wave feed), so capacity changed over time (e.g. 2719→2723, PDF 3180→3181).
+- **After:** Capacity is computed once from inputs/assumptions (MPR/params/grade/fleet); simulatedTraffic remains a visual illustrative indicator only and no longer alters capacity.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
