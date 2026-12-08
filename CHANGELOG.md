@@ -95,6 +95,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 2 — Pin simulation snapshot for screen/PDF
 - **Before:** PDFs could mix slider MPR / stale `ssamData` and recomputed values, so capacity/conflicts could differ from the shown run after async engine updates.
 - **After:** Added `getSimSnapshot()` (MPR + cached engine run + capacity + SSAM) and used it in both PDF exports; PDFs now show the same MPR, run id/seed, measured window, capacity, and SSAM numbers/source.
+- **Commit:** `51f5ee4`
+
+### Fix 3 — SSAM conflict calculation reviewed (episode-based)
+- **Before:** Rear-end conflicts were counted per sampled frame while TTC stayed below threshold, inflating rates (e.g. a persistent close-following pair counted many times in an 80 s window).
+- **After:** Rear-end TTC conflicts are counted as continuous conflict episodes (one count per pair per continuous below-threshold episode, min TTC retained). Lane-change PET remains event-based (one per crossing event). PDF/screen are linked to the same run snapshot (Fix 2).
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

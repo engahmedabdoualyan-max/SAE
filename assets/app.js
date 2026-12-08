@@ -2789,10 +2789,12 @@ function updateSSAMProvenance() {
     if (ssamData.source === 'engine') {
         mins = 'min TTC ' + fmtSSAM(ssamData.ttcMin, 2) + ' s · min PET ' + fmtSSAM(ssamData.petMin, 2) + ' s · ';
     }
+    var mode = ssamData.source === 'engine' ? 'episodes/h · ' : '';
     el.innerHTML = label
         + t('ssam_thresholds') + ': TTC < ' + th.ttcS + ' s, PET < ' + th.petS + ' s · '
         + mins
         + (ssamData.measuredSeconds != null ? t('ssam_window') + ' ' + ssamData.measuredSeconds + ' s · ' : '')
+        + mode
         + '<span class="text-slate-500">' + (th.source || 'assumed') + '</span>';
 }
 function updateSSAMDisplay() {
