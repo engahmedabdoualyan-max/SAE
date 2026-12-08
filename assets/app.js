@@ -4918,12 +4918,78 @@ function rpRenderRefs(run){
   }).join('');
 }
 
+
+function rpRunAllPresets(){
+  try{
+    rpBuildCorridor();
+    var st=document.getElementById('rp-run-status'); if(st) st.textContent='Running all presets...';
+    setTimeout(function(){
+      try{
+        var rows = RP_PRESETS.map(function(preset){
+          // run using this preset (temporarily select it)
+          var prev = (document.getElementById('rp-preset')||{}).value;
+          var sel=document.getElementById('rp-preset'); if(sel) sel.value=preset.id;
+          var run = _rpRunEngineOnCorridor();
+          // restore selection
+          if(sel && prev) sel.value=prev;
+          var r = run.results || {};
+          return {
+            presetId: preset.id,
+            name: preset.name,
+            mpr: preset.mpr,
+            mix: preset.l1+'/'+preset.l2+'/'+preset.l3+'/'+preset.l4+'/'+preset.l5,
+            speedKmh: r.avgSpeedKmh,
+            flowVehH: r.flowVehH,
+            vehicles: r.vehicleCount,
+            rearEndPerHour: r.rearEndPerHour != null ? r.rearEndPerHour : r.conflictRatePerHour,
+            minTTCs: r.ttcMinS,
+            capacityVehHPerLane: r.capacityVehHPerLane,
+            emissionsIndex: r.emissionsIndex,
+            source: {speed:'engine',flow:'engine',vehicles:'engine',rearEnd:'engine',minTTC:'engine',capacity:'model (A1)',emissions:'model (assumed)'}
+          };
+        });
+        _rpState.compare = { rows: rows, baselineId: (RP_PRESETS[0]&&RP_PRESETS[0].id)||null, ts: new Date().toISOString() };
+        rpRenderComparison();
+        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='All 9 presets done.';
+        rpSetStatus('Comparison ready (9 presets).');
+      }catch(e){ rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+    }, 30);
+  }catch(e){ rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+}
+function rpRenderComparison(){
+  var el=document.getElementById('rp-compare'); if(!el) return;
+  var cmp=_rpState.compare;
+  if(!cmp || !cmp.rows || !cmp.rows.length){ el.innerHTML='No comparison yet.'; return; }
+  var showBaseline = !(document.getElementById('rp-show-baseline')) || document.getElementById('rp-show-baseline').checked;
+  var base = cmp.rows[0];
+  function fmt(v,d){ return (v==null||!isFinite(+v)) ? 'missing' : (+v).toFixed(d==null?2:d); }
+  function diff(v,b){ if(v==null||!isFinite(+v)||b==null||!isFinite(+b)||b===0) return '—'; var pct=((+v - +b)/Math.abs(+b))*100; return (pct>=0?'+':'')+pct.toFixed(1)+'%'; }
+  var cols = [
+    ['MPR','mpr',0],['Speed km/h','speedKmh',2],['Flow veh/h','flowVehH',1],['Vehicles','vehicles',1],
+    ['Rear-end/h','rearEndPerHour',1],['Min TTC s','minTTCs',2],['Capacity/lane','capacityVehHPerLane',1],['Emissions idx','emissionsIndex',4]
+  ];
+  var rows = cmp.rows.filter(function(r){ return showBaseline || r !== base; });
+  var html = '<div class="overflow-x-auto"><table class="w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
+  cols.forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+c[0]+'</th>'; });
+  cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">Δ '+c[0]+'</th>'; });
+  html += '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    html += '<tr class="border-b border-slate-100'+(r===base?' bg-slate-50':'')+'">';
+    cols.forEach(function(c){ var v=r[c[1]]; html += '<td class="py-1 pr-2">'+(c[1]==='mpr'? (v+'%') : fmt(v,c[2]))+'</td>'; });
+    cols.slice(1).forEach(function(c){ html += '<td class="py-1 pr-2">'+(r===base?'baseline':diff(r[c[1]], base[c[1]]))+'</td>'; });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  html += '<div class="mt-1 text-[10px] text-slate-400">Engine values from SAE_EngineRuns (speed/flow/vehicles/rear-end/min TTC). Capacity/emissions are model-derived (labeled). "missing" = engine value unavailable. Baseline = first preset (P0).</div>';
+  el.innerHTML = html;
+}
+
 function rpExportResult(){
   var run=_rpState.result;
   if(!run){ rpSetStatus('No run result to export.', true); return; }
   var meta=(typeof a7Meta==='function')?a7Meta():{};
   var routeInfo = _rpState.route ? { start:_rpState.route.start, end:_rpState.route.end, waypoints:_rpState.route.waypoints||[], origin:{lat:_rpState.route.start.lat,lng:_rpState.route.start.lon,display:_rpState.route.start.display}, destination:{lat:_rpState.route.end.lat,lng:_rpState.route.end.lon,display:_rpState.route.end.display} } : null;
-  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', route: routeInfo, run:run};
+  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', route: routeInfo, run:run, comparison: _rpState.compare||null};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
@@ -4961,6 +5027,16 @@ function rpPrintReport(){
     ['Emissions index (assumed model)', run.results.emissionsIndex==null?'MISSING (model unavailable)':(+run.results.emissionsIndex).toFixed(4)]
   ];
   var assumptions = (c.assumptions||[]).map(function(a){ return '<li>'+_rpEsc(a.field)+': '+_rpEsc(String(a.value))+' '+_rpEsc(a.unit||'')+' — '+_rpEsc(a.status)+'</li>'; }).join('');
+  var cmpHtml='';
+  if(_rpState.compare && _rpState.compare.rows && _rpState.compare.rows.length){
+    var base=_rpState.compare.rows[0];
+    function fmt(v,d){ return (v==null||!isFinite(+v)) ? 'missing' : (+v).toFixed(d==null?2:d); }
+    function diff(v,b){ if(v==null||!isFinite(+v)||b==null||!isFinite(+b)||b===0) return '—'; var pct=((+v - +b)/Math.abs(+b))*100; return (pct>=0?'+':'')+pct.toFixed(1)+'%'; }
+    var cols=[['MPR','mpr',0],['Speed km/h','speedKmh',2],['Flow veh/h','flowVehH',1],['Vehicles','vehicles',1],['Rear-end/h','rearEndPerHour',1],['Min TTC s','minTTCs',2],['Capacity/lane','capacityVehHPerLane',1],['Emissions idx','emissionsIndex',4]];
+    cmpHtml = '<h3>Scenario comparison (R5)</h3><table><thead><tr>'+cols.map(function(cc){return '<th>'+_rpEsc(cc[0])+'</th>';}).join('')+cols.slice(1).map(function(cc){return '<th>Δ '+_rpEsc(cc[0])+'</th>';}).join('')+'</tr></thead><tbody>'
+      + _rpState.compare.rows.map(function(r){ return '<tr>'+cols.map(function(cc){ var v=r[cc[1]]; return '<td>'+_rpEsc(cc[1]==='mpr'?(v+'%'):fmt(v,cc[2]))+'</td>'; }).join('')+cols.slice(1).map(function(cc){ return '<td>'+_rpEsc(r===base?'baseline':diff(r[cc[1]],base[cc[1]]))+'</td>'; }).join('')+'</tr>'; }).join('')
+      + '</tbody></table><div class="muted">Engine values from SAE_EngineRuns (speed/flow/vehicles/rear-end/min TTC). Capacity/emissions are model-derived (labeled). missing = engine value unavailable.</div>';
+  }
   var html='<!doctype html><html><head><meta charset="utf-8"><title>SAE Route Report</title>'
     +'<style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #ccc;padding:6px;font-size:12px;text-align:left} .muted{color:#555;font-size:12px}.box{border:1px solid #999;padding:10px;margin:10px 0;background:#fafafa}</style></head><body>'
     +'<h1>SAE AutoSim Hub — Route Planner Report</h1>'
@@ -4970,6 +5046,7 @@ function rpPrintReport(){
     +'<div class="muted">Origin: '+_rpEsc(String(rt.start.lat))+', '+_rpEsc(String(rt.start.lon))+' | Destination: '+_rpEsc(String(rt.end.lat))+', '+_rpEsc(String(rt.end.lon)) + ((rt.waypoints&&rt.waypoints.length)?' | Waypoints: '+rt.waypoints.map(function(w){return _rpEsc(w.lat+','+w.lon);}).join(' ; '):'') + '</div>'
     +'<div class="box" style="border-color:#d97706;background:#fffbeb"><b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.</div>'
     +'<table><tbody>'+rows.map(function(rw){return '<tr><th>'+_rpEsc(rw[0])+'</th><td>'+_rpEsc(String(rw[1]))+'</td></tr>';}).join('')+'</tbody></table>'
+    +cmpHtml
     +'<h3>Assumptions</h3><ul>'+assumptions+'</ul>'
     +'<h3>Calculation trace</h3><pre style="white-space:pre-wrap;font-size:11px;border:1px solid #ddd;padding:8px">'+_rpEsc((document.getElementById('rp-trace')||{}).textContent||'')+'</pre>'
     +'<p class="muted">Sources: geocoding Nominatim/OSM; routing OSRM; map © OpenStreetMap contributors. Engine: SAE_Sim (seeded). Capacity: A1 headway model. Emissions index: assumed model.</p>'

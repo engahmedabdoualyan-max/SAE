@@ -236,6 +236,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R4 — Presets editor
 - **Before:** Preset table edited values but lacked explicit sum check/reset/quick apply controls.
 - **After:** Editable presets (AV% + L1-L5) with live sum check, per-row Auto-adjust to 100%, Reset presets, Quick Apply (0/30/65). Edited presets feed run/export.
+- **Commit:** `a263ef0`
+
+### R5 — Compare scenarios (run all 9 presets)
+- **Before:** No multi-preset comparison.
+- **After:** Added "Run all 9 presets" + comparison table (speed, flow, vehicles, rear-end rate, min TTC, capacity, emissions index) with % difference vs baseline and baseline show/hide toggle. Engine values only (or missing); capacity/emissions labeled model-derived. Included in JSON export and printable report.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

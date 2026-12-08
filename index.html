@@ -1882,8 +1882,16 @@
                         <b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.
                     </div>
                     <div class="mt-4 flex flex-wrap gap-2">
+                        <button data-call-click="rpRunAllPresets" class="px-3 py-2 rounded-lg bg-cyan-700 text-white text-sm font-bold hover:bg-cyan-800"><i class="fas fa-table mr-1"></i>Run all 9 presets</button>
                         <button data-call-click="rpPrintReport" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900"><i class="fas fa-print mr-1"></i><span data-key="rp_print">Printable report</span></button>
                         <button data-call-click="rpExportResult" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200"><i class="fas fa-download mr-1"></i><span data-key="rp_export_json">Export JSON</span></button>
+                    </div>
+                    <div class="mt-4">
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <h4 class="text-sm font-semibold text-slate-800">R5 — Compare scenarios (9 presets)</h4>
+                        <label class="text-xs inline-flex items-center gap-1"><input type="checkbox" id="rp-show-baseline" checked data-call-change="rpRenderComparison"> Show baseline (P0)</label>
+                      </div>
+                      <div id="rp-compare" class="text-xs text-slate-500">No comparison yet.</div>
                     </div>
                 </div>
             </div>
