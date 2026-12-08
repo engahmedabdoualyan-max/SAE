@@ -196,6 +196,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-2 — Calibration schema/example links returned HTML
 - **Before:** `/calibration/*.json` was not included in Vercel static builds and fell through to SPA fallback, returning HTML.
 - **After:** Added `calibration/**` to `vercel.json` static builds so schema/example JSON files are published and downloadable.
+- **Commit:** `1e6c2b9`
+
+### V38-3 — Tau/capacity cards did not refresh after upload/reset
+- **Before:** After upload/reset, Tau/capacity cards stayed stale until the MPR slider moved; reset did not visibly restore built-in values.
+- **After:** Added `_calRefreshUI()` (calls `updateMPR`/`updatePhysicsBox`/capacity render/meta refresh) on both upload and reset; reset clears active calibration and restores built-in (assumed) display.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

@@ -4237,12 +4237,19 @@ function _calRenderActive(){
   // also show in open-data meta/footer by refreshing
   try{ if(typeof renderOpenDataMeta==='function') renderOpenDataMeta(); }catch(e){}
 }
+function _calRefreshUI(){
+  var m=(typeof mprValue!=='undefined')?mprValue:((typeof rrMPR!=='undefined')?rrMPR:0);
+  try{ if(typeof updateMPR==='function') updateMPR(m); else if(typeof updateAllModules==='function') updateAllModules(m); }catch(e){ try{ if(typeof updateAllModules==='function') updateAllModules(m); }catch(e2){} }
+  try{ if(typeof updatePhysicsBox==='function') updatePhysicsBox(m); }catch(e){}
+  try{ if(typeof renderCapacity==='function') renderCapacity(); }catch(e){}
+  try{ if(typeof renderSankey==='function') renderSankey(); }catch(e){}
+  try{ if(typeof rpRenderRefs==='function') rpRenderRefs(_rpState?_rpState.result:null); }catch(e){}
+}
 function calibrationReset(){
   _calActive=null;
   _calSetStatus('Reset to built-in values (assumed).');
   _calRenderActive();
-  try{ if(typeof updateAllModules==='function') updateAllModules((typeof mprValue!=='undefined'?mprValue:0)); }catch(e){}
-  try{ if(typeof renderCapacity==='function') renderCapacity(); }catch(e){}
+  _calRefreshUI();
 }
 function _calNum(v, name, min, max){
   if(typeof v!=='number' || !isFinite(v)) throw new Error(name+': must be a number');
@@ -4301,8 +4308,7 @@ function calibrationUpload(ev){
       _calActive = { name:obj.name, tool:obj.tool, toolVersion:obj.toolVersion, date:obj.date, author:obj.author, source:obj.source||'', country:obj.country, raw:obj };
       _calSetStatus('Calibration loaded: '+obj.name+' ['+obj.tool+' '+obj.toolVersion+'] — user supplied, not verified by the platform.');
       _calRenderActive();
-      try{ if(typeof updateAllModules==='function') updateAllModules((typeof mprValue!=='undefined'?mprValue:0)); }catch(e){}
-      try{ if(typeof renderCapacity==='function') renderCapacity(); }catch(e){}
+      _calRefreshUI();
     }catch(e){
       _calSetStatus('Calibration rejected: '+(e&&e.message?e.message:e), true);
     }
