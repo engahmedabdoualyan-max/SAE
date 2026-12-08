@@ -1044,7 +1044,7 @@
     // ══════════════════════════════════════════════════════════
     // CITATION / BibTeX
     // ══════════════════════════════════════════════════════════
-    var BIBTEX = '@misc{sae_autosim_hub_2026,\n  title        = {SAE AutoSim Hub: Pre-calibrated Vehicle Fleets for Chaotic Traffic Environments},\n  author       = {{SAE AutoSim Hub}},\n  year         = {2026},\n  url          = {https://sae.fimtosoft.com},\n  note         = {Accessed: ' + new Date().toISOString().slice(0,10) + '}\n}';
+    var BIBTEX = '@misc{sae_autosim_hub_2026,\n  title        = {SAE AutoSim Hub: Scenario-Based Vehicle Fleets (Assumed Parameters) for Chaotic Traffic Environments},\n  author       = {{SAE AutoSim Hub}},\n  year         = {2026},\n  url          = {https://sae.fimtosoft.com},\n  note         = {Accessed: ' + new Date().toISOString().slice(0,10) + '}\n}';
 
     function copyBibtex() {
         navigator.clipboard.writeText(BIBTEX).then(function() {
@@ -1138,14 +1138,14 @@
     "case_cta_desc": "Surveyed corridor <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation",
     "case_cta_btn": "Open case study",
     "t": "SAE AutoSim Hub",
-    "meta_title": "SAE AutoSim Hub | Pre-Calibrated Traffic Simulation Fleets for Egypt & Arab World",
+    "meta_title": "SAE AutoSim Hub | Scenario-Based Traffic Simulation Fleets (Assumed Parameters) for Egypt & Arab World",
     "meta_title_case": "Case Study — Cairo Ring Road • SAE AutoSim Hub",
     "m": "To assist traffic simulation researchers worldwide, with a special focus on Arab Countries.",
     "ls": "Language",
     "h1": "Bridging the Local Calibration Deficit",
-    "hs": "Pre-calibrated vehicle fleets for chaotic, aggressive, non-lane-based traffic environments",
+    "hs": "Scenario-based vehicle fleet profiles (assumed parameters) for chaotic, aggressive, non-lane-based traffic environments",
     "hd1": "Standard simulation defaults <i>(Wiedemann 74/99)</i> collapse in mixed aggressive environments like the Egyptian Ring Road. Our localized profiles capture real-world driving behavior so your micro-simulations produce valid, policy-relevant results.",
-    "hd2": "Download pre-calibrated configuration files for PTV VISSIM, SUMO, and Aimsun Next - plus Python automation scripts that dynamically override vehicle behavior during conflicts.",
+    "hd2": "Download scenario configuration files (assumed parameters) for PTV VISSIM, SUMO, and Aimsun Next - plus Python automation scripts that dynamically override vehicle behavior during conflicts.",
     "hd3": "Supporting researchers in Egypt, the Arab world, and other developing markets where standard Western defaults fail.",
     "cta1": "Download Configurations",
     "cta2": "View Documentation",
@@ -1167,7 +1167,7 @@
     "f4d": "V2X-enabled CACC (Cooperative ACC) platoons with near-zero safety headways when interacting with other AVs. Activates defensive mode (safety x3) when a Level 0 microbus cuts in.",
     "f4p": "L4: tau 0.3s | Safety 0.92 | sigma 0.03 | CACC 0.4s. L5: tau 0.2s | Safety 0.98 | sigma 0.01 | CACC 0.3s",
     "fh": "Localized File Download Hub",
-    "fhd": "Download pre-calibrated configuration files mapped to standard directory targets:",
+    "fhd": "Download scenario configuration files (assumed parameters) mapped to standard directory targets:",
     "dv": "Download VISSIM Parameters (CSV)",
     "dvd": "Honest CSV parameter table (Wiedemann 99) for all Egyptian vehicle types. This is NOT a PTV .inpx project file — real .inpx creation requires Vissim.",
     "dv_file": "sae_vissim_wiedemann99_params_mpr*.csv (documented table, not a PTV .inpx)",
@@ -1525,7 +1525,7 @@
     "dl_file": "Download .py",
     "copied": "Copied to clipboard!",
     "guide_title": "Software Integration Guides",
-    "guide_desc": "Step-by-step instructions to deploy our pre-calibrated fleets into your simulation environment.",
+    "guide_desc": "Step-by-step instructions to deploy these scenario fleet profiles (assumed parameters) into your simulation environment.",
     "guide_vissim": "PTV VISSIM",
     "guide_sumo": "SUMO",
     "guide_aimsun": "Aimsun Next",
