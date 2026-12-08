@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['hi'] = {
+    "nav_more": "और",
+    "nav_menu": "नेविगेशन",
+    "case_cta_title": "केस स्टडी: रिंग रोड — अल-सलाम ⇄ क़ल्यूब सेक्टर",
+    "case_cta_desc": "सर्वेक्षित कॉरिडोर <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 देखे गए हॉटस्पॉट • Basus गणना (30-मिनट विंडो) • SAE सिमुलेशन",
+    "case_cta_btn": "केस स्टडी खोलें",
     "param_assumed_note": "जब तक स्रोत न बताया जाए, पैरामीटर मान मॉडलिंग मान्यताएँ हैं। निर्माता/कैटलॉग नाम केवल संदर्भ वाहन वर्ग दर्शाते हैं, अंशांकित क्षेत्र माप नहीं।",
     "param_csv_btn": "पैरामीटर तालिका डाउनलोड करें (CSV)",
     "od_commit": "कमिट",

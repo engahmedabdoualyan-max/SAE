@@ -1,160 +1,92 @@
-# Changelog
+# CHANGELOG — Part A (A1–A15)
 
-All notable changes to SAE AutoSim Hub.
+Scope: Part A only (Google Doc "OpenCode prompt: sae.fimtosoft.com (final)").  
+No Part B/C changes. Source of truth for deployment: `origin/main` → Vercel (`sae.fimtosoft.com`).
 
-## 2026.2 — Hybrid Simulation Platform
+Verification command (A15): `node tests/run-all.js` (also `npm test`)  
+Result at this revision: **15/15 files passed, 111/111 tests passed**.
 
-### Added
-- **IDM micro-simulation engine** (46 ES modules): car-following, MOBIL lane
-  changes, signal control, OD demand, Web-Worker loop, KPI collector
-  (73/73 assertions).
-- **Multimodal models**: social-force pedestrians, bus dwell times, cyclists.
-- **Advanced analysis**: COPERT V emissions, FHWA TNM noise, SSAM-style
-  safety surrogates, EV energy, V2X penetration impact — rendered live from
-  simulation state.
-- **Interactive network editor** on Google Maps with OpenDRIVE / SUMO /
-  GeoJSON import and export in all four formats.
-- **Calibration wizard**: GEH/RMSE/R² grid search over IDM parameters with
-  one-click apply-to-engine.
-- **Simulation Lab**: scenario templates (bottleneck, lane closure, uphill,
-  signalized arterial, three-signal green wave), live IDM parameter sliders,
-  heavy-vehicle fleet-mix control, seeded deterministic restarts, loop
-  detectors with true harmonic-mean speeds and flow sparklines, time–space
-  diagram and fundamental q–k diagram.
-- **Network Runner**: one-click IDM micro-simulation directly on the edited
-  or imported network graph — k-penalized shortest-path route sets per OD
-  pair with multinomial-logit split over free-flow travel times (route
-  choice), canvas rendering of true edge geometry with vehicle trails,
-  signal-aware travel, live KPIs (active vehicles, network speed, completed
-  trips, LOS letter) and pause/reset controls.
-- **Development Plan (خطة التطوير) page** under the Research & Development
-  section — the factory's brain: monthly targets per department (sales,
-  plants, quality, logistics) with per-KPI current vs M1–M3 values, progress
-  bars, Chart.js target-trajectory line chart per department, a task board
-  translating each KPI into per-department monthly deltas, inline edit mode
-  (add/remove KPI, adjust targets) persisted to `localStorage`, reset-to-
-  template, and CSV export. Fully translated across all 9 languages with a
-  reusable `dp_*` i18n key set and a `window.t` translation helper exposed to
-  ES modules.
-- **Actuals tracking in the Development Plan**: record the real M1–M3 values
-  per KPI via a dedicated "Record actuals" edit mode; every month is marked
-  ✓ achieved / ✗ behind against its target (respecting direction — sales grow
-  upward, mixer turnaround shrinks), an "On target" summary block shows
-  `met/recorded`, the trajectory chart overlays white square actuals on the
-  coloured target lines, and the task board gains an actual column. CSV export
-  now carries `A1–A3` and an `ontrack` column. Old saved plans migrate
-  automatically.
-- **Capacity planner (حاسبة القدرة)** inside the Development Plan: turns the
-  monthly concrete target into an everyday operational task for every
-  department — plants (required daily output with buffer, per-station
-  utilisation bars), logistics (mixer trips/day, cycle time from turnaround,
-  mixers needed per shift), quality (samples/month), and sales (revenue est.).
-  Assumptions (working days, mixer load, shift hours, load/unload, buffer %,
-  price/m³, sampling interval) are editable and persisted to `localStorage`;
-  the planner re-computes live for any M1–M3 month.
-- **PMP roadmap (قائد الخطة)** in the Development Plan, following Earned Value
-  Management: input the current state (الوضع الحالي), the goal to reach
-  (هدف الوصول), the time-to-reach (زمن الوصول) and a phase count — the page
-  distributes the journey into equal phases with interpolated planned-end
-  values and syncs them into the concrete KPI so the chart, task board and
-  capacity planner all follow. A **smart advisor brain** panel reports the
-  required monthly rate, monthly growth %, SPI (schedule performance index),
-  variance % and an on-track / behind verdict. After each phase a live
-  **evaluation form** records the achieved actual + real month + notes; the
-  phase closes, the next one activates, and a **re-baseline** action re-
-  projects the remaining phases from the achieved value to the goal — the
-  classic PMP "plan, evaluate, correct" loop. (المراحل تتوزع المهام وتُقيَّم
-  وتُعدَّل الخطة بعد كل مرحلة)
-- **Advisor console with trend forecast & corrective action** in the roadmap:
-  when a phase closes behind plan (SPI < 1) the brain computes an EVM-style
-  **EAC** (estimated completion = horizon/SPI), the forecast milestone miss in
-  months, and a concrete corrective recommendation — raise the monthly pace to
-  `X` or extend the horizon to `Y` months. A **"today's job for every
-  department"** feed reuses the capacity model for the *active phase's* target,
-  printing daily output, rev. est., mixers and samples required right now. A
-  **management report** export (text file) summarises plan, phases, SPI/variance
-  and every phase review for sign-off.
-- **Feasibility check (فحص الجدوى)** in the advisor brain: for the *active
-  phase's* planned-end target it checks every plant station's required daily
-  output against current capacity — each station chip shows its demand and
-  utilisation, and a red cross warns when a station would exceed 100% with the
-  capacity lift (+%) that would be needed to make the phase real, alongside a
-  green confirmation when the plants can deliver. This closes the "plan →
-  distribute → evaluate → verify" loop with a ground-truth capacity gate.
-- **Visual phase timeline & decision scenarios** in the roadmap: a horizontal
-  month-axis strip colour-codes every phase (done/active/planned) with hover
-  tooltips. Once any phase is evaluated, the advisor offers three PMP-style
-  decision scenarios — *keep the plan as is* (shows the projected slip), 
-  *re-baseline the pace* (recommended; recalculates remaining phases onto the
-  goal), and *extend the horizon* (spreads the remaining gap over more months
-  from the last achieved actual). Each scenario carries its projected finish
-  and a one-click "choose this" action.
-- **Phase review log (سجل مراجعات المراحل)** in the roadmap: every completed
-  phase is appended to a review table — phase, planned end, actual, SPI,
-  variance, met/vs-plan verdict and notes — so the whole "evaluate actual vs
-  planned" story stays visible as an audit trail. Once ≥2 phases are reviewed,
-  it adds an EVM line chart plotting the planned vs the actual cumulative
-  trajectory across the phases, making the gap between promises and delivery
-  obvious at a glance. The log clears together with a reset.
-- **Risk register (سجل المخاطر)**, PMP-style, auto-maintained by the advisor
-  brain: every review feeds the register. The brain detects a *schedule-slip
-  risk* when the SPI falls (scored likelihood×impact, red hot on severity) and
-  a *capacity risk* whenever a plant station would exceed 100% demand, caching
-  its severity over time as "waves". Each open risk card shows its score and a
-  concrete corrective path (raise the monthly pace to X, or extend the horizon
-  to M N). Applying *re-baseline pace* / *extend horizon* transitions the risk
-  to **mitigated**, while *keep the plan* records it as **accepted** — matching
-  the PMP risk-response choices. Resolved risks stay in the log as history, and
-  the whole register is included in the management report export.
-- **Execution management layer in the Development Plan**: the plan now runs a
-  complete approval-and-delivery cycle like a PMO. *Management* approves the
-  plan; when execution has a cost, *finance* approves the funding (amount
-  captured as the necessary ledger), and zero-cost plans are distributed
-  straight away. After distribution, every manager follows their own section
-  while the plant manager can cover them all, with a notes/log timeline
-  throughout. Tasks are delegated **by job title (المسمى الوظيفي)** — plant
-  manager, station manager, quality, sales, logistics, HR, finance — each with
-  status (todo / in progress / done), rich follow-up notes, and a per-employee
-  evaluation score on task completion. An **HR panel** receives team-add
-  requests (e.g. "need more station managers") and approves or declines them.
-  A **problem scheduler** on the same page lets the team register problems to
-  solve — even ones unrelated to the plan — with severity, target month and an
-  open → in progress → solved tracker. A printable view prints current →
-  target → work steps → colored follow-up cells for the whole plan.
-- **E2E suite grown to 99 checks**: Phase 2f now also drives the full execution
-  cycle (cost >0: draft → mgmt OK → finance OK → distributed → monitoring),
-  the zero-cost direct-distribution shortcut, HR add-team approval, the
-  problem tracker, per-task follow-up/status/evaluation, and the printable
-  plan API.
-- **Engine-driven calibration**: the wizard's grid search now runs the real
-  simulation per candidate (12 seeded runs) and scores GEH against loop
-  detector flows normalized per lane — replacing a mocked search.
-- **Cloud Simulation panel**: editor network → FastAPI → netconvert →
-  headless SUMO → trip KPIs streamed over WebSocket, with PDF report and
-  trajectory JSON downloads from the results panel.
-- **Scenario manager** with fork/diff versioning; VISSIM `.inpx` exporter;
-  academic citation generator (APA/IEEE/BibTeX/Harvard/Chicago).
-- **FastAPI backend** (23 modules): JWT auth, projects/networks/scenarios/
-  simulations CRUD, WebSocket progress, calibration service, PDF reports,
-  Docker Compose stack (nginx + backend + Postgres + SUMO).
-- **9-language UI** including full RTL Arabic for every section.
-- CI: engine tests (Node 18/20/22 matrix), backend pytest suite, HTML checks.
+## A1 — Capacity (single headway-based model)
+- **Before:** Capacity used an inconsistent linear formula `1800 + (MPR/100)*1400` in places; 1800/3200 appeared as model output anchors.
+- **After:** One function `capacityFor(mpr)` (used by dashboard/metrics/exports): `C = 3600 / (tau + (len+gap)/v) * fHV`. 1800/3200 remain only as labelled assumed reference bands (`SAE_CONSTANTS.capacity.referenceBandLow/High`), not the model. Added `tests/test-capacity.js`.
+- **Commit:** `34d9fcd`
 
-### Fixed
-- `computeConflictAnalysis` was called but never defined — broke the whole
-  MPR update cascade; implemented with SSAM heuristics.
-- Advanced sim spawned zero vehicles (`const FLEET` is not a `window` prop).
-- Language switch rendered raw i18n keys for missing entries; EN fallback +
-  complete AR translations appended.
-- Network upload rejected the engine's `{lat,lng}` dialect (500); a
-  normalizer now accepts both node/edge dialects.
-- SUMO inside slim images crashed on missing `libX11`; runtime libs added.
-- SUMO failures aborted cloud runs; graceful builtin-engine fallback added.
-- netconvert interpreted lon/lat degrees as metres, collapsing networks to
-  5 m edges; local equirectangular projection to metres applied first.
-- nginx healthcheck failed (container `localhost` = `::1`); IPv6 listen.
+## A2 — Constants table + single application
+- **Before:** Key constants (weather, emissions index, night/surface, simulated-traffic, country grades, PHYS tables) were scattered in `assets/app.js`.
+- **After:** Added `assets/constants.js` (`SAE_CONSTANTS`) with value/unit/source/status; app/tests read it. References tab renders a generated parameter register (`SAE_CONSTANTS.register()`). Weather is applied once (`weatherAdjustedSpeed()` is the only `* getWeatherFactor()` point). Added `tests/test-constants.js`.
+- **Commit:** `a0507eb`
 
-## 2026.1 — Static dashboard
+## A3 — Open data/repo/license wording
+- **Before:** UI/locales contained “protected / pending publication / proprietary / All Rights Reserved” style wording.
+- **After:** Replaced with open-data/open-code wording, added disclaimer/defaults note, footer meta (version/build date/licence/repo) generated from `SAE_CONSTANTS.meta`, added `LICENSE` (ISC, matches `package.json`), kept repo link `https://github.com/engahmedabdoualyan-max/SAE`. Test guards closed wording.
+- **Commit:** `b80e5fa`
 
-- Initial single-page research dashboard: fleet matrices, corridor case
-  studies, canvas traffic animation, 9-language i18n skeleton.
+## A4 — Simulated traffic (no fake live/feed/telemetry)
+- **Before:** Code/UI used `liveTraffic` / `startLiveTrafficFeed` / `updateLiveTelemetry` and “live/feed/telemetry/Google” wording in key labels.
+- **After:** Renamed to `simulatedTraffic` / `startSimulatedTrafficFeed` / `updateSimulatedTraffic`; removed live/feed/telemetry/Google claims from targeted UI keys/locales/fallbacks; values labelled as illustrative/simulated. Test guards the targeted wording.
+- **Commit:** `344a094`
+
+## A5 — Corridor length from mapped geometry
+- **Before:** Corridor length was hardcoded/claimed inconsistently (e.g. 32 km in text).
+- **After:** `corridorLengthKm()` computes Haversine length from `RING_CENTERLINE_REAL` (mapped centerline, 169 points) and uses the same computed value for hero/case/summary (`39.98 km` for the current geometry). Test changes geometry and confirms the computed length changes.
+- **Commit:** `c7050a4`
+
+## A6 — Access gate audit
+- **Before:** Needed confirmation that the public site was not gated.
+- **After:** Audited: Vercel static deploy (`vercel.json`, no middleware), no site-wide password/login gate; only optional cloud-panel local login fields (feature, not a site gate). No code change required.
+- **Commit:** (audit only; no A6 code commit)
+
+## A7 — Disclaimer on every export/report/print
+- **Before:** Exports/reports/print views did not consistently stamp the simulation disclaimer.
+- **After:** `a7Disclaimer()` / `a7Stamp()` stamps every export path (CSV/XML/JSON/Python/PDF/print) in `assets/app.js`, `sim-engine/integration/devPlan.js`, `sim-engine/integration/exportPanel.js`, `sim-engine/integration/simBridge.js`, `sim-engine/integration/wireUp.js`. Test covers CSV/XML/JSON stamping.
+- **Commit:** `4a95746`
+
+## A8 — Engine-fed dashboard (real run, not fixed formula)
+- **Before:** Dashboard/SSAM/env values were driven by fixed formulas/illustrative calculations; no run id/seed/provenance.
+- **After:** `sim-engine/integration/engineRuns.js` runs the real `fullIntegration.js` IDM engine headlessly (`createInstance`) with fixed seed/warmup/measurement. Dashboard shows engine run id/seed/MPR and flow/density/speed/delay/CO₂/NOx from sampled engine state (flow reported as `q = k × v` from sampled density and speed for consistency). Cache by MPR step 0,10,…,100; fallback is explicitly labelled “illustrative formula”.
+- **Commit:** `6abdbd5`
+
+## A9 — Trajectory-based TTC/PET (no fixed floor)
+- **Before:** `computeSSAMMetrics()` used fixed base TTC 0.6 s / PET 4.5 s, fixed reductions, and forced TTC floor 0.6 s.
+- **After:** TTC/PET/conflicts computed from sampled engine trajectories (`sameLaneTTC`, lane-change crossing `laneChangePET`). No 0.6 s floor (test proves TTC < 0.6 is counted). Thresholds stated: TTC < 1.5 s, PET < 3.0 s (assumed; severe-TTC band reference in `sim-engine/analysis/safety.js`). UI shows min TTC/PET, threshold, measurement window, run provenance.
+- **Commit:** `c81060f`
+
+## A10 — SAE L1–L5 mix input
+- **Before:** AV share was split equally across `av_l1..av_l5` (and engine spawned AV types uniformly). No user mix input.
+- **After:** Added SAE mix inputs (L1–L5, normalized to 100% for weighting). Mix distributes the AV portion (MPR still controls total AV penetration) in `weightedFleetParams()` and in engine spawn selection (`setSaeMix`). Test proves 100% L1 vs 100% L5 gives different capacity and different spawned AV types.
+- **Commit:** `5f6d558`
+
+## A11 — Scenario runner + export (MPR 0–100, 10 seeds)
+- **Before:** No scenario batch run/export with confidence intervals and run metadata.
+- **After:** “Run scenarios and export” button runs MPR 0–100 step 10, 10 fixed seeds (chunked UI). Exports CSV + JSON with per-metric mean and 95% CI, run IDs/seeds, MPR steps, SAE mix, param-set label, thresholds, version/build date/commit, determinism note. Same-seed/inputs produce identical CSV/JSON (test).
+- **Commit:** `7e886ba`
+
+## A12 — Version/build/commit in footer and exports
+- **Before:** Footer/exports had partial version/date/licence/repo info; commit ID missing.
+- **After:** `a7Meta()/a7Stamp()` include version/build date/commit/licence/repo in every stamped export (CSV/XML/JSON/PDF/text) and PDF report metadata. Footer meta shows commit. Commit ID resolved at runtime via GitHub API (best effort) with honest `unknown` fallback.
+- **Commit:** `f4e630d`
+
+## A13 — Fleet parameter table + CSV (source/status)
+- **Before:** Parameter table existed but did not explicitly mark every profile as assumed vs sourced; no CSV download for fleet parameters.
+- **After:** Added explicit note “modelling assumptions unless a source is shown; manufacturer/catalog = vehicle-class reference, not calibrated field measurement”. Added CSV download (`sae_fleet_parameters_assumed.csv`) with per-profile parameters and `source_status=assumed (no field calibration)`.
+- **Commit:** `0486c74`
+
+## A14 — Remove dead Google Maps fallbacks
+- **Before:** `assets/app.js` contained dead `google.maps` fallback code/legacy overlay paths.
+- **After:** Removed dead `google.maps` usages/fallbacks; Leaflet + OpenStreetMap remains the only map runtime. Static check/test confirms no `google.maps` references in `assets/app.js` and Leaflet init remains.
+- **Commit:** `17d88ca`
+
+## A15 — One-command aggregate tests
+- **Before:** `npm test` was a placeholder; aggregate run existed but not exposed as the npm test command.
+- **After:** `package.json` scripts: `test` / `test:part-a` = `node tests/run-all.js`. This single command runs A1/A2/A9/A10/A11 (and the rest of the suite) and is the acceptance gate.
+- **Commit:** `241c922`
+
+## Post-A1–A15 follow-up (requested before Part B)
+- Localized remaining fixed English menu/case CTA labels (`More`, menu items, mobile nav title, case-study CTA) via `data-key`/locale strings (EN/AR/other locales updated). No layout change intended.
+- This `CHANGELOG.md` added.
+
+## Assumptions / placeholders / unverified
+- Engine results are **simulation outputs** from the bundled IDM model and assumed FLEET parameters; not field-validated.
+- TTC/PET thresholds and several parameters remain **assumed** (shown in constants/register/UI where relevant).
+- Commit ID may display as `unknown` until runtime GitHub API resolves.
+- Live browser/SW-cache verification on `sae.fimtosoft.com` was not performed by this agent; SW cache bumped (`sae-autosim-v34`). Please clear SW/cache and review live before Part B.

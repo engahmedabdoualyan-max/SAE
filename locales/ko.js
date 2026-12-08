@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ko'] = {
+    "nav_more": "더보기",
+    "nav_menu": "내비게이션",
+    "case_cta_title": "사례 연구: 순환도로 — Al-Salam ⇄ Qalyub 구간",
+    "case_cta_desc": "측량된 회랑 <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 관측 핫스팟 5곳 • Basus 계수(30분 창) • SAE 시뮬레이션",
+    "case_cta_btn": "사례 연구 열기",
     "param_assumed_note": "출처가 명시되지 않은 매개변수 값은 모델링 가정입니다. 제조사/카탈로그 이름은 기준 차량 등급을 나타내며 보정된 현장 측정값이 아닙니다.",
     "param_csv_btn": "매개변수 표 다운로드 (CSV)",
     "od_commit": "커밋",

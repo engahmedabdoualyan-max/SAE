@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['de'] = {
+    "nav_more": "Mehr",
+    "nav_menu": "Navigation",
+    "case_cta_title": "Fallstudie: Ring Road — Sektor Al-Salam ⇄ Qalyub",
+    "case_cta_desc": "Vermessener Korridor <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 beobachtete Hotspots • Basus-Zählung (30-Min-Fenster) • SAE-Simulation",
+    "case_cta_btn": "Fallstudie öffnen",
     "param_assumed_note": "Parameterwerte sind Modellannahmen, sofern keine Quelle angegeben ist. Hersteller-/Katalognamen bezeichnen nur die Referenzfahrzeugklasse, keine kalibrierte Feldmessung.",
     "param_csv_btn": "Parametertabelle herunterladen (CSV)",
     "od_commit": "Commit",

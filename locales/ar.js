@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ar'] = {
+    "nav_more": "المزيد",
+    "nav_menu": "التنقل",
+    "case_cta_title": "دراسة الحالة: الطريق الدائري — قطاع السلام ⇄ القليوب",
+    "case_cta_desc": "مسار مساحي <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 نقاط ساخنة مرصودة • حصر باسوس (نافذة 30 دقيقة) • محاكاة SAE حية",
+    "case_cta_btn": "افتح دراسة الحالة",
     "param_assumed_note": "قيم المعلمات افتراضات نمذجة ما لم يُذكر مصدر. أسماء المصنّع/الكتالوج تحدد فئة المركبة المرجعية وليست قياسًا ميدانيًا معايرًا.",
     "param_csv_btn": "تنزيل جدول المعلمات (CSV)",
     "od_commit": "الالتزام",

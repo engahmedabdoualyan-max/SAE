@@ -150,21 +150,21 @@
                     <a href="#fleets" class="nav-link text-sm font-medium" data-key="nav_fleet">Fleet</a>
                     <a href="#comparison" class="nav-link text-sm font-medium" data-key="nav_compare">Compare</a>
                     <div class="relative">
-                        <button data-call-click="toggleMoreMenu" id="more-btn" aria-expanded="false" aria-haspopup="true" class="nav-link text-sm font-medium">More ▾</button>
+                        <button data-call-click="toggleMoreMenu" id="more-btn" aria-expanded="false" aria-haspopup="true" class="nav-link text-sm font-medium"><span data-key="nav_more">More</span> <span aria-hidden="true">▾</span></button>
                         <div id="more-menu" class="hidden absolute right-0 top-full mt-2 w-44 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-[60]">
-                            <a href="#math" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">🧮 Math Models</a>
-                            <a href="#country-hub" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">🌍 Countries</a>
-                            <a href="#references" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">📚 References</a>
+                            <a href="#math" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">🧮 <span data-key="nav_math">Math Models</span></a>
+                            <a href="#country-hub" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">🌍 <span data-key="nav_countries">Countries</span></a>
+                            <a href="#references" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">📚 <span data-key="nav_refs">References</span></a>
                             <hr class="my-1 border-slate-100">
-                            <a href="#field-data" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGoCase">🛣️ Field Data (Case)</a>
+                            <a href="#field-data" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGoCase">🛣️ <span data-key="nav_field">Field Data (Case)</span></a>
                         </div>
                     </div>
                 </nav>
                 <div class="flex items-center gap-1.5">
                     <button id="mobile-menu-btn" data-call-click="toggleMobileNav" aria-label="Open menu" class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition"><i class="fas fa-bars"></i></button>
                     <div id="view-tabs" class="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-                        <button data-call-click="setView" data-args='["main"]' id="tab-main" title="Main reference" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-cyan-100 text-slate-900 border border-cyan-500 shadow-sm transition">📚 <span data-key="tab_main">المرجعية</span></button>
-                        <button data-call-click="setView" data-args='["case"]' id="tab-case" title="Ring Road case study" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🛣️ <span data-key="tab_case">دراسة الحالة</span></button>
+                        <button data-call-click="setView" data-args='["main"]' id="tab-main" title="Main reference" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-cyan-100 text-slate-900 border border-cyan-500 shadow-sm transition">📚 <span data-key="tab_main">Reference</span></button>
+                        <button data-call-click="setView" data-args='["case"]' id="tab-case" title="Ring Road case study" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🛣️ <span data-key="tab_case">Case Study</span></button>
                     </div>
                     
                     <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition"><span id="theme-icon">🌙</span></button>
@@ -180,7 +180,7 @@
     <div id="mobile-nav-backdrop" class="fixed inset-0 bg-black/50 z-[55] hidden lg:hidden" data-call-click="toggleMobileNav"></div>
     <div id="mobile-nav-drawer" class="fixed top-0 left-0 h-full w-72 bg-white z-[56] shadow-2xl transform -translate-x-full transition-transform duration-300 lg:hidden">
         <div class="p-5 border-b border-slate-200 flex items-center justify-between">
-            <span class="font-bold text-slate-800" data-key="m">Navigation</span>
+            <span class="font-bold text-slate-800" data-key="nav_menu">Navigation</span>
             <button data-call-click="toggleMobileNav" class="w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-slate-100 transition"><i class="fas fa-times text-lg text-slate-600"></i></button>
         </div>
         <nav class="p-4 flex flex-col gap-1">
@@ -265,11 +265,11 @@
     <section class="py-10 bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-700 text-white">
         <div class="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
             <div>
-                <h3 class="text-xl font-bold"><i class="fas fa-road mr-2"></i>دراسة الحالة: الطريق الدائري — قطاع السلام ⇄ القليوب</h3>
-                <p class="text-sm text-cyan-100 mt-1">مسار مساحي <span class="corridor-length">-- km</span> • 5 نقاط ساخنة مرصودة • حصر باسوس (نافذة 30 دقيقة) • محاكاة SAE حية</p>
+                <h3 class="text-xl font-bold"><i class="fas fa-road mr-2"></i><span data-key="case_cta_title">Case Study: Ring Road — Al-Salam ⇄ Qalyub Sector</span></h3>
+                <p class="text-sm text-cyan-100 mt-1" data-key="case_cta_desc">Surveyed corridor <span class="corridor-length">-- km</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation</p>
             </div>
             <button data-call-click="openCaseStudy" class="shrink-0 px-6 py-3 rounded-xl bg-white text-sky-700 font-bold hover:bg-cyan-50 transition shadow-lg">
-                🛣️ افتح دراسة الحالة <i class="fas fa-arrow-left mr-1"></i>
+                🛣️ <span data-key="case_cta_btn">Open case study</span> <i class="fas fa-arrow-left mr-1"></i>
             </button>
         </div>
     </section>

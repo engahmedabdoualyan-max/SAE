@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['zh'] = {
+    "nav_more": "更多",
+    "nav_menu": "导航",
+    "case_cta_title": "案例研究：环路——Al-Salam ⇄ Qalyub 路段",
+    "case_cta_desc": "测量走廊 <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 个观测热点 • Basus 计数（30 分钟窗口）• SAE 实时模拟",
+    "case_cta_btn": "打开案例研究",
     "param_assumed_note": "除非注明来源，参数值均为建模假设。制造商/目录名称仅标识参考车辆类别，不代表已校准的现场测量。",
     "param_csv_btn": "下载参数表 (CSV)",
     "od_commit": "提交",

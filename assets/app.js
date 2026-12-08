@@ -1129,6 +1129,11 @@
 
     const TRANSLATIONS = {
   "en": {
+    "nav_more": "More",
+    "nav_menu": "Navigation",
+    "case_cta_title": "Case Study: Ring Road — Al-Salam ⇄ Qalyub Sector",
+    "case_cta_desc": "Surveyed corridor <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation",
+    "case_cta_btn": "Open case study",
     "t": "SAE AutoSim Hub",
     "meta_title": "SAE AutoSim Hub | Pre-Calibrated Traffic Simulation Fleets for Egypt & Arab World",
     "meta_title_case": "Case Study — Cairo Ring Road • SAE AutoSim Hub",

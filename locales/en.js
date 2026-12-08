@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['en'] = {
+    "nav_more": "More",
+    "nav_menu": "Navigation",
+    "case_cta_title": "Case Study: Ring Road — Al-Salam ⇄ Qalyub Sector",
+    "case_cta_desc": "Surveyed corridor <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation",
+    "case_cta_btn": "Open case study",
     "param_assumed_note": "Parameter values are modelling assumptions unless a source is shown. Manufacturer/catalog names identify the reference vehicle class, not a calibrated field measurement.",
     "param_csv_btn": "Download parameter table (CSV)",
     "od_commit": "Commit",

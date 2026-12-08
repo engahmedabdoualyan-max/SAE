@@ -1,5 +1,10 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ja'] = {
+    "nav_more": "その他",
+    "nav_menu": "ナビゲーション",
+    "case_cta_title": "ケーススタディ：環状道路 — Al-Salam ⇄ Qalyub 区間",
+    "case_cta_desc": "測量済み回廊 <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 観測された5つのホットスポット • Basus カウント（30分窓）• SAE シミュレーション",
+    "case_cta_btn": "ケーススタディを開く",
     "param_assumed_note": "出典が示されない限り、パラメータ値はモデリング上の仮定です。メーカー/カタログ名は参照車両クラスを示すもので、校正済みの現地測定ではありません。",
     "param_csv_btn": "パラメータ表をダウンロード (CSV)",
     "od_commit": "コミット",
