@@ -311,6 +311,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V4 P0 — Report page (tabs/charts/KPIs) + step-nav fixes
 - **Before:** Old top Back/Next row was always enabled (duplicate) and Next/Back labels were English-only; Step 4 was only trace/refs, no real report.
 - **After:** Removed old top Back/Next row (kept Start New Simulation). Bottom Next/Back now localized (AR: التالي/السابق) with RTL arrow flip. Step 4 is a report page with header metadata (route length/lanes/speed/run ID/seed/MPR step/calibration state), 4 KPI cards (speed/flow/capacity per lane/min TTC: selected vs 0% baseline + delta, labeled engine value, single seed), tabs (Overview, Charts, Comparison table, Scenario details, Method and assumptions, References and value status), 6 charts + delta-vs-0% chart from 9-preset engine/model results only, PNG export per chart, and visible caveat "Single seed, 81 s window. Differences are not statistically meaningful." No overall score, no "best scenario", no invented numbers.
+- **Commit:** `cf60095`
+
+### V3b — Page sideways overflow fixes (fleet/scenarios/map)
+- **Before:** Page still scrolled sideways at 360/768 (fleet selects row, post-fleet cards, rp-sec-scenarios/map search min-width).
+- **After:** Fleet select row/cards made `flex-wrap + min-w-0 + w-full max-w-full` (selects and chart cards); Route Planner grids/cards/map search given `min-w-0/overflow-x-auto` and removed fixed min-width on map search; added `#page-main` wrapper with `overflow-x: clip` (not on `html`) as safety net.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

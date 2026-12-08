@@ -221,6 +221,7 @@
         </nav>
     </div>
 
+    <div id="page-main" class="min-w-0 overflow-x-clip">
     <!-- Hero -->
     <section id="hero" class="hero-bg min-h-[500px] bg-gradient-to-br from-slate-900 via-slate-800 to-primary-dark text-white flex items-center relative overflow-hidden">
         <div class="absolute inset-0 opacity-10">
@@ -1342,32 +1343,32 @@
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-3" data-key="cmp_title">Autonomous Fleet Comparison Engine</h2>
                 <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="cmp_desc">Select a SAE automation tier, choose vehicles, and perform side-by-side analytical benchmarking with live performance charts</p>
             </div>
-            <div class="flex flex-col md:flex-row justify-center gap-3 mb-6">
-                <div class="flex items-center gap-2">
-                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide" data-key="fleet_sae">SAE Level</label>
-                    <select id="fleet-level" data-call-change="fleetOnLevel" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm bg-white cursor-pointer font-medium">
+            <div class="flex flex-col md:flex-row flex-wrap justify-center gap-3 mb-6 min-w-0">
+                <div class="flex items-center gap-2 min-w-0 w-full md:w-auto">
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide shrink-0" data-key="fleet_sae">SAE Level</label>
+                    <select id="fleet-level" data-call-change="fleetOnLevel" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm bg-white cursor-pointer font-medium w-full md:w-auto max-w-full min-w-0">
                         <option value="L1">SAE Level 1</option><option value="L2" selected>SAE Level 2</option><option value="L3">SAE Level 3</option><option value="L45">SAE Level 4/5</option>
                     </select>
                 </div>
-                <div class="flex items-center gap-2">
-                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide" data-key="fleet_model_a">Vehicle A</label>
-                    <select id="fleet-sel-a" data-call-change="fleetRender" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm bg-white cursor-pointer"></select>
+                <div class="flex items-center gap-2 min-w-0 w-full md:w-auto">
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide shrink-0" data-key="fleet_model_a">Vehicle A</label>
+                    <select id="fleet-sel-a" data-call-change="fleetRender" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm bg-white cursor-pointer w-full md:w-auto max-w-full min-w-0"></select>
                 </div>
-                <div class="flex items-center gap-2">
-                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide" data-key="fleet_model_b">Vehicle B</label>
-                    <select id="fleet-sel-b" data-call-change="fleetRender" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm bg-white cursor-pointer"></select>
-                </div>
-            </div>
-            <div class="flex justify-center mb-6">
-                <div class="inline-flex rounded-lg border-2 border-slate-200 overflow-hidden">
-                    <button data-call-click="fleetSetMode" data-args='["uf"]' id="mode-uf" class="px-5 py-2 text-sm font-semibold bg-slate-800 text-white transition"><i class="fas fa-user mr-1"></i> <span data-key="mode_uf">User-Friendly</span></button>
-                    <button data-call-click="fleetSetMode" data-args='["sci"]' id="mode-sci" class="px-5 py-2 text-sm font-semibold bg-white text-slate-500 hover:bg-slate-50 transition"><i class="fas fa-flask mr-1"></i> <span data-key="mode_sci">Scientific Academic</span></button>
+                <div class="flex items-center gap-2 min-w-0 w-full md:w-auto">
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide shrink-0" data-key="fleet_model_b">Vehicle B</label>
+                    <select id="fleet-sel-b" data-call-change="fleetRender" class="border-2 border-slate-200 rounded-lg px-3 py-2 text-sm bg-white cursor-pointer w-full md:w-auto max-w-full min-w-0"></select>
                 </div>
             </div>
-            <div id="fleet-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto mb-10"></div>
-            <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200"><h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-microchip mr-2 text-primary"></i><span data-key="chart_sensor">Sensor Density vs. Cost</span></h4><div style="height:280px"><canvas id="fleet-chart-sensor" role="img" aria-label="Sensor density versus cost chart"></canvas></div></div>
-                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200"><h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-shield-alt mr-2 text-secondary"></i><span data-key="chart_safety">Safety Intervention Curves</span></h4><div style="height:280px"><canvas id="fleet-chart-safety" role="img" aria-label="Safety intervention curves chart"></canvas></div></div>
+            <div class="flex justify-center mb-6 min-w-0">
+                <div class="inline-flex flex-wrap max-w-full rounded-lg border-2 border-slate-200 overflow-hidden">
+                    <button data-call-click="fleetSetMode" data-args='["uf"]' id="mode-uf" class="px-4 sm:px-5 py-2 text-sm font-semibold bg-slate-800 text-white transition"><i class="fas fa-user mr-1"></i> <span data-key="mode_uf">User-Friendly</span></button>
+                    <button data-call-click="fleetSetMode" data-args='["sci"]' id="mode-sci" class="px-4 sm:px-5 py-2 text-sm font-semibold bg-white text-slate-500 hover:bg-slate-50 transition"><i class="fas fa-flask mr-1"></i> <span data-key="mode_sci">Scientific Academic</span></button>
+                </div>
+            </div>
+            <div id="fleet-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto mb-10 min-w-0"></div>
+            <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
+                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 min-w-0 overflow-x-auto"><h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-microchip mr-2 text-primary"></i><span data-key="chart_sensor">Sensor Density vs. Cost</span></h4><div style="height:280px;min-width:0"><canvas id="fleet-chart-sensor" role="img" aria-label="Sensor density versus cost chart"></canvas></div></div>
+                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 min-w-0 overflow-x-auto"><h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-shield-alt mr-2 text-secondary"></i><span data-key="chart_safety">Safety Intervention Curves</span></h4><div style="height:280px;min-width:0"><canvas id="fleet-chart-safety" role="img" aria-label="Safety intervention curves chart"></canvas></div></div>
             </div>
         </div>
     </section>
@@ -1757,8 +1758,8 @@
                 <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="rp_desc">Search a start/end place, build a route (OpenStreetMap/Nominatim + OSRM), convert it to a corridor, and run the same SAE engine on it. Values without a source are labelled “assumed”.</p>
             </div>
 
-            <div class="grid lg:grid-cols-2 gap-6">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="grid lg:grid-cols-2 gap-6 min-w-0">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-w-0 overflow-x-auto">
             <!-- R8 Step bar -->
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4" id="rp-stepbar">
               <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -1853,9 +1854,9 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
-                    <div class="flex flex-wrap gap-1.5 mb-2 items-center">
-                        <input id="rp-map-search" class="border border-slate-200 rounded px-2 py-1.5 text-xs flex-1 min-w-[140px]" placeholder="Search place (moves map)..." />
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 min-w-0 overflow-hidden">
+                    <div class="flex flex-wrap gap-1.5 mb-2 items-center min-w-0">
+                        <input id="rp-map-search" class="border border-slate-200 rounded px-2 py-1.5 text-xs flex-1 min-w-0 w-full sm:w-auto" placeholder="Search place (moves map)..." />
                         <button type="button" data-call-click="rpSearchPlace" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Search</button>
                         <button type="button" data-call-click="rpToggleMap" id="rp-toggle-map" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Hide map</button>
                         <button type="button" data-call-click="rpFitRoute" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Fit route</button>
@@ -1890,8 +1891,8 @@
                 <button id="rp-next-route" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
                 <div id="rp-next-hint-route" class="text-[11px] text-amber-700"></div>
               </div>
-            </div>            <div class="grid lg:grid-cols-2 gap-6 mt-6">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            </div>            <div class="grid lg:grid-cols-2 gap-6 mt-6 min-w-0">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-w-0 overflow-x-auto">
                     <h3 id="rp-sec-scenarios" class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
                     <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg min-w-0">
                       <label class="text-xs font-semibold text-slate-700 block mb-1">AV share (MPR %) — main selector</label>
@@ -1943,7 +1944,7 @@
                 <button id="rp-next-scenarios" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
                 <div id="rp-next-hint-scenarios" class="text-[11px] text-amber-700"></div>
               </div>
-            </div>                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            </div>                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-w-0 overflow-x-auto">
                     <h3 id="rp-sec-run" class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-line text-primary mr-2"></i><span data-key="rp_results">Route run results</span></h3>
                     <div id="rp-results" class="text-sm text-slate-600">
                         <div class="text-slate-400 text-xs" data-key="rp_no_results">No route run yet. Run the engine on a route to see traced results.</div>
@@ -2171,6 +2172,8 @@
             document.querySelectorAll('i.fas, i.fab, i.far').forEach(function (ic) { ic.setAttribute('aria-hidden', 'true'); });
         });
     </script>
+    </div><!-- /#page-main -->
+
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bb1e45946184f4a8c033dcaf5d513ef7"}'></script>
 
 <!-- R7 Help dialogs -->

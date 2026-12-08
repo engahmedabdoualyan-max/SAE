@@ -247,3 +247,7 @@ body.view-case [data-sae-subnav] { display: none !important; }
 /* V3: prevent subnav pill bar from widening page */
 [data-sae-subnav] { max-width: 100% !important; overflow: hidden !important; }
 [data-sae-subnav] > div { overflow-x: auto !important; overflow-y: hidden !important; max-width: 100% !important; -webkit-overflow-scrolling: touch; }
+
+/* V3b: safety net - prevent sideways page scroll without breaking sticky */
+#page-main { overflow-x: clip; min-width: 0; max-width: 100%; }
+@supports not (overflow: clip) { #page-main { overflow-x: hidden; } }

@@ -40,6 +40,7 @@ const FILES = [
   'test-route-planner-n2-stepnav.js',
   'test-v3-header-overflow.js',
   'test-v4-p0-report-page.js',
+  'test-v3b-overflow-fixes.js',
 ];
 
 async function main() {
