@@ -229,3 +229,17 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     a { text-decoration: underline; }
     canvas, iframe { display: none !important; }
 }
+
+/* H7: prevent Leaflet map from overlapping sticky header/nav */
+#site-header { z-index: 1200 !important; }
+#rp-map { isolation: isolate; z-index: 0; position: relative; }
+#rp-map .leaflet-container { z-index: 0 !important; }
+/* keep Leaflet panes inside isolated context */
+.leaflet-pane, .leaflet-top, .leaflet-bottom, .leaflet-control { z-index: 400; }
+#rp-map .leaflet-pane { z-index: 400; }
+#rp-map .leaflet-top, #rp-map .leaflet-bottom { z-index: 500; }
+/* sim-engine secondary sub-nav sits below site header */
+[data-sae-subnav] { top: 72px !important; z-index: 1080 !important; }
+/* hide engine-sections subnav in focused route/case views to avoid stacked nav bars */
+body.view-route [data-sae-subnav],
+body.view-case [data-sae-subnav] { display: none !important; }

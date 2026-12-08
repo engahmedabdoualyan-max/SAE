@@ -286,6 +286,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V1 — Live-check fixes (d3cffc3)
 - **Before:** (a) AV slider/% could overflow at 360px; (b) calibration buttons showed raw i18n keys; (c) PDF showed selected preset name even when slider MPR differed; (d) result/JSON did not clearly show requested vs engine-step MPR.
 - **After:** (a) slider is width:100% with min-width:0 and selected % on its own line; (b) added EN/AR (and fallback) strings for cal_* keys and kept button row wrapping; (c) when MPR differs from preset, run/report shows `Custom (MPR X%)`; (d) result box shows engine run MPR when stepped and JSON export includes `requestedMpr` and `engineRunMpr`.
+- **Commit:** `be1a60e`
+
+### H7 — Map overlap / stacked nav fix
+- **Before:** Leaflet map (z-index up to 1000) could draw over sticky header; sim-engine sub-nav stacked as second nav.
+- **After:** Raised header z-index (1200) and mobile drawer above it; isolated `#rp-map` with `isolation:isolate` (z-index 0) so Leaflet panes stay under header; adjusted sim-engine sub-nav (top 72px, z 1080, labeled "Engine sections") and hid it in route/case views to avoid stacked nav bars.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening
