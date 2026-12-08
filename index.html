@@ -1768,9 +1768,7 @@
                 <button data-call-click="rpGoStep" data-args='["run"]' id="rp-step-run" class="px-3 py-1.5 rounded-full border bg-white border-slate-200">3. Run</button>
                 <button data-call-click="rpGoStep" data-args='["report"]' id="rp-step-report" class="px-3 py-1.5 rounded-full border bg-white border-slate-200">4. Report</button>
                 <span class="flex-1"></span>
-                <button data-call-click="rpStepBack" class="px-3 py-1.5 rounded border border-slate-200 bg-white">Back</button>
-                <button data-call-click="rpStepNext" class="px-3 py-1.5 rounded border border-slate-200 bg-slate-800 text-white">Next</button>
-                <button data-call-click="rpStartNewSimulation" class="px-3 py-1.5 rounded border border-red-200 bg-red-50 text-red-700">Start New Simulation</button>
+                <button data-call-click="rpStartNewSimulation" class="px-3 py-1.5 rounded border border-red-200 bg-red-50 text-red-700" data-key="rp_new_sim">Start New Simulation</button>
               </div>
             </div>
 
@@ -1887,9 +1885,9 @@
 
 
             <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="route">
-              <div><button type="button" data-call-click="rpUseStandardRingRoad" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 text-slate-700">Use standard Ring Road scenario</button></div>
+              <div><button type="button" id="rp-use-standard-btn" data-call-click="rpUseStandardRingRoad" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 text-slate-700">Use standard Ring Road scenario</button></div>
               <div class="flex flex-col items-end gap-1">
-                <button id="rp-next-route" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <button id="rp-next-route" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
                 <div id="rp-next-hint-route" class="text-[11px] text-amber-700"></div>
               </div>
             </div>            <div class="grid lg:grid-cols-2 gap-6 mt-6">
@@ -1940,9 +1938,9 @@
 
 
             <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="scenarios">
-              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50">← Back</button></div>
+              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50"><span class="rp-back-arrow" aria-hidden="true">←</span> <span class="rp-back-label">Back</span></button></div>
               <div class="flex flex-col items-end gap-1">
-                <button id="rp-next-scenarios" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <button id="rp-next-scenarios" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
                 <div id="rp-next-hint-scenarios" class="text-[11px] text-amber-700"></div>
               </div>
             </div>                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
@@ -1971,35 +1969,77 @@
             </div>
 
 
-            <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="run">
-              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50">← Back</button></div>
+                        <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="run">
+              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50"><span class="rp-back-arrow" aria-hidden="true">←</span> <span class="rp-back-label">Back</span></button></div>
               <div class="flex flex-col items-end gap-1">
-                <button id="rp-next-run" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <button id="rp-next-run" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
                 <div id="rp-next-hint-run" class="text-[11px] text-amber-700"></div>
               </div>
-            </div>            <div class="grid lg:grid-cols-2 gap-6 mt-6">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <h3 id="rp-sec-report" class="font-bold text-slate-800 mb-3"><i class="fas fa-list-ol text-primary mr-2"></i><span data-key="rp_trace">Calculation trace (from real run)</span></h3>
-                    <div id="rp-trace" class="text-xs text-slate-600 space-y-1 font-mono whitespace-pre-wrap"></div>
+            </div>
+
+            <!-- V4 P0 Report page -->
+            <div id="rp-sec-report" class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="font-bold text-slate-800 text-lg"><i class="fas fa-file-alt text-primary mr-2"></i><span data-key="rp_report_title">Route Report</span></h3>
+                  <p class="text-xs text-slate-500 mt-1">Values shown only from engine/model outputs. No overall score. No "best scenario".</p>
                 </div>
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-book text-primary mr-2"></i><span data-key="rp_refs">References / value status</span></h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs">
-                            <thead><tr class="text-slate-500 border-b"><th class="text-left py-1">Value</th><th class="text-left py-1">Source</th><th class="text-left py-1">Status</th></tr></thead>
-                            <tbody id="rp-refs-body"></tbody>
-                        </table>
-                    </div>
+                <div class="text-[11px] px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800">Single seed, 81 s window. Differences are not statistically meaningful.</div>
+              </div>
+
+              <div id="rp-report-header" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-4 text-xs"></div>
+              <div id="rp-report-kpis" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"></div>
+
+              <div class="border-b border-slate-200 mb-4 overflow-x-auto">
+                <div class="flex gap-1 min-w-max" role="tablist" aria-label="Report tabs">
+                  <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-cyan-600 text-cyan-700" data-rp-tab="overview" data-call-click="rpReportTab" data-args='["overview"]' role="tab" aria-selected="true">Overview</button>
+                  <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-rp-tab="charts" data-call-click="rpReportTab" data-args='["charts"]' role="tab" aria-selected="false">Charts</button>
+                  <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-rp-tab="compare" data-call-click="rpReportTab" data-args='["compare"]' role="tab" aria-selected="false">Comparison table</button>
+                  <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-rp-tab="details" data-call-click="rpReportTab" data-args='["details"]' role="tab" aria-selected="false">Scenario details</button>
+                  <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-rp-tab="method" data-call-click="rpReportTab" data-args='["method"]' role="tab" aria-selected="false">Method and assumptions</button>
+                  <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-rp-tab="refs" data-call-click="rpReportTab" data-args='["refs"]' role="tab" aria-selected="false">References and value status</button>
                 </div>
+              </div>
+
+              <div id="rp-report-panel-overview" class="rp-report-panel">
+                <div id="rp-report-overview" class="text-sm text-slate-600">Run "Run all 9 presets" to populate the report.</div>
+              </div>
+              <div id="rp-report-panel-charts" class="rp-report-panel hidden">
+                <div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mb-3">Single seed, 81 s window. Differences are not statistically meaningful.</div>
+                <div id="rp-report-charts" class="grid md:grid-cols-2 gap-4"></div>
+              </div>
+              <div id="rp-report-panel-compare" class="rp-report-panel hidden">
+                <div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mb-3">Single seed, 81 s window. Differences are not statistically meaningful.</div>
+                <div id="rp-report-compare" class="overflow-x-auto max-w-full"></div>
+              </div>
+              <div id="rp-report-panel-details" class="rp-report-panel hidden">
+                <div id="rp-report-details" class="text-sm text-slate-600"></div>
+              </div>
+              <div id="rp-report-panel-method" class="rp-report-panel hidden">
+                <div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mb-3">Single seed, 81 s window. Differences are not statistically meaningful.</div>
+                <h4 class="font-semibold text-slate-800 mb-2">Calculation trace (from real run)</h4>
+                <div id="rp-trace" class="text-xs text-slate-600 space-y-1 font-mono whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded p-3"></div>
+              </div>
+              <div id="rp-report-panel-refs" class="rp-report-panel hidden">
+                <h4 class="font-semibold text-slate-800 mb-2">References / value status</h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs">
+                    <thead><tr class="text-slate-500 border-b"><th class="text-left py-1">Value</th><th class="text-left py-1">Source</th><th class="text-left py-1">Status</th></tr></thead>
+                    <tbody id="rp-refs-body"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
 
             <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3" data-rp-stage-nav="report">
-              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50">← Back</button></div>
+              <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50"><span class="rp-back-arrow" aria-hidden="true">←</span> <span class="rp-back-label">Back</span></button></div>
               <div class="flex flex-col items-end gap-1">
-                <button id="rp-next-report" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">Next →</button>
+                <button id="rp-next-report" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
                 <div id="rp-next-hint-report" class="text-[11px] text-amber-700"></div>
               </div>
-            </div>            <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
+            </div>
+
+<div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
                 <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span> <span class="ml-2 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Optional</span></h3>
                 <p class="text-xs text-slate-500 mb-3" data-key="cal_desc">Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.</p>
                 <div class="flex flex-wrap gap-2 items-center">

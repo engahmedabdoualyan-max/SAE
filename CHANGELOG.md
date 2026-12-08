@@ -306,6 +306,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V3 — Header overflow (360px) + engine-sections subnav overflow (768px)
 - **Before:** Header could overflow at 360px (lang select/theme pushed row wide) and engine-sections pill bar could widen page at 768px.
 - **After:** Header controls compacted to 36px icon buttons (lang flag overlay select + theme toggle), logo/title made truncatable (`min-w-0 overflow-hidden`), header row keeps overflow guard; lang/theme also available in mobile drawer. Engine sections subnav clipped (`max-w-full overflow-hidden`) with horizontal-only scroller (`overflow-x-auto max-w-full`) so page does not scroll sideways.
+- **Commit:** `2a8f845`
+
+### V4 P0 — Report page (tabs/charts/KPIs) + step-nav fixes
+- **Before:** Old top Back/Next row was always enabled (duplicate) and Next/Back labels were English-only; Step 4 was only trace/refs, no real report.
+- **After:** Removed old top Back/Next row (kept Start New Simulation). Bottom Next/Back now localized (AR: التالي/السابق) with RTL arrow flip. Step 4 is a report page with header metadata (route length/lanes/speed/run ID/seed/MPR step/calibration state), 4 KPI cards (speed/flow/capacity per lane/min TTC: selected vs 0% baseline + delta, labeled engine value, single seed), tabs (Overview, Charts, Comparison table, Scenario details, Method and assumptions, References and value status), 6 charts + delta-vs-0% chart from 9-preset engine/model results only, PNG export per chart, and visible caveat "Single seed, 81 s window. Differences are not statistically meaningful." No overall score, no "best scenario", no invented numbers.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

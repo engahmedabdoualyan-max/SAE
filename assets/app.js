@@ -1980,6 +1980,16 @@ function _syncLangUI(lang){
     var fb = document.getElementById('lang-flag-btn'); if (fb) fb.textContent = f;
     ['lang-select','lang-select-mobile'].forEach(function(id){ var el=document.getElementById(id); if(el && el.value!==lang) el.value = lang; });
     document.querySelectorAll('.theme-icon-mirror').forEach(function(el){ var ic=document.getElementById('theme-icon'); if(ic) el.textContent = ic.textContent; });
+    var isAr = (lang==='ar');
+    document.querySelectorAll('.rp-next-label').forEach(function(el){ el.textContent = isAr ? 'التالي' : 'Next'; });
+    document.querySelectorAll('.rp-back-label').forEach(function(el){ el.textContent = isAr ? 'السابق' : 'Back'; });
+    document.querySelectorAll('.rp-next-arrow').forEach(function(el){ el.textContent = isAr ? '←' : '→'; });
+    document.querySelectorAll('.rp-back-arrow').forEach(function(el){ el.textContent = isAr ? '→' : '←'; });
+    var std=document.getElementById('rp-use-standard-btn'); if(std) std.textContent = isAr ? 'استخدم سيناريو الطريق الدائري القياسي' : 'Use standard Ring Road scenario';
+    var ns=document.querySelector('[data-key="rp_new_sim"]'); if(ns) ns.textContent = isAr ? 'بدء محاكاة جديدة' : 'Start New Simulation';
+    var tabLabels = {overview:['Overview','نظرة عامة'], charts:['Charts','الرسوم البيانية'], compare:['Comparison table','جدول المقارنة'], details:['Scenario details','تفاصيل السيناريو'], method:['Method and assumptions','المنهج والافتراضات'], refs:['References and value status','المراجع وحالة القيم']};
+    document.querySelectorAll('.rp-report-tab[data-rp-tab]').forEach(function(btn){ var k=btn.getAttribute('data-rp-tab'); if(tabLabels[k]) btn.textContent = isAr ? tabLabels[k][1] : tabLabels[k][0]; });
+    var rt=document.querySelector('[data-key="rp_report_title"]'); if(rt) rt.textContent = isAr ? 'تقرير المسار' : 'Route Report';
 }
 function setLanguage(lang) {
     currentLang = lang;
@@ -4833,6 +4843,7 @@ function rpRunEngine(){
         rpRenderRefs(run);
         var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId + (run.missingReason ? ' ('+run.missingReason+')' : '');
         rpSetStatus('Engine run complete (deterministic).');
+        try{ rpRenderReportPage(); }catch(e){}
         try{ rpUpdateStepNav(); }catch(e){}
       }catch(e){
         var st3=document.getElementById('rp-run-status'); if(st3) st3.textContent='';
@@ -5029,13 +5040,201 @@ function rpRunAllPresets(){
         });
         if(prevChosen!=null && typeof rpSetMpr==='function') rpSetMpr(prevChosen);
         _rpState.compare = { rows: rows, baselineId: (RP_PRESETS[0]&&RP_PRESETS[0].id)||null, ts: new Date().toISOString() };
+        // Mark run complete for N2 gating (use selected/current preset result when available).
+        var selM = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : null;
+        var chosenRow = rows.filter(function(r){ return selM!=null && +r.mpr===+selM; })[0] || rows[rows.length-1] || rows[0];
+        _rpState.lastRun = _rpState.lastRun || { runId: '9-preset-batch', mpr: chosenRow?chosenRow.mpr:null, engineMpr: chosenRow?chosenRow.mpr:null, results: chosenRow || {}, corridor: (_rpState.corridor||{}), missingReason:null, calibration:null };
         rpRenderComparison();
+        try{ rpRenderReportPage(); }catch(e){}
         var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='All 9 presets done.';
         rpSetStatus('Comparison ready (9 presets).');
+        try{ rpUpdateStepNav(); }catch(e){}
       }catch(e){ rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); }
     }, 30);
   }catch(e){ rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); }
 }
+function rpReportTab(tab){
+  tab = tab || 'overview';
+  var tabs = ['overview','charts','compare','details','method','refs'];
+  tabs.forEach(function(t){
+    var btn = document.querySelector('.rp-report-tab[data-rp-tab="'+t+'"]');
+    var panel = document.getElementById('rp-report-panel-'+t);
+    var on = (t===tab);
+    if(btn){ btn.className = 'rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 ' + (on?'border-cyan-600 text-cyan-700':'border-transparent text-slate-500 hover:text-slate-700'); btn.setAttribute('aria-selected', on?'true':'false'); }
+    if(panel) panel.classList.toggle('hidden', !on);
+  });
+  if(tab==='charts') { try{ rpRenderReportCharts(); }catch(e){} }
+}
+window.rpReportTab = rpReportTab;
+
+function _rpReportFmt(v,d){ return (v==null||!isFinite(+v)) ? 'missing' : (+v).toFixed(d==null?2:d); }
+function _rpReportDelta(v,b,d,better){
+  // better: 'higher' or 'lower' or null
+  if(v==null||!isFinite(+v)||b==null||!isFinite(+b)) return {text:'—', cls:'text-slate-400'};
+  var delta = (+v) - (+b);
+  var sign = delta>0?'+':'';
+  var text = sign + delta.toFixed(d==null?2:d);
+  var good = null;
+  if(better==='higher') good = delta>0 ? true : (delta<0 ? false : null);
+  if(better==='lower') good = delta<0 ? true : (delta>0 ? false : null);
+  var cls = good===true ? 'text-emerald-700' : (good===false ? 'text-red-600' : 'text-slate-500');
+  return {text:text, cls:cls};
+}
+
+function rpRenderReportPage(){
+  var cmp = _rpState.compare;
+  var run = _rpState.lastRun || _rpState.result;
+  var header = document.getElementById('rp-report-header');
+  var kpis = document.getElementById('rp-report-kpis');
+  var overview = document.getElementById('rp-report-overview');
+  var details = document.getElementById('rp-report-details');
+  if(!header || !kpis) return;
+  var c = (_rpState.corridor) || (run && run.corridor) || {};
+  var cal = (run && run.calibration) ? run.calibration : (typeof _rpCalibrationActive!=='undefined' && _rpCalibrationActive ? {status:'calibrated (user file)'} : {status:'not calibrated'});
+  var seed = (run && run.seed!=null) ? run.seed : ((window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.seed) ? SAE_CONSTANTS.engine.seed.value : 'n/a');
+  var mprStep = (window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.mprStep) ? SAE_CONSTANTS.engine.mprStep.value : 10;
+  header.innerHTML = [
+    ['Route length', (c.lengthKm!=null? (+c.lengthKm).toFixed(3)+' km':'missing')],
+    ['Lanes', (c.lanes!=null? c.lanes+' / dir':'missing')],
+    ['Speed limit', (c.speedKmh!=null? c.speedKmh+' km/h':'missing')],
+    ['Run ID', (run && run.runId) ? _rpEsc(run.runId) : 'missing'],
+    ['Seed', _rpEsc(String(seed))],
+    ['MPR step', _rpEsc(String(mprStep)) + '%'],
+    ['Calibration', _rpEsc(cal.status || (cal.active?'calibrated (user file)':'not calibrated'))],
+    ['Report note', 'single seed, 81 s window']
+  ].map(function(p){ return '<div class="p-2 bg-slate-50 border border-slate-200 rounded"><div class="text-slate-500">'+p[0]+'</div><div class="font-semibold text-slate-800">'+p[1]+'</div></div>'; }).join('');
+
+  var base = cmp && cmp.rows && cmp.rows.length ? cmp.rows[0] : null;
+  var selMpr = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : (run?run.mpr:null);
+  var sel = null;
+  if(cmp && cmp.rows){ sel = cmp.rows.filter(function(r){ return selMpr!=null && +r.mpr===+selMpr; })[0] || cmp.rows[cmp.rows.length-1]; }
+  if(!sel && run && run.results){ sel = {mpr:run.mpr, speedKmh:run.results.avgSpeedKmh, flowVehH:run.results.flowVehH, capacityVehHPerLane:run.results.capacityVehHPerLane, minTTCs:run.results.ttcMinS}; }
+  if(!base && sel) base = sel;
+
+  function kpi(title, val, baseVal, unit, d, better){
+    var delta = _rpReportDelta(val, baseVal, d, better);
+    return '<div class="p-3 rounded-xl border border-slate-200 bg-white">'
+      +'<div class="text-xs text-slate-500 mb-1">'+title+'</div>'
+      +'<div class="text-2xl font-extrabold text-slate-800">'+_rpReportFmt(val,d)+' <span class="text-sm font-semibold text-slate-500">'+unit+'</span></div>'
+      +'<div class="text-xs text-slate-500 mt-1">Baseline (0%): '+_rpReportFmt(baseVal,d)+' '+unit+'</div>'
+      +'<div class="text-xs mt-1 '+delta.cls+'">Delta vs 0%: '+delta.text+' '+unit+'</div>'
+      +'<div class="text-[10px] text-slate-400 mt-2">engine value, single seed</div>'
+      +'</div>';
+  }
+  if(sel && base){
+    kpis.innerHTML = ''
+      + kpi('Avg speed (selected MPR)', sel.speedKmh, base.speedKmh, 'km/h', 2, 'higher')
+      + kpi('Flow', sel.flowVehH, base.flowVehH, 'veh/h', 1, 'higher')
+      + kpi('Capacity per lane', sel.capacityVehHPerLane, base.capacityVehHPerLane, 'veh/h/lane', 0, 'higher')
+      + kpi('Min TTC', sel.minTTCs, base.minTTCs, 's', 2, 'higher');
+  } else {
+    kpis.innerHTML = '<div class="text-sm text-slate-500">Run "Run all 9 presets" to populate KPI cards.</div>';
+  }
+
+  if(overview){
+    var warn = (!cal || cal.status==='not calibrated' || cal.active===false) ? '<div class="mt-3 p-2 rounded border border-amber-300 bg-amber-50 text-amber-800 text-xs">Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.</div>' : '<div class="mt-3 p-2 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs">Calibration: calibrated (user file), user supplied, not verified by the platform.</div>';
+    overview.innerHTML = '<div class="text-sm text-slate-700">Report uses only values returned by the hub engine/model for this run (single seed, 81 s window). Differences are not statistically meaningful.</div>'
+      + warn
+      + '<div class="mt-3 text-xs text-slate-500">Selected MPR: '+_rpEsc(String(selMpr!=null?selMpr:(run?run.mpr:'missing')))+'% | Run ID: '+_rpEsc(String(run&&run.runId?run.runId:'missing'))+'</div>';
+  }
+
+  if(details){
+    if(cmp && cmp.rows && cmp.rows.length){
+      details.innerHTML = '<div class="overflow-x-auto max-w-full"><table class="min-w-[520px] w-full text-xs border-collapse"><thead><tr class="border-b text-slate-500"><th class="py-1 pr-2 text-left">Preset</th><th class="py-1 pr-2 text-left">MPR</th><th class="py-1 pr-2 text-left">L1-L5 mix</th><th class="py-1 pr-2 text-left">Source</th></tr></thead><tbody>'
+        + cmp.rows.map(function(r){ return '<tr class="border-b border-slate-100"><td class="py-1 pr-2">'+_rpEsc(r.name||r.presetId||'')+'</td><td class="py-1 pr-2">'+_rpEsc(String(r.mpr))+'%</td><td class="py-1 pr-2 font-mono">'+_rpEsc(String(r.mix||''))+'</td><td class="py-1 pr-2">scenario input (assumed)</td></tr>'; }).join('')
+        + '</tbody></table></div>';
+    } else {
+      details.innerHTML = '<div class="text-sm text-slate-500">No scenario details yet. Run presets to populate.</div>';
+    }
+  }
+
+  // comparison tab table
+  var cmpEl = document.getElementById('rp-report-compare');
+  if(cmpEl && cmp && cmp.rows && cmp.rows.length){
+    var cols = [
+      ['MPR','mpr',0,''], ['Speed km/h','speedKmh',2,'higher'], ['Flow veh/h','flowVehH',1,'higher'], ['Vehicles','vehicles',0,'higher'],
+      ['Rear-end/h','rearEndPerHour',1,'lower'], ['Min TTC s','minTTCs',2,'higher'], ['Capacity/lane','capacityVehHPerLane',0,'higher'], ['Emissions idx','emissionsIndex',3,'lower']
+    ];
+    var html = '<div class="overflow-x-auto max-w-full"><table class="min-w-[980px] w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
+    cols.forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+c[0]+'</th>'; });
+    cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">Δ '+c[0]+' vs 0%</th>'; });
+    html += '</tr></thead><tbody>';
+    cmp.rows.forEach(function(r){
+      html += '<tr class="border-b border-slate-100'+(r===base?' bg-slate-50':'')+'">';
+      cols.forEach(function(c){ var v=r[c[1]]; html += '<td class="py-1 pr-2">'+(c[1]==='mpr'? (v+'%') : _rpReportFmt(v,c[2]))+'</td>'; });
+      cols.slice(1).forEach(function(c){ var d=_rpReportDelta(r[c[1]], base[c[1]], c[2], c[3]); var chip = d.cls.indexOf('emerald')>=0 ? 'bg-emerald-50 text-emerald-700' : (d.cls.indexOf('red')>=0 ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-500'); html += '<td class="py-1 pr-2"><span class="px-1.5 py-0.5 rounded '+chip+'">'+d.text+'</span></td>'; });
+      html += '</tr>';
+    });
+    html += '</tbody></table></div><div class="text-[10px] text-slate-400 mt-2">Values from engine/model outputs (single seed, 81 s window). Colour is not the only signal (signed delta shown).</div>';
+    cmpEl.innerHTML = html;
+  } else if(cmpEl) {
+    cmpEl.innerHTML = '<div class="text-sm text-slate-500">No comparison yet. Run "Run all 9 presets".</div>';
+  }
+
+  try{ rpReportTab('overview'); }catch(e){}
+}
+
+var _rpReportCharts = [];
+function _rpDestroyReportCharts(){ (_rpReportCharts||[]).forEach(function(ch){ try{ ch.destroy(); }catch(e){} }); _rpReportCharts=[]; }
+function rpRenderReportCharts(){
+  var cmp=_rpState.compare;
+  var box=document.getElementById('rp-report-charts');
+  if(!box) return;
+  if(!cmp || !cmp.rows || !cmp.rows.length){ box.innerHTML='<div class="text-sm text-slate-500">Run "Run all 9 presets" to render charts.</div>'; return; }
+  if(typeof Chart === 'undefined'){ box.innerHTML='<div class="text-sm text-slate-500">Chart library not available.</div>'; return; }
+  _rpDestroyReportCharts();
+  var labels = cmp.rows.map(function(r){ return String(r.mpr)+'%'; });
+  var colors = ['#94a3b8','#86b7a6','#6bb89f','#4fb78f','#36b37e','#22a06a','#1a8d5a','#147a4a','#0f663d'];
+  var defs = [
+    {key:'speedKmh', label:'Avg speed (km/h)', unit:'km/h', better:'higher'},
+    {key:'flowVehH', label:'Flow (veh/h)', unit:'veh/h', better:'higher'},
+    {key:'vehicles', label:'Vehicles (count)', unit:'count', better:'higher'},
+    {key:'capacityVehHPerLane', label:'Capacity (veh/h/lane)', unit:'veh/h/lane', better:'higher'},
+    {key:'minTTCs', label:'Min TTC (s)', unit:'s', better:'higher'},
+    {key:'emissionsIndex', label:'Emissions index', unit:'index', better:'lower'}
+  ];
+  box.innerHTML = '';
+  defs.forEach(function(def, idx){
+    var wrap=document.createElement('div');
+    wrap.className='border border-slate-200 rounded-xl p-3 bg-white min-w-0';
+    wrap.innerHTML='<div class="flex items-center justify-between gap-2 mb-2"><div class="text-sm font-semibold text-slate-700">'+def.label+'</div><button type="button" class="text-[11px] px-2 py-1 border border-slate-200 rounded hover:bg-slate-50" data-rp-chart-dl="'+idx+'">PNG</button></div>'
+      +'<div class="relative" style="height:220px"><canvas id="rp-chart-'+idx+'"></canvas></div>'
+      +'<div class="text-[10px] text-slate-400 mt-2">Single seed, 81 s window. Differences are not statistically meaningful.</div>';
+    box.appendChild(wrap);
+    var ctx = wrap.querySelector('canvas').getContext('2d');
+    var data = cmp.rows.map(function(r){ var v=r[def.key]; return (v==null||!isFinite(+v))?null:+v; });
+    var ch = new Chart(ctx, {
+      type:'bar',
+      data:{ labels:labels, datasets:[{ label:def.label, data:data, backgroundColor: colors, borderColor: colors, borderWidth:1 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:function(c){ return (c.parsed.y==null?'missing':c.parsed.y+' '+def.unit); }}} },
+        scales:{ x:{ title:{display:true,text:'MPR (%)'} }, y:{ title:{display:true,text:def.unit}, beginAtZero:true } }
+      }
+    });
+    _rpReportCharts.push(ch);
+    var btn = wrap.querySelector('[data-rp-chart-dl="'+idx+'"]');
+    if(btn) btn.addEventListener('click', function(){ try{ var a=document.createElement('a'); a.href=ch.toBase64Image(); a.download='sae-report-'+def.key+'.png'; a.click(); }catch(e){} });
+  });
+
+  // Change vs 0% chart
+  var base = cmp.rows[0];
+  var wrap2=document.createElement('div');
+  wrap2.className='border border-slate-200 rounded-xl p-3 bg-white min-w-0 md:col-span-2';
+  wrap2.innerHTML='<div class="flex items-center justify-between gap-2 mb-2"><div class="text-sm font-semibold text-slate-700">Change versus 0% (selected metrics)</div><button type="button" class="text-[11px] px-2 py-1 border border-slate-200 rounded hover:bg-slate-50" id="rp-chart-dl-delta">PNG</button></div>'
+    +'<div class="relative" style="height:260px"><canvas id="rp-chart-delta"></canvas></div>'
+    +'<div class="text-[10px] text-slate-400 mt-2">Single seed, 81 s window. Differences are not statistically meaningful.</div>';
+  box.appendChild(wrap2);
+  var ctx2 = wrap2.querySelector('canvas').getContext('2d');
+  var metrics = [defs[0], defs[1], defs[4]]; // speed, flow, minTTC
+  var datasets = metrics.map(function(def,mi){
+    var d = cmp.rows.map(function(r){ var v=r[def.key], b=base[def.key]; if(v==null||b==null||!isFinite(+v)||!isFinite(+b)) return null; return +(+v - +b).toFixed(3); });
+    var c = ['#0f766e','#2563eb','#d97706'][mi] || '#64748b';
+    return {label:def.label+' (delta)', data:d, backgroundColor:c, borderColor:c, borderWidth:1};
+  });
+  var ch2 = new Chart(ctx2,{type:'bar', data:{labels:labels,datasets:datasets}, options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:true}}, scales:{x:{title:{display:true,text:'MPR (%)'}}, y:{title:{display:true,text:'Delta vs 0% (native units)'}}}}});
+  _rpReportCharts.push(ch2);
+  var bdl=wrap2.querySelector('#rp-chart-dl-delta'); if(bdl) bdl.addEventListener('click', function(){ try{ var a=document.createElement('a'); a.href=ch2.toBase64Image(); a.download='sae-report-delta-vs-0.png'; a.click(); }catch(e){} });
+}
+
 function rpRenderComparison(){
   var el=document.getElementById('rp-compare'); if(!el) return;
   var cmp=_rpState.compare;
@@ -5326,6 +5525,7 @@ function rpGoStep(step){
   });
   var target = document.getElementById(map[_rpCurrentStep] || 'rp-stepbar');
   if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+  if(_rpCurrentStep==='report'){ try{ rpRenderReportPage(); }catch(e){} }
   rpUpdateStepNav();
 }
 function rpStepNext(){
