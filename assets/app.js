@@ -504,7 +504,34 @@
     // ══════════════════════════════════════════════════════════
     // DOWNLOAD HELPER
     // ══════════════════════════════════════════════════════════
+    // A7: every export/report/print carries this header.
+    function a7Disclaimer() {
+        var m = (SAE_K && SAE_K.meta) ? SAE_K.meta : null;
+        var d = (m && m.disclaimer) || 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
+        var n = (m && m.defaultsNote) || 'Default scenario values are defaults, not calibrated field measurements.';
+        return d + ' ' + n;
+    }
+    function a7Stamp(content, filename) {
+        var ext = String(filename || '').split('.').pop().toLowerCase();
+        var txt = a7Disclaimer();
+        if (ext === 'json' || ext === 'geojson') {
+            try {
+                var o = JSON.parse(content);
+                o._disclaimer = txt;
+                return JSON.stringify(o, null, 2);
+            } catch (e) { return content; }
+        }
+        if (ext === 'xml') {
+            var c = '<!-- ' + txt.replace(/--/g, '- -') + ' -->';
+            return /^<\?xml[^>]*\?>/.test(content)
+                ? content.replace(/^(<\?xml[^>]*\?>)/, '$1\n' + c)
+                : c + '\n' + content;
+        }
+        if (ext === 'csv' || ext === 'py' || ext === 'txt') return '# ' + txt + '\n' + content;
+        return txt + '\n' + content;
+    }
     function downloadFile(content, filename, mime) {
+        content = a7Stamp(content, filename);
         var blob = new Blob([content], { type: mime });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
@@ -2717,6 +2744,7 @@ function renderSSAMHotspots() {
 }
 // ══════════════════ EXPORT & SHARE STATE ENGINE ══════════════════
 function _dl(name, text) {
+  text = a7Stamp(text, name);
   var b = new Blob([text], { type: 'text/plain;charset=utf-8' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = name; a.click();
@@ -2738,8 +2766,9 @@ function exportVISSIM() {
 function exportReport() {
   if (!window.jspdf || !jspdf.jsPDF) { showToast('PDF library not loaded'); return; }
   var doc = new jspdf.jsPDF();
-  var y = 18;
-  doc.setFontSize(16); doc.text('SAE AutoSim Hub - Simulation Report', 14, y); y += 8;
+  var y = 14;
+  doc.setFontSize(8); doc.setTextColor(150); doc.text(a7Disclaimer(), 14, 9, { maxWidth: 182 });
+  doc.setFontSize(16); doc.setTextColor(0); doc.text('SAE AutoSim Hub - Simulation Report', 14, y); y += 8;
   doc.setFontSize(9); doc.setTextColor(110);
   doc.text(new Date().toLocaleString(), 14, y); y += 10; doc.setTextColor(0);
   doc.setFontSize(11);
@@ -3022,6 +3051,9 @@ function generatePDFReport() {
     var doc = new (window.jspdf.jsPDF || jspdf.jsPDF)({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     var pageWidth = doc.internal.pageSize.getWidth();
     var y = 20;
+    doc.setFontSize(8); doc.setTextColor(150);
+    doc.text(a7Disclaimer(), pageWidth / 2, 12, { align: 'center', maxWidth: pageWidth - 30 });
+    doc.setTextColor(0);
     doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
     doc.text('SAE AutoSim Hub — Simulation Report', pageWidth / 2, y, { align: 'center' });

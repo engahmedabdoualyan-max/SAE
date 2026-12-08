@@ -30,7 +30,9 @@
       version: '1.0.0',
       buildDate: '2026-12-08',
       license: 'ISC',
-      repo: 'https://github.com/engahmedabdoualyan-max/SAE'
+      repo: 'https://github.com/engahmedabdoualyan-max/SAE',
+      disclaimer: 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.',
+      defaultsNote: 'Default scenario values are defaults, not calibrated field measurements.'
     },
 
     capacity: {

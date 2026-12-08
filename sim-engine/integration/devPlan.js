@@ -14,6 +14,14 @@
 
 const LS_KEY = 'sae-dev-plan-v1';
 
+/* A7: shared disclaimer for every development-plan export/print view. */
+function a7Text() {
+  const m = (typeof globalThis !== 'undefined' && globalThis.SAE_CONSTANTS && globalThis.SAE_CONSTANTS.meta) || null;
+  const d = (m && m.disclaimer) || 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
+  const n = (m && m.defaultsNote) || 'Default scenario values are defaults, not calibrated field measurements.';
+  return d + ' ' + n;
+}
+
 /* ── القالب الافتراضي: أقسام و KPIs ─────────────────────────────────── */
 const template = {
   horizon: 3,
@@ -842,7 +850,7 @@ function selectChartDept(id) {
 function exportCSV() {
   const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
   const header = ['department', 'key', 'unit', 'current', 'M1', 'M2', 'M3', 'A1', 'A2', 'A3', 'delta_final', 'ontrack'];
-  const lines = [header.join(',')];
+  const lines = ['# ' + a7Text(), header.join(',')];
   plan.departments.forEach((d) => {
     d.kpis.forEach((k) => {
       const last = k.targets[k.targets.length - 1];
@@ -1798,7 +1806,7 @@ function cancelRoadForm() {
 function exportReport() {
   const rep = roadReport();
   try {
-    const blob = new Blob([rep.text], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob(['# ' + a7Text() + '\n\n' + rep.text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2102,6 +2110,7 @@ function printablePlanHtml() {
     '<td class="pr-cell">' + (p.status === 'solved' ? '' : p.note) + '</td></tr>').join('');
   return '' +
     '<div id="printable-plan">' +
+    '  <div class="pp-head" style="font-size:11px;font-weight:normal">' + a7Text() + '</div>' +
     '  <div class="pp-head"><b>' + tr('dp_title') + '</b> · ' + tr('dp_mgmt_status') + ': <b>' + tr('dp_mgmt_st_' + m.status) + '</b></div>' +
     '  <table class="pp">' +
     '    <caption class="pp-caption">' + tr('dp_mgmt_tbl_summary') + '</caption>' +

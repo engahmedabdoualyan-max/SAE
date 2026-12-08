@@ -12,7 +12,19 @@
 
   /* ── Helpers ─────────────────────────────────────────────── */
 
+  function a7Text() {
+    var m = (typeof globalThis !== 'undefined' && globalThis.SAE_CONSTANTS && globalThis.SAE_CONSTANTS.meta) || null;
+    var d = (m && m.disclaimer) || 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
+    var n = (m && m.defaultsNote) || 'Default scenario values are defaults, not calibrated field measurements.';
+    return d + ' ' + n;
+  }
   function downloadText(filename, text, mime) {
+    var ext = String(filename || '').split('.').pop().toLowerCase();
+    if (ext === 'json' || ext === 'geojson') {
+      try { var o = JSON.parse(text); o._disclaimer = a7Text(); text = JSON.stringify(o, null, 2); } catch (e) {}
+    } else {
+      text = '# ' + a7Text() + '\n' + text;
+    }
     var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -41,6 +53,7 @@
     return JSON.stringify({
       label: label,
       exportedAt: new Date().toISOString(),
+      _disclaimer: a7Text(),
       source: "localStorage:'sae-scenarios'",
       count: getScenarios().length,
       scenarios: getScenarios()

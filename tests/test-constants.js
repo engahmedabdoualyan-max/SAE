@@ -85,6 +85,34 @@ async function run() {
     assert.ok(m[1].includes(high), `meth_s4e must contain ${high}`);
   });
 
+  await test('A7: every export path stamps the model disclaimer', () => {
+    const src = read('assets/app.js');
+    function fn(name) {
+      const i = src.indexOf('function ' + name + '(');
+      assert.ok(i >= 0, name + ' missing');
+      let j = src.indexOf('{', i), depth = 0;
+      for (let k = j; k < src.length; k++) {
+        if (src[k] === '{') depth++;
+        else if (src[k] === '}') { depth--; if (depth === 0) return src.slice(i, k + 1); }
+      }
+      throw new Error('unbalanced ' + name);
+    }
+    const sb = { SAE_K: K, Math, JSON, String };
+    vm.runInNewContext(fn('a7Disclaimer') + '\n' + fn('a7Stamp') + '\nthis.__stamp=a7Stamp;this.__disc=a7Disclaimer;', sb);
+    assert.ok(sb.__disc().includes('Not field-validated'));
+    assert.ok(sb.__stamp('a,b\n1,2', 'x.csv').startsWith('# Simulation model'));
+    const xml = sb.__stamp('<?xml version="1.0"?>\n<net/>', 'x.xml');
+    assert.ok(xml.startsWith('<?xml version="1.0"?>'));
+    assert.ok(xml.includes('<!-- Simulation model'));
+    const js = sb.__stamp('{"a":1}', 'x.json');
+    assert.ok(JSON.parse(js)._disclaimer.includes('Not field-validated'));
+    assert.ok(src.includes('a7Stamp(content, filename)'));
+    assert.ok(src.includes('doc.text(a7Disclaimer()'));
+    for (const f of ['sim-engine/integration/devPlan.js', 'sim-engine/integration/exportPanel.js', 'sim-engine/integration/simBridge.js', 'sim-engine/integration/wireUp.js']) {
+      assert.ok(/a7Text|_disclaimer|a7d/.test(read(f)), f + ' has no disclaimer');
+    }
+  });
+
   await test('A4: simulated panels do not claim live/feed/telemetry/Google', () => {
     const fsx = fs.readdirSync(path.join(repo, 'locales'));
     const bad = /\blive\b|feed active|telemetry|google/i;

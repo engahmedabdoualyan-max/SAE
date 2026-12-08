@@ -73,6 +73,19 @@ function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
 
 /** Trigger a browser download for text content. */
 export function downloadText(fileName, text, mime = 'text/plain') {
+  const m = (typeof globalThis !== 'undefined' && globalThis.SAE_CONSTANTS && globalThis.SAE_CONSTANTS.meta) || null;
+  const disc = ((m && m.disclaimer) || 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.')
+    + ' ' + ((m && m.defaultsNote) || 'Default scenario values are defaults, not calibrated field measurements.');
+  const ext = String(fileName || '').split('.').pop().toLowerCase();
+  if (ext === 'json' || ext === 'geojson') {
+    try { const o = JSON.parse(text); o._disclaimer = disc; text = JSON.stringify(o, null, 2); } catch (e) {}
+  } else if (ext === 'xml') {
+    text = /^<\?xml[^>]*\?>/.test(text)
+      ? text.replace(/^(<\?xml[^>]*\?>)/, '$1\n<!-- ' + disc + ' -->')
+      : '<!-- ' + disc + ' -->\n' + text;
+  } else if (ext === 'csv' || ext === 'py' || ext === 'txt') {
+    text = '# ' + disc + '\n' + text;
+  }
   if (typeof document === 'undefined') return;
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);

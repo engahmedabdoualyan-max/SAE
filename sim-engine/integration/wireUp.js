@@ -790,6 +790,10 @@
         return;
       }
       var doc = new JsPDF();
+      var a7m = (typeof globalThis !== 'undefined' && globalThis.SAE_CONSTANTS && globalThis.SAE_CONSTANTS.meta) || null;
+      var a7d = ((a7m && a7m.disclaimer) || 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.')
+        + ' ' + ((a7m && a7m.defaultsNote) || 'Default scenario values are defaults, not calibrated field measurements.');
+      doc.setFontSize(8); doc.setTextColor(150); doc.text(a7d, 20, 10, { maxWidth: 170 }); doc.setTextColor(0);
       doc.setFontSize(20);
       doc.text('SAE AutoSim Hub — Simulation Report', 20, 20);
       doc.setFontSize(12);
