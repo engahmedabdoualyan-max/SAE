@@ -271,6 +271,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### S2 — AV share step selector (main)
 - **Before:** Share selection was preset-only.
 - **After:** Added step-based AV share selector (5% step, 10% indicators/buttons) as main selector alongside presets editor. Single run/export uses chosen share; exact value shown in trace/report/export. Preset provides editable L1-L5 mix.
+- **Commit:** `d3cffc3`
+
+### T1 — Run ID includes mix hash; cache keyed by MPR+seed+mix
+- **Before:** Run ID/cache keyed by MPR+seed only; different L1-L5 mix could share same run.
+- **After:** Run ID includes short hash of L1-L5 mix (and weather if provided); cache key includes MPR+seed+mix+weather. Route planner passes mix/weather to engine run. "Short window, not a rate estimate" label remains near rear-end values.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

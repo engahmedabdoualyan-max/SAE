@@ -4695,7 +4695,7 @@ function _rpRunEngineOnCorridor(){
   } catch(e){}
   try {
     if (window.SAE_EngineRuns && typeof window.SAE_EngineRuns.run === 'function') {
-      run = window.SAE_EngineRuns.run(mpr, seed, { force: true });
+      run = window.SAE_EngineRuns.run(mpr, seed, { force: true, mix: {L1:mix.l1,L2:mix.l2,L3:mix.l3,L4:mix.l4,L5:mix.l5}, weather: c.weather || null });
     }
   } catch(e) {
     console.warn('SAE_EngineRuns.run failed', e);
@@ -4706,7 +4706,7 @@ function _rpRunEngineOnCorridor(){
   } catch(e){}
   // Fallback to cached/step engine run so speed/flow/vehicles are not n/a
   if(!run){
-    try{ if(window.SAE_EngineRuns && typeof window.SAE_EngineRuns.get==='function') run = window.SAE_EngineRuns.get(mpr) || window.SAE_EngineRuns.get((typeof engineStep==='function')?engineStep(mpr):mpr); }catch(e){}
+    try{ if(window.SAE_EngineRuns && typeof window.SAE_EngineRuns.get==='function') run = window.SAE_EngineRuns.get(mpr, seed, {L1:mix.l1,L2:mix.l2,L3:mix.l3,L4:mix.l4,L5:mix.l5}, c.weather||null) || window.SAE_EngineRuns.get(mpr, seed) || window.SAE_EngineRuns.get((typeof engineStep==='function')?engineStep(mpr):mpr); }catch(e){}
   }
 
   // Route-shape metrics from corridor geometry (traceable)

@@ -60,8 +60,22 @@
     }
     return (h >>> 0).toString(16);
   }
-  function runId(mpr, seed) {
-    return 'IDM-' + mpr + '-' + seed + '-' + hashString(VERSION + ':' + mpr + ':' + seed).slice(0, 6);
+  function mixKey(mix){
+    mix = mix || {};
+    var vals = ['L1','L2','L3','L4','L5','l1','l2','l3','l4','l5'];
+    // normalize to L1..L5
+    var l1 = +((mix.L1!=null?mix.L1:mix.l1)!=null?(mix.L1!=null?mix.L1:mix.l1):0);
+    var l2 = +((mix.L2!=null?mix.L2:mix.l2)!=null?(mix.L2!=null?mix.L2:mix.l2):0);
+    var l3 = +((mix.L3!=null?mix.L3:mix.l3)!=null?(mix.L3!=null?mix.L3:mix.l3):0);
+    var l4 = +((mix.L4!=null?mix.L4:mix.l4)!=null?(mix.L4!=null?mix.L4:mix.l4):0);
+    var l5 = +((mix.L5!=null?mix.L5:mix.l5)!=null?(mix.L5!=null?mix.L5:mix.l5):0);
+    return [l1,l2,l3,l4,l5].map(function(x){ return (isFinite(x)?(+x).toFixed(2):'0.00'); }).join(',');
+  }
+  function runId(mpr, seed, mix, weather) {
+    var mk = mixKey(mix || getSaeMix());
+    var wh = weather ? String(weather) : '';
+    var extra = mk + (wh?(':'+wh):'');
+    return 'IDM-' + mpr + '-' + seed + '-' + hashString(VERSION + ':' + mpr + ':' + seed + ':' + extra).slice(0, 6);
   }
   function mean(a) {
     var v = a.filter(function (x) { return typeof x === 'number' && isFinite(x); });
@@ -402,7 +416,10 @@
     opts = opts || {};
     mpr = stepOf(mpr);
     seed = (typeof seed === 'number') ? (seed | 0) : BASE_SEED;
-    var key = mpr + ':' + seed;
+    var mix = opts.mix || getSaeMix();
+    var weather = opts.weather || null;
+    var mk = mixKey(mix);
+    var key = mpr + ':' + seed + ':' + mk + ':' + (weather||'');
     if (CACHE[key] && !opts.force) return CACHE[key];
     var sim = root.SAE_Sim;
     if (!sim || typeof sim.createInstance !== 'function') return null;
@@ -416,7 +433,7 @@
       inst = sim.createInstance(made.canvas, getFleet(), getCorridors(), mpr,
         function (k) { lastKpi = k || lastKpi; });
       if (typeof inst.loadTemplate === 'function') inst.loadTemplate('ring');
-      if (typeof inst.setSaeMix === 'function') inst.setSaeMix(getSaeMix());
+      if (typeof inst.setSaeMix === 'function') inst.setSaeMix(mix);
       if (typeof inst.restart === 'function') inst.restart(seed);
       if (typeof inst.setTrails === 'function') inst.setTrails(false);
       for (var w = 0; w < WARMUP; w++) inst.tick(1);
@@ -468,10 +485,12 @@
       var co2 = co2N ? [co2W / co2N] : [];
       var nox = co2N ? [noxW / co2N] : [];
       var result = {
-        runId: runId(mpr, seed),
+        runId: runId(mpr, seed, mix, weather),
         seed: seed,
         mpr: mpr,
         requestedMpr: Number(mpr),
+        mix: mix,
+        weather: weather || null,
         engine: 'IDM engine (sim-engine/integration/fullIntegration.js)',
         engineVersion: VERSION,
         buildDate: BUILD_DATE,
@@ -509,21 +528,24 @@
     }
   }
 
-  function get(mpr, seed) {
+  function get(mpr, seed, mix, weather) {
     var step = stepOf(mpr);
     var s = (typeof seed === 'number') ? (seed | 0) : BASE_SEED;
-    return CACHE[step + ':' + s] || null;
+    var mk = mixKey(mix || getSaeMix());
+    var key = step + ':' + s + ':' + mk + ':' + (weather||'');
+    return CACHE[key] || CACHE[step + ':' + s] || null;
   }
 
-  function ensure(mpr, seed) {
+  function ensure(mpr, seed, mix, weather) {
     var step = stepOf(mpr);
     var s = (typeof seed === 'number') ? (seed | 0) : BASE_SEED;
-    var key = step + ':' + s;
+    var mk = mixKey(mix || getSaeMix());
+    var key = step + ':' + s + ':' + mk + ':' + (weather||'');
     if (CACHE[key] || PENDING[key]) return CACHE[key] || null;
     PENDING[key] = true;
     setTimeout(function () {
       PENDING[key] = false;
-      run(step, s);
+      run(step, s, {mix: mix || getSaeMix(), weather: weather || null});
     }, 0);
     return null;
   }
