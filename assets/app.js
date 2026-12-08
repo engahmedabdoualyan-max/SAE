@@ -3768,12 +3768,13 @@ function applyView(v) {
     document.body.classList.toggle('view-case', v === 'case');
     document.body.classList.toggle('view-route', v === 'route');
     var tm = document.getElementById('tab-main'), tc = document.getElementById('tab-case'), tr = document.getElementById('tab-route');
-    var base = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-sm font-extrabold border transition inline-flex items-center gap-1 whitespace-nowrap ';
-    var onCls = 'bg-cyan-100 text-slate-900 border-cyan-500 shadow-sm';
-    var offCls = 'bg-white text-slate-900 border-slate-400 hover:bg-slate-100';
-    if (tm) tm.className = base + (v === 'main' ? onCls : offCls);
-    if (tc) tc.className = base + (v === 'case' ? onCls : offCls);
-    if (tr) tr.className = base + (v === 'route' ? onCls : offCls);
+    // Route Planner = primary highlighted button
+    if (tr) tr.className = 'px-3 py-2 rounded-lg text-sm font-extrabold inline-flex items-center gap-1.5 border shadow-sm transition whitespace-nowrap ' + (v === 'route' ? 'bg-cyan-700 text-white border-cyan-800' : 'bg-cyan-600 text-white border-cyan-700 hover:bg-cyan-700');
+    // Tools menu items
+    var itemBase = 'w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center gap-2 ';
+    if (tm) tm.className = itemBase + (v === 'main' ? 'text-cyan-700 font-semibold bg-cyan-50' : 'text-slate-700');
+    if (tc) tc.className = itemBase + (v === 'case' ? 'text-cyan-700 font-semibold bg-cyan-50' : 'text-slate-700');
+    var toolsMenu = document.getElementById('tools-menu'); if (toolsMenu) toolsMenu.classList.add('hidden');
     try { localStorage.setItem('sae-view', v); } catch (e) {}
 }
 function setView(v) {
@@ -5246,6 +5247,7 @@ var _rpHelp = { lang:'en', kind:'howto' };
 function rpHelpLang(lang){ _rpHelp.lang=lang; rpShowHelp(_rpHelp.kind); }
 function rpCloseHelp(){ var m=document.getElementById('rp-help-modal'); if(m) m.classList.add('hidden'); }
 function rpShowHelp(kind){
+  var _tm=document.getElementById('tools-menu'); if(_tm) _tm.classList.add('hidden');
   _rpHelp.kind = kind || _rpHelp.kind || 'howto';
   var lang=_rpHelp.lang||'en';
   var title=document.getElementById('rp-help-title');
@@ -5443,7 +5445,21 @@ function getActiveCalibration(){ return _calActive; }
 function toggleMoreMenu() {
     var m = document.getElementById('more-menu');
     if (m) m.classList.toggle('hidden');
+    var t = document.getElementById('tools-menu'); if(t) t.classList.add('hidden');
 }
+function toggleToolsMenu() {
+    var m = document.getElementById('tools-menu');
+    if (m) m.classList.toggle('hidden');
+    var more = document.getElementById('more-menu'); if(more) more.classList.add('hidden');
+}
+document.addEventListener('click', function(e){
+  var toolsBtn=document.getElementById('tools-btn');
+  var toolsMenu=document.getElementById('tools-menu');
+  if(toolsMenu && toolsBtn && !toolsBtn.contains(e.target) && !toolsMenu.contains(e.target)) toolsMenu.classList.add('hidden');
+  var moreBtn=document.getElementById('more-btn');
+  var moreMenu=document.getElementById('more-menu');
+  if(moreMenu && moreBtn && !moreBtn.contains(e.target) && !moreMenu.contains(e.target)) moreMenu.classList.add('hidden');
+});
 
 // ─── 2b. MOBILE NAVIGATION DRAWER ───
 function toggleMobileNav() {

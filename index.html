@@ -133,24 +133,25 @@
     <!-- Header -->
     <header id="site-header" class="bg-white/95 backdrop-blur shadow-sm sticky top-0 z-50 border-b border-slate-100">
         <div class="container mx-auto px-4 py-2">
-            <div class="flex items-center justify-between gap-2 gap-y-2 flex-wrap lg:flex-nowrap">
-                <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+            <div class="flex items-center justify-between gap-3 h-14">
+                <a href="#hero" class="flex items-center gap-2.5 shrink-0 group min-w-0">
                     <div class="relative w-9 h-9 shrink-0">
                         <div class="gear-rotate absolute inset-0 flex items-center justify-center"><i class="fas fa-cog text-xl text-slate-300 group-hover:text-slate-400 transition"></i></div>
                         <div class="absolute inset-0 flex items-center justify-center"><i class="fas fa-road text-base text-primary"></i></div>
                     </div>
-                    <div class="leading-tight">
-                        <h1 class="header-title text-[17px] font-extrabold tracking-tight text-slate-800">SAE <span class="text-primary">AutoSim</span> Hub</h1>
-                        <p class="header-sub text-[10px] text-slate-400 hidden lg:block" data-key="m">Traffic simulation researchers worldwide</p>
+                    <div class="leading-tight min-w-0">
+                        <h1 class="header-title text-[17px] font-extrabold tracking-tight text-slate-800 whitespace-nowrap">SAE <span class="text-primary">AutoSim</span> Hub</h1>
+                        <p class="header-sub text-[10px] text-slate-400 hidden xl:block truncate" data-key="m">Traffic simulation researchers worldwide</p>
                     </div>
                 </a>
-                <nav class="hidden lg:flex items-center gap-4">
-                    <a href="#hero" class="nav-link text-sm font-medium" data-key="nav_home">Home</a>
-                    <a href="#sim" class="nav-link text-sm font-medium" data-key="nav_sim">Simulation</a>
-                    <a href="#fleets" class="nav-link text-sm font-medium" data-key="nav_fleet">Fleet</a>
-                    <a href="#comparison" class="nav-link text-sm font-medium" data-key="nav_compare">Compare</a>
+
+                <nav class="hidden lg:flex items-center gap-5 flex-1 justify-center min-w-0">
+                    <a href="#hero" class="nav-link text-sm font-medium whitespace-nowrap" data-key="nav_home">Home</a>
+                    <a href="#sim" class="nav-link text-sm font-medium whitespace-nowrap" data-key="nav_sim">Simulation</a>
+                    <a href="#fleets" class="nav-link text-sm font-medium whitespace-nowrap" data-key="nav_fleet">Fleet</a>
+                    <a href="#comparison" class="nav-link text-sm font-medium whitespace-nowrap" data-key="nav_compare">Compare</a>
                     <div class="relative">
-                        <button data-call-click="toggleMoreMenu" id="more-btn" aria-expanded="false" aria-haspopup="true" class="nav-link text-sm font-medium"><span data-key="nav_more">More</span> <span aria-hidden="true">▾</span></button>
+                        <button data-call-click="toggleMoreMenu" id="more-btn" aria-expanded="false" aria-haspopup="true" class="nav-link text-sm font-medium whitespace-nowrap"><span data-key="nav_more">More</span> <span aria-hidden="true">▾</span></button>
                         <div id="more-menu" class="hidden absolute right-0 top-full mt-2 w-44 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-[60]">
                             <a href="#math" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">🧮 <span data-key="nav_math">Math Models</span></a>
                             <a href="#country-hub" class="block px-4 py-2 text-sm hover:bg-slate-50" data-call-click="menuGo">🌍 <span data-key="nav_countries">Countries</span></a>
@@ -160,20 +161,30 @@
                         </div>
                     </div>
                 </nav>
-                <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
+
+                <div class="flex items-center gap-2 shrink-0">
                     <button id="mobile-menu-btn" data-call-click="toggleMobileNav" aria-label="Open menu" class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition"><i class="fas fa-bars"></i></button>
-                    <div id="view-tabs" class="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200 overflow-x-auto max-w-full">
-                        <button data-call-click="setView" data-args='["main"]' id="tab-main" title="Main reference" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-cyan-100 text-slate-900 border border-cyan-500 shadow-sm transition">📚 <span data-key="tab_main">Reference</span></button>
-                        <button data-call-click="setView" data-args='["case"]' id="tab-case" title="Ring Road case study" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🛣️ <span data-key="tab_case">Case Study</span></button>
-                        <button data-call-click="setView" data-args='["route"]' id="tab-route" title="Route Planner" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🗺️ <span data-key="tab_route">Route Planner</span></button>
+
+                    <button data-call-click="setView" data-args='["route"]' id="tab-route" title="Route Planner" class="px-3 py-2 rounded-lg text-sm font-extrabold inline-flex items-center gap-1.5 bg-cyan-600 text-white border border-cyan-700 hover:bg-cyan-700 shadow-sm transition whitespace-nowrap">🗺️ <span data-key="tab_route">Route Planner</span></button>
+
+                    <div class="relative">
+                        <button data-call-click="toggleToolsMenu" id="tools-btn" aria-expanded="false" aria-haspopup="true" class="px-3 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition whitespace-nowrap">
+                            <i class="fas fa-toolbox text-slate-500"></i><span>Tools</span><span aria-hidden="true" class="text-slate-400">▾</span>
+                        </button>
+                        <div id="tools-menu" class="hidden absolute right-0 top-full mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-[60]">
+                            <button data-call-click="setView" data-args='["main"]' id="tab-main" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-slate-700 flex items-center gap-2">📚 <span data-key="tab_main">Reference</span></button>
+                            <button data-call-click="setView" data-args='["case"]' id="tab-case" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-slate-700 flex items-center gap-2">🛣️ <span data-key="tab_case">Case Study</span></button>
+                            <hr class="my-1 border-slate-100">
+                            <button data-call-click="rpShowHelp" data-args='["howto"]' class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-slate-700 flex items-center gap-2">❓ <span>How to Use</span></button>
+                            <button data-call-click="rpShowHelp" data-args='["code"]' class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-slate-700 flex items-center gap-2">💻 <span>Code</span></button>
+                        </div>
                     </div>
-                    
-                    <button data-call-click="rpShowHelp" data-args='["howto"]' class="px-2 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50" title="How to Use">How to Use</button>
-                    <button data-call-click="rpShowHelp" data-args='["code"]' class="px-2 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50" title="Code Explanation">Code</button>
-                    <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition"><span id="theme-icon">🌙</span></button>
-                    <select id="lang-select" aria-label="Language" data-call-change="setLanguage" data-pass-value class="border border-slate-200 rounded-lg px-1.5 py-2 text-sm bg-white cursor-pointer min-w-[48px] max-w-full hover:border-slate-300 transition">
+
+                    <select id="lang-select" aria-label="Language" data-call-change="setLanguage" data-pass-value class="border border-slate-200 rounded-lg px-2 py-2 text-sm bg-white cursor-pointer min-w-[118px] max-w-[140px] hover:border-slate-300 transition">
                         <option value="en" selected>🇬🇧 English</option><option value="ar" >🇪🇬 العربية</option><option value="ru" >🇷🇺 Русский</option><option value="hi" >🇮🇳 हिन्दी</option><option value="de" >🇩🇪 Deutsch</option><option value="zh" >🇨🇳 中文</option><option value="ja" >🇯🇵 日本語</option><option value="ko" >🇰🇷 한국어</option><option value="fr" >🇫🇷 Français</option>
                     </select>
+
+                    <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition shrink-0"><span id="theme-icon">🌙</span></button>
                 </div>
             </div>
         </div>

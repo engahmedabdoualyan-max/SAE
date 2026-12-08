@@ -276,6 +276,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### T1 — Run ID includes mix hash; cache keyed by MPR+seed+mix
 - **Before:** Run ID/cache keyed by MPR+seed only; different L1-L5 mix could share same run.
 - **After:** Run ID includes short hash of L1-L5 mix (and weather if provided); cache key includes MPR+seed+mix+weather. Route planner passes mix/weather to engine run. "Short window, not a rate estimate" label remains near rear-end values.
+- **Commit:** `e5cab9f`
+
+### H6 — Header redesign (product-grade)
+- **Before:** Header crowded/wrapping (tabs + How to Use/Code buttons + lang + theme + nav) and could overflow on smaller widths.
+- **After:** One clean row: logo+name left, main nav center, right group with highlighted Route Planner primary button, Tools dropdown (Reference, Case Study, How to Use, Code), language dropdown (flag+name), theme toggle. Nav collapses to mobile menu on <lg while language/theme remain visible. RTL/dark compatible; existing links/IDs preserved.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening
