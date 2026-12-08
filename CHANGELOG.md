@@ -186,6 +186,13 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Example file contains only EXAMPLE ONLY fake placeholders; UI labels uploaded values as user supplied, not verified by platform.
 - **Commit:** (this commit)
 
+## Live review v38 fixes (2026-12-08)
+
+### V38-1 — Upload/import file handlers received no event
+- **Before:** Delegated `change` handler passed `[el.value]`/args only; file inputs (`cal-upload`, `rp-import`) called handlers with no File event, so selecting a file did nothing.
+- **After:** Delegation passes the change event for file inputs (and `data-pass-event`), so real file selection reaches `calibrationUpload()` / `rpImportPresets()`.
+- **Commit:** (this commit)
+
 ## Assumptions / placeholders / unverified
 - Engine results are **simulation outputs** from the bundled IDM model and assumed FLEET parameters; not field-validated.
 - TTC/PET thresholds and several parameters remain **assumed** (shown in constants/register/UI where relevant).

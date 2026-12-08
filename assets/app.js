@@ -3743,7 +3743,14 @@ function saeCloseSandboxOnOverlay(e, el) {
             var fnName = el.getAttribute(attr);
             var fn = window[fnName];
             if (typeof fn !== 'function') { console.warn('[delegation] missing:', fnName); return; }
-            var args = el.hasAttribute('data-pass-value') ? [el.value] : argsOf(el);
+            var args;
+            if (el.hasAttribute('data-pass-event') || (el.tagName === 'INPUT' && el.type === 'file')) {
+                args = [e];
+            } else if (el.hasAttribute('data-pass-value')) {
+                args = [el.value];
+            } else {
+                args = argsOf(el);
+            }
             fn.apply(el, args);
         });
     });
