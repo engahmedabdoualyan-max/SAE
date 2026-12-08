@@ -28,6 +28,7 @@ const FILES = [
   'test-route-planner-r1.js',
   'test-route-planner-r2.js',
   'test-route-planner-r3.js',
+  'test-route-planner-g2.js',
 ];
 
 async function main() {

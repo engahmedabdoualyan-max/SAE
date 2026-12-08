@@ -1838,6 +1838,9 @@
                         <button type="button" data-call-click="rpSetLayer" data-args='["osm"]' id="rp-layer-osm" class="px-2 py-1.5 rounded border text-xs font-bold bg-cyan-50 border-cyan-300 text-cyan-800">Map</button>
                         <button type="button" data-call-click="rpSetLayer" data-args='["satellite"]' id="rp-layer-satellite" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Satellite</button>
                         <button type="button" data-call-click="rpSetLayer" data-args='["dark"]' id="rp-layer-dark" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Dark</button>
+                        <span class="mx-1 self-center text-slate-300">|</span>
+                        <label class="inline-flex items-center gap-1 text-xs text-slate-600 ml-1"><input type="checkbox" id="rp-show-brt" data-call-change="rpToggleBrt"> Show BRT lane</label>
+                        <button type="button" data-call-click="rpLoadRingNetwork" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Load Ring network</button>
                     </div>
                     <div id="rp-map" style="height:420px;border-radius:12px;" class="bg-slate-100"></div>
                     <div class="mt-2 text-[11px] text-slate-400" id="rp-map-attr">Map: © OpenStreetMap contributors (Leaflet). Route geometry: OSRM (when available).</div>

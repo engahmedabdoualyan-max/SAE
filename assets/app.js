@@ -4045,19 +4045,23 @@ function rpHandleMapClick(latlng){
 }
 function rpSetOrigin(latlng){
   if(_rpState.origin && _rpState.origin.marker) try{_rpState.map.removeLayer(_rpState.origin.marker);}catch(e){}
-  var m=_rpMakeMarker(latlng,'origin','#22c55e');
-  _rpState.origin={lat:latlng.lat,lng:latlng.lng,marker:m,display:_rpPointLabel(latlng)};
+  var snapped = (typeof rpMaybeSnap==='function') ? rpMaybeSnap(latlng,'origin') : {lat:latlng.lat,lng:latlng.lng,snap:null};
+  var use = {lat:snapped.lat,lng:snapped.lng};
+  var m=_rpMakeMarker(use,'origin','#22c55e');
+  _rpState.origin={lat:use.lat,lng:use.lng,marker:m,display:_rpPointLabel(use), snap: snapped.snap||null};
   rpSyncPointFields();
-  rpSetStatus('Origin set: '+_rpPointLabel(latlng));
+  if(!(snapped.snap)) rpSetStatus('Origin set: '+_rpPointLabel(use));
   if(!_rpState.destination) rpSetTool('destination');
   rpMaybeAutoRoute();
 }
 function rpSetDestination(latlng){
   if(_rpState.destination && _rpState.destination.marker) try{_rpState.map.removeLayer(_rpState.destination.marker);}catch(e){}
-  var m=_rpMakeMarker(latlng,'destination','#ef4444');
-  _rpState.destination={lat:latlng.lat,lng:latlng.lng,marker:m,display:_rpPointLabel(latlng)};
+  var snapped = (typeof rpMaybeSnap==='function') ? rpMaybeSnap(latlng,'destination') : {lat:latlng.lat,lng:latlng.lng,snap:null};
+  var use = {lat:snapped.lat,lng:snapped.lng};
+  var m=_rpMakeMarker(use,'destination','#ef4444');
+  _rpState.destination={lat:use.lat,lng:use.lng,marker:m,display:_rpPointLabel(use), snap: snapped.snap||null};
   rpSyncPointFields();
-  rpSetStatus('Destination set: '+_rpPointLabel(latlng));
+  if(!(snapped.snap)) rpSetStatus('Destination set: '+_rpPointLabel(use));
   rpMaybeAutoRoute();
 }
 function rpAddWaypoint(latlng){
@@ -4219,6 +4223,15 @@ function rpBuildCorridor(){
   var lanesStatus = (tags && tags.lanes!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
   var speedSrc = (tags && tags.maxspeed!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
   var speedStatus = (tags && tags.maxspeed!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
+  // G2: if route snapped to Ring network, prefer network edge properties
+  var snapA = _rpState.origin && _rpState.origin.snap;
+  var snapB = _rpState.destination && _rpState.destination.snap;
+  var ringEdge = (snapA && snapA.edge) ? snapA.edge : ((snapB && snapB.edge) ? snapB.edge : null);
+  var onRing = !!(snapA && snapB && ringEdge);
+  if(onRing){
+    if(ringEdge.lanes!=null && isFinite(+ringEdge.lanes)){ lanes = +ringEdge.lanes; lanesSrc='SUMO ring network (ring.json)'; lanesStatus='from ring network (SUMO export)'; var le=document.getElementById('rp-lanes'); if(le) le.value=String(lanes); }
+    if(ringEdge.speed_kmh!=null && isFinite(+ringEdge.speed_kmh)){ speedKmh = +ringEdge.speed_kmh; speedSrc='SUMO ring network (ring.json)'; speedStatus='from ring network (SUMO export)'; var se=document.getElementById('rp-speed'); if(se) se.value=String(speedKmh); }
+  }
   var roadTypeSrc = (tags && tags.highway) ? 'derived from OSM highway tag ('+tags.highway+')' : 'assumed (user/default)';
   var roadTypeStatus = (tags && tags.highway) ? 'derived (OSM)' : 'assumed';
   var assumptions=[
@@ -4240,8 +4253,9 @@ function rpBuildCorridor(){
     direction:direction,
     weather:weather,
     gradePct:0,
+    ringNetwork: onRing ? {used:true, edgeId:(ringEdge&&ringEdge.id)||null, direction:(ringEdge&&ringEdge.direction)||null, kind:(ringEdge&&ringEdge.kind)||null, source:'SUMO ring network (ring.json)'} : {used:false},
     assumptions:assumptions,
-    source:{geometry:'OSRM route geometry + haversine length', routing:'OSRM public demo', geocoding:'Nominatim/OpenStreetMap'}
+    source:{geometry:'OSRM route geometry + haversine length', routing:'OSRM public demo', geocoding:'Nominatim/OpenStreetMap', ringNetwork: onRing?'SUMO ring network export (ring.json)':'not used (OSM/OSRM fallback)'}
   };
   rpRenderCorridor();
   if(_rpTrafficMode()==='auto') rpDeriveTrafficDefaults(); else rpRenderBaselineSummary();
@@ -4264,9 +4278,162 @@ function rpRenderCorridor(){
     + '<div><span class="text-slate-500">Road type:</span> <b>'+_rpEsc(c.roadType||'urban')+'</b> <span class="text-[10px] text-slate-400">'+srcLabel(rtA)+'</span></div>'
     + '<div><span class="text-slate-500">Direction:</span> <b>'+_rpEsc(c.direction||'two-way')+'</b> <span class="text-[10px] text-slate-400">'+srcLabel(dirA)+'</span></div>'
     + '<div><span class="text-slate-500">Weather:</span> <b>'+_rpEsc(c.weather||'clear')+'</b> <span class="text-[10px] text-slate-400">'+srcLabel(wA)+'</span></div>'
-    + '<div><span class="text-slate-500">Grade:</span> <b>'+c.gradePct+' %</b> <span class="text-amber-600">(assumed)</span></div>'
-    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'.</div>';
+    + '<div><span class="text-slate-500">Grade:</span> <b>'+c.gradePct+' %</b> <span class="text-amber-600">(assumed; no elevation data)</span></div>'
+    + ((c.ringNetwork&&c.ringNetwork.used)?('<div><span class="text-slate-500">Ring network:</span> <b>'+_rpEsc(c.ringNetwork.edgeId||'matched')+'</b> <span class="text-emerald-700">(SUMO ring.json, no elevation)</span></div>'):'')
+    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'; ring='+_rpEsc((c.source&&c.source.ringNetwork)||'not used')+'.</div>';
 }
+
+// ─── G2: Real Ring Road network (SUMO export) ───
+function _rpRingNormalize(raw){
+  // Accept GeoJSON FeatureCollection or {edges:[...]} / array.
+  var feats = [];
+  if(!raw) return feats;
+  if(raw.type==='FeatureCollection' && Array.isArray(raw.features)){
+    feats = raw.features.map(function(f){
+      var p=f.properties||{};
+      var g=f.geometry||{};
+      var coords = [];
+      if(g.type==='LineString') coords = g.coordinates||[];
+      else if(g.type==='MultiLineString') coords = (g.coordinates&&g.coordinates[0])||[];
+      return {
+        id: p.id || p.edge_id || p.name || '',
+        direction: p.direction || p.dir || '',
+        kind: p.kind || p.type || 'mainline',
+        lanes: (p.lanes!=null?+p.lanes:null),
+        length_m: (p.length_m!=null?+p.length_m:(p.length!=null?+p.length:null)),
+        speed_kmh: (p.speed_kmh!=null?+p.speed_kmh:(p.speed!=null?+p.speed:(p.speed_mps!=null?+p.speed_mps*3.6:null))),
+        from: p.from || '',
+        to: p.to || '',
+        curvature: p.curvature,
+        coords: coords.map(function(c){ return [c[1],c[0]]; }) // [lat,lng]
+      };
+    });
+  } else {
+    var edges = Array.isArray(raw) ? raw : (raw.edges || raw.segments || []);
+    feats = edges.map(function(p){
+      var coords = p.shape || p.coords || p.geometry || [];
+      if(coords.length && typeof coords[0]==='object' && !Array.isArray(coords[0])){
+        coords = coords.map(function(pt){ return [pt.lon!=null?pt.lon:pt.x, pt.lat!=null?pt.lat:pt.y]; });
+      }
+      // coords may be [lat,lng] or [lon,lat]; heuristic: Egypt lat ~30, lon ~31
+      var norm = coords.map(function(c){
+        if(!Array.isArray(c)||c.length<2) return null;
+        var a=+c[0], b=+c[1];
+        if(Math.abs(a)<=90 && Math.abs(b)>90) return [a,b];
+        if(Math.abs(a)>90 && Math.abs(b)<=90) return [b,a]; // [lon,lat]
+        // both plausible: assume [lon,lat] (GeoJSON)
+        return [b,a];
+      }).filter(Boolean);
+      return {
+        id: p.id || p.edge_id || '',
+        direction: p.direction || p.dir || '',
+        kind: p.kind || p.type || 'mainline',
+        lanes: (p.lanes!=null?+p.lanes:null),
+        length_m: (p.length_m!=null?+p.length_m:(p.length!=null?+p.length:null)),
+        speed_kmh: (p.speed_kmh!=null?+p.speed_kmh:(p.speed!=null?+p.speed:(p.speed_mps!=null?+p.speed_mps*3.6:null))),
+        from: p.from || '', to: p.to || '', curvature: p.curvature,
+        coords: norm
+      };
+    });
+  }
+  return feats.filter(function(e){ return e.coords && e.coords.length>=2; });
+}
+async function rpLoadRingNetwork(){
+  if(_rpState.ringNetwork && _rpState.ringNetwork.edges && _rpState.ringNetwork.edges.length){
+    rpRenderRingNetwork();
+    rpSetStatus('Ring network already loaded ('+_rpState.ringNetwork.edges.length+' edges).');
+    return _rpState.ringNetwork;
+  }
+  rpSetStatus('Loading Ring Road network (static asset)...');
+  var urls = ['/assets/data/ring.json', '/assets/data/ring.geojson'];
+  var raw=null, used=null;
+  for(var i=0;i<urls.length;i++){
+    try{
+      var resp = await fetch(urls[i], {cache:'no-store'});
+      if(!resp.ok) continue;
+      raw = await resp.json(); used = urls[i]; break;
+    }catch(e){ /* try next */ }
+  }
+  if(!raw){
+    rpSetStatus('Ring network asset not found (assets/data/ring.json). Overpass/OSM fallback remains active.', true);
+    return null;
+  }
+  var edges = _rpRingNormalize(raw);
+  _rpState.ringNetwork = { edges: edges, source: used, rawKind: raw.type || (Array.isArray(raw)?'array':'object') };
+  rpRenderRingNetwork();
+  rpSetStatus('Ring network loaded: '+edges.length+' edges ('+used+'). No elevation/grades.');
+  return _rpState.ringNetwork;
+}
+function rpToggleBrt(){ rpRenderRingNetwork(); }
+function rpRenderRingNetwork(){
+  rpEnsureMap(); if(!_rpState.map) return;
+  var net=_rpState.ringNetwork;
+  if(!_rpState.ringLayers) _rpState.ringLayers=[];
+  _rpState.ringLayers.forEach(function(l){ try{ _rpState.map.removeLayer(l); }catch(e){} });
+  _rpState.ringLayers=[];
+  if(!net || !net.edges || !net.edges.length) return;
+  var showBrt = !!(document.getElementById('rp-show-brt') && document.getElementById('rp-show-brt').checked);
+  net.edges.forEach(function(edge){
+    var kind = String(edge.kind||'mainline').toLowerCase();
+    if(kind==='brt_lane' && !showBrt) return;
+    var color = '#16a34a'; // mainline
+    if(kind==='on-ramp' || kind==='on_ramp' || kind==='onramp') color='#2563eb';
+    if(kind==='off-ramp' || kind==='off_ramp' || kind==='offramp') color='#ea580c';
+    if(kind==='brt_lane') color='#9333ea';
+    var line = L.polyline(edge.coords, {color:color, weight: kind==='brt_lane'?3:4, opacity:0.8});
+    line.__rpEdge = edge;
+    line.on('click', function(ev){
+      var e=edge;
+      var html = '<div style="font-size:12px;line-height:1.4">'
+        +'<b>Edge</b>: '+_rpEsc(e.id||'-')+'<br>'
+        +'<b>Direction</b>: '+_rpEsc(e.direction||'-')+'<br>'
+        +'<b>Kind</b>: '+_rpEsc(e.kind||'-')+'<br>'
+        +'<b>Lanes</b>: '+_rpEsc(e.lanes!=null?e.lanes:'n/a')+'<br>'
+        +'<b>Length</b>: '+_rpEsc(e.length_m!=null?(+e.length_m).toFixed(1)+' m':'n/a')+'<br>'
+        +'<b>Speed</b>: '+_rpEsc(e.speed_kmh!=null?(+e.speed_kmh).toFixed(1)+' km/h':'n/a')+'<br>'
+        +'<b>From/To</b>: '+_rpEsc((e.from||'-')+' → '+(e.to||'-'))+'<br>'
+        +'<span style="color:#64748b">Source: SUMO network export (ring.json). No elevation.</span></div>';
+      L.popup().setLatLng(ev.latlng).setContent(html).openOn(_rpState.map);
+    });
+    line.addTo(_rpState.map);
+    _rpState.ringLayers.push(line);
+  });
+}
+function _rpSnapToRing(latlng){
+  var net=_rpState.ringNetwork;
+  if(!net || !net.edges || !net.edges.length || !latlng) return null;
+  var best=null, bestD=Infinity, bestEdge=null;
+  for(var i=0;i<net.edges.length;i++){
+    var e=net.edges[i]; var cs=e.coords;
+    for(var j=0;j<cs.length-1;j++){
+      var p=_rpClosestPointOnSeg(latlng, {lat:cs[j][0],lng:cs[j][1]}, {lat:cs[j+1][0],lng:cs[j+1][1]});
+      var d=_rpHaversineM(latlng.lat,latlng.lng,p.lat,p.lng);
+      if(d<bestD){ bestD=d; best=p; bestEdge=e; }
+    }
+  }
+  // threshold 250m
+  if(best && bestD<=250) return {lat:best.lat,lng:best.lng, distM:bestD, edge:bestEdge, snapped:true};
+  return null;
+}
+function _rpClosestPointOnSeg(p,a,b){
+  // approximate in local meters
+  var lat=p.lat*Math.PI/180;
+  var kx=111320*Math.cos(lat), ky=110540;
+  var ax=a.lng*kx, ay=a.lat*ky, bx=b.lng*kx, by=b.lat*ky, px=p.lng*kx, py=p.lat*ky;
+  var dx=bx-ax, dy=by-ay, len2=dx*dx+dy*dy;
+  var t=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;
+  t=Math.max(0,Math.min(1,t));
+  return {lat:a.lat + (b.lat-a.lat)*t, lng:a.lng + (b.lng-a.lng)*t};
+}
+function rpMaybeSnap(latlng, role){
+  var snap=_rpSnapToRing(latlng);
+  if(snap){
+    rpSetStatus((role==='origin'?'Origin':'Destination')+' snapped to Ring network ('+snap.distM.toFixed(0)+' m, edge '+(snap.edge.id||'-')+').');
+    return {lat:snap.lat, lng:snap.lng, snap:snap};
+  }
+  return {lat:latlng.lat, lng:latlng.lng, snap:null};
+}
+
 function rpBuildOsmXmlFromRoute(){
   var rt=_rpState.route, c=_rpState.corridor; if(!rt||!c) return null;
   // Build a minimal OSM XML so we can feed the corridor to the existing OSM import (imports/osm.js).

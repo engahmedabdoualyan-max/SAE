@@ -206,11 +206,19 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R3 — Traffic data block (Manual/Automatic) + Baseline summary
 - **Before:** No traffic baseline inputs.
 - **After:** Added traffic data block (density, peak hour volume, avg speed, travel time, accident rate, CO2, fuel) with Manual (user input) / Automatic (assumed derived from road type/lanes/speed; not measured) modes, source labels, baseline summary (0% AV), and wiring into run/trace/export/print.
-- **Commit:** (this commit)
+- **Commit:** `c49753c`
 
 ### G1 — Geocode cache + Photon fallback
 - **Before:** Nominatim only, no cache/fallback.
 - **After:** Added in-memory cache, 1 req/s rate limit kept, Photon fallback when Nominatim fails/no result; source stored.
+- **Commit:** `c49753c`
+
+## G2 real ring geometry
+
+### G2 — SUMO ring network asset integration
+- **Before:** No real Ring Road network geometry layer; routing/corridor used only OSM/OSRM.
+- **After:** Added static-asset loader for `/assets/data/ring.json` (fallback `ring.geojson`), map rendering of real corridor edges (mainline/ramps; BRT hidden by default with toggle), edge tap popup (id/direction/kind/lanes/length/speed/from-to, no elevation), and snap-to-network for Origin/Destination (250 m threshold). When both endpoints snap to ring network, corridor lanes/speed are taken from ring edge and labeled "SUMO ring network (ring.json)"; OSRM/OSM remain fallback elsewhere. No elevation/grades claimed.
+- **Blocked:** Google Drive files required sign-in (HTTP 302 to accounts.google.com); bytes could not be downloaded in this environment. Added `assets/data/README.md` with file IDs/paths; code works once files are placed at `assets/data/ring.json` / `ring.geojson`.
 - **Commit:** (this commit)
 
 ## R1 Route Planner map picking
