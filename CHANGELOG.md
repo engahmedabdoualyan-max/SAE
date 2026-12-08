@@ -196,7 +196,7 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### H2 — Route run showed n/a for engine numbers
 - **Before:** Route run could show `n/a` for speed/flow/vehicles and trace had null steps/dt.
 - **After:** Route run reads speed/flow/vehicle count/conflict rate/min TTC from SAE_EngineRuns result (same engine source as Ring Road), falls back to cached run if needed, and shows explicit missing reason instead of `n/a`.
-- **Commit:** `506d8d0`
+- **Commit:** `506d8d0`, `c62ca3b` (fix field mapping)
 
 ### H3 — Route shape limitation was not explicit
 - **Before:** UI could imply the route shape entered the engine simulation.

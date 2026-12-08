@@ -4145,10 +4145,13 @@ function _rpRunEngineOnCorridor(){
   var avgSpeed = run && run.speed ? run.speed.mean : null;
   var flow = run && run.flow ? run.flow.mean : null;
   var density = (flow!=null && avgSpeed>5) ? (flow/avgSpeed) : null; // veh/km per lane (approx)
-  var avgSpeedVal = (run && run.speed && isFinite(+run.speed.mean)) ? +run.speed.mean : ((run && run.summary && isFinite(+run.summary.speedKmhMean)) ? +run.summary.speedKmhMean : null);
-  var flowVal = (run && run.flow && isFinite(+run.flow.mean)) ? +run.flow.mean : ((run && run.summary && isFinite(+run.summary.flowVehPerHourLaneMean)) ? +run.summary.flowVehPerHourLaneMean : null);
-  var vehCount = (run && run.diagnostics && isFinite(+run.diagnostics.meanVehicleCount)) ? +run.diagnostics.meanVehicleCount : null;
-  var conflictRate = (run && run.safety && isFinite(+run.safety.conflictRatePerHour)) ? +run.safety.conflictRatePerHour : ((run && run.summary && isFinite(+run.summary.conflictsPerHourMean)) ? +run.summary.conflictsPerHourMean : null);
+  // H2: use real SAE_EngineRuns field names (speed/flow are numbers; vehicles count; safety.rearEndPerHour).
+  var avgSpeedVal = (run && isFinite(+run.speed)) ? +run.speed : (run && run.speed && isFinite(+run.speed.mean) ? +run.speed.mean : ((run && run.summary && isFinite(+run.summary.speedKmhMean)) ? +run.summary.speedKmhMean : null));
+  var flowVal = (run && isFinite(+run.flow)) ? +run.flow : (run && run.flow && isFinite(+run.flow.mean) ? +run.flow.mean : ((run && run.summary && isFinite(+run.summary.flowVehPerHourLaneMean)) ? +run.summary.flowVehPerHourLaneMean : null));
+  var vehCount = (run && isFinite(+run.vehicles)) ? +run.vehicles : (run && isFinite(+run.vehicleCount) ? +run.vehicleCount : (run && run.diagnostics && isFinite(+run.diagnostics.meanVehicleCount) ? +run.diagnostics.meanVehicleCount : null));
+  var rearEndRate = (run && run.safety && isFinite(+run.safety.rearEndPerHour)) ? +run.safety.rearEndPerHour : null;
+  var laneChangeRate = (run && run.safety && isFinite(+run.safety.laneChangePerHour)) ? +run.safety.laneChangePerHour : null;
+  var conflictRate = rearEndRate != null ? rearEndRate : ((run && run.safety && isFinite(+run.safety.conflictRatePerHour)) ? +run.safety.conflictRatePerHour : ((run && run.summary && isFinite(+run.summary.conflictsPerHourMean)) ? +run.summary.conflictsPerHourMean : null));
   var ttcMin = (run && run.safety && isFinite(+run.safety.ttcMin)) ? +run.safety.ttcMin : null;
   var missingReason = !run ? 'Engine unavailable (SAE_EngineRuns not loaded)' : null;
   var result = {
@@ -4173,6 +4176,8 @@ function _rpRunEngineOnCorridor(){
       capacityVehHPerLane: cap && isFinite(+cap.C)?+cap.C:null,
       emissionsIndex: em,
       conflictRatePerHour: conflictRate,
+      rearEndPerHour: rearEndRate,
+      laneChangePerHour: laneChangeRate,
       ttcMinS: ttcMin
     },
     engineRun: run ? { runId: run.runId, seed: run.seed, mpr: run.mpr, safety: run.safety, speed: run.speed, flow: run.flow, diagnostics: run.diagnostics } : null,
@@ -4215,7 +4220,7 @@ function rpRenderResults(run){
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Flow (engine)</div><div class="font-mono">'+fmt(r.flowVehH,1,reason)+' veh/h</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(fmtN(r.vehicleCount,1,reason))+'</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Capacity (headway model, A1)</div><div class="font-mono">'+fmt(r.capacityVehHPerLane,0,'capacity model unavailable')+' veh/h/lane</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Conflict rate (engine, TTC/PET)</div><div class="font-mono">'+fmt(r.conflictRatePerHour,1,reason)+' /h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Rear-end conflict rate (engine)</div><div class="font-mono">'+fmt(r.rearEndPerHour!=null?r.rearEndPerHour:r.conflictRatePerHour,1,reason)+' /h</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Min TTC (engine)</div><div class="font-mono">'+fmt(r.ttcMinS,2,reason)+' s</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Emissions index (assumed model)</div><div class="font-mono">'+fmt(r.emissionsIndex,3,'model unavailable')+'</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Corridor length (geometry)</div><div class="font-mono">'+fmt(run.corridor.lengthKm,3,'geometry missing')+' km</div></div>'
@@ -4244,7 +4249,8 @@ function rpRenderTrace(run){
   lines.push('result.avgSpeedKmh = '+vOrReason(r.avgSpeedKmh,4,run.missingReason)+' (engine KPI)');
   lines.push('result.flowVehH = '+vOrReason(r.flowVehH,4,run.missingReason)+' (engine detector stats)');
   lines.push('result.vehicleCount = '+vOrReason(r.vehicleCount,2,run.missingReason)+' (engine)');
-  lines.push('result.conflictRatePerHour = '+vOrReason(r.conflictRatePerHour,4,run.missingReason)+' (engine safety)');
+  lines.push('result.rearEndPerHour = '+vOrReason(r.rearEndPerHour!=null?r.rearEndPerHour:r.conflictRatePerHour,4,run.missingReason)+' (engine safety, same field as Ring Road PDF)');
+  lines.push('result.laneChangePerHour = '+vOrReason(r.laneChangePerHour,4,run.missingReason)+' (engine safety)');
   lines.push('result.ttcMinS = '+vOrReason(r.ttcMinS,4,run.missingReason)+' (engine safety)');
   lines.push('result.capacityVehHPerLane = '+vOrReason(r.capacityVehHPerLane,4,'capacity model unavailable')+' (headway model, A1; traceable)');
   lines.push('result.emissionsIndex = '+vOrReason(r.emissionsIndex,6,'emissions model unavailable')+' (emissionsIndex() assumed model)');
