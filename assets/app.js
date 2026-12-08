@@ -5181,6 +5181,80 @@ function rpPrintReport(){
   w.document.open(); w.document.write(html); w.document.close();
 }
 
+
+// R7 Help dialogs
+var _rpHelp = { lang:'en', kind:'howto' };
+function rpHelpLang(lang){ _rpHelp.lang=lang; rpShowHelp(_rpHelp.kind); }
+function rpCloseHelp(){ var m=document.getElementById('rp-help-modal'); if(m) m.classList.add('hidden'); }
+function rpShowHelp(kind){
+  _rpHelp.kind = kind || _rpHelp.kind || 'howto';
+  var lang=_rpHelp.lang||'en';
+  var title=document.getElementById('rp-help-title');
+  var body=document.getElementById('rp-help-body');
+  var modal=document.getElementById('rp-help-modal');
+  if(!body||!modal) return;
+  var howto = {
+    en: {
+      title:'How to Use (Route Planner)',
+      html:'<ol class="list-decimal pl-5 space-y-2">'
+        +'<li><b>Route:</b> Pick Origin/Destination on the map (or search by name), add waypoints if needed. Confirm length/lanes/speed and road inputs. Sources are labeled (OSM/OSRM/derived/assumed/user input).</li>'
+        +'<li><b>Traffic data:</b> Choose Automatic (derived, assumed) or Manual (user input) for density, volume, speed, travel time, accident rate, CO2, fuel. Baseline summary updates from inputs.</li>'
+        +'<li><b>Scenarios:</b> Edit presets (MPR and L1-L5 split). Check sum=100% or use Auto-adjust. Use Quick Apply (0/30/65) or select a preset.</li>'
+        +'<li><b>Run & export:</b> Click "Run engine on route" for one preset, or "Run all 9 presets" for comparison. Export JSON or Download PDF. Engine is the standard Ring Road scenario; route supplies length/lanes/speed only.</li>'
+        +'</ol>'
+        +'<div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded text-xs"><b>Honesty note:</b> No unsourced numbers. Values are labeled as engine/model/derived/assumed/user input. No elevation/grades claimed.</div>'
+    },
+    ar: {
+      title:'كيفية الاستخدام (مخطط المسار)',
+      html:'<ol class="list-decimal pr-5 space-y-2" dir="rtl">'
+        +'<li><b>المسار:</b> اختر نقطة البداية والنهاية على الخريطة (أو ابحث بالاسم)، وأضف Waypoints عند الحاجة. راجع الطول/الحارات/السرعة ومدخلات الطريق. المصادر مُعلّمة (OSM/OSRM/مشتق/افتراضي/إدخال مستخدم).</li>'
+        +'<li><b>بيانات المرور:</b> اختر تلقائي (مشتق/افتراضي) أو يدوي (إدخال مستخدم) للكثافة والحجم والسرعة وزمن الرحلة ومعدل الحوادث وCO2 والوقود. ملخص خط الأساس يُحسب من المدخلات.</li>'
+        +'<li><b>السيناريوهات:</b> عدّل presets (MPR وتقسيم L1-L5). تأكد أن المجموع 100% أو استخدم Auto-adjust. استخدم Quick Apply (0/30/65).</li>'
+        +'<li><b>التشغيل والتصدير:</b> اضغط Run engine on route أو Run all 9 presets للمقارنة. صدّر JSON أو PDF. المحرك هو سيناريو Ring Road القياسي؛ المسار يزوّد الطول/الحارات/السرعة فقط.</li>'
+        +'</ol>'
+        +'<div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded text-xs" dir="rtl"><b>ملاحظة أمانة:</b> لا أرقام بدون مصدر. القيم مُعلّمة (محرك/نموذج/مشتق/افتراضي/إدخال مستخدم). لا يوجد ادعاء للارتفاعات/الميول.</div>'
+    }
+  };
+  var code = {
+    en: {
+      title:'Code Explanation (from actual code)',
+      html:'<div class="space-y-3">'
+        +'<div><b>Capacity (A1, headway model):</b> <code>C = 3600 / (tau + (len+gap)/v) * fHV</code> (veh/h/lane). Source: <code>assets/constants.js</code> / capacity functions. Parameters labeled assumed unless calibrated.</div>'
+        +'<div><b>Engine run (SAE_EngineRuns):</b> seeded IDM/MOBIL simulation (fullIntegration.js). MPR sets AV share; AV types L1-L5 chosen by preset mix. Outputs used: speed, flow, vehicle count, rear-end/hour, min TTC (engine safety). Standard Ring Road scenario (route supplies length/lanes/speed only).</div>'
+        +'<div><b>Routing/geometry:</b> OSRM route geometry + haversine length. Geocoding: Nominatim/Photon (OSM). OSM tags via Overpass (best-effort).</div>'
+        +'<div><b>Emissions index:</b> model function <code>emissionsIndex()</code> (assumed model), not a field-measured emission factor unless stated.</div>'
+        +'<div><b>Conflict metrics:</b> TTC/PET from engine trajectories (SSAM-style), rear-end per hour from engine safety output. Short window not a rate estimate.</div>'
+        +'<h4 class="font-bold mt-2">References (groups)</h4>'
+        +'<ul class="list-disc pl-5 text-xs space-y-1">'
+        +'<li><b>Impact/capacity:</b> headway-based capacity model (A1) parameters in constants (assumed unless calibrated).</li>'
+        +'<li><b>Safety:</b> SSAM TTC/PET thresholds (TTC &lt; 1.5s, PET &lt; 3.0s) — assumed thresholds in code.</li>'
+        +'<li><b>Emissions:</b> emissionsIndex() assumed model; COPERT factors used in engine runs where available (labeled).</li>'
+        +'<li><b>Standards/data:</b> SAE J3016 levels (L1-L5) for scenario naming; OSM/OSRM/Nominatim/Photon data sources (attributed).</li>'
+        +'</ul></div>'
+    },
+    ar: {
+      title:'شرح الكود (من الكود والمعادلات الفعلية)',
+      html:'<div class="space-y-3" dir="rtl">'
+        +'<div><b>السعة (A1 نموذج headway):</b> <code>C = 3600 / (tau + (len+gap)/v) * fHV</code> (مركبة/ساعة/حارة). المصدر: <code>assets/constants.js</code>. المعاملات افتراضية ما لم تُعاير.</div>'
+        +'<div><b>تشغيل المحرك (SAE_EngineRuns):</b> محاكاة IDM/MOBIL ببذرة ثابتة. MPR تحدد نسبة AV وأنواع L1-L5 حسب preset. المخرجات المستخدمة: السرعة، التدفق، عدد المركبات، rear-end/h، min TTC. سيناريو Ring Road القياسي (المسار يزوّد الطول/الحارات/السرعة فقط).</div>'
+        +'<div><b>المسار/الهندسة:</b> هندسة OSRM + طول haversine. Geocoding: Nominatim/Photon. وسوم OSM عبر Overpass (best-effort).</div>'
+        +'<div><b>مؤشر الانبعاثات:</b> دالة <code>emissionsIndex()</code> (نموذج افتراضي) وليست معامل انبعاث ميداني إلا إذا ذُكر.</div>'
+        +'<div><b>مقاييس التعارض:</b> TTC/PET من مسارات المحرك (نمط SSAM). نافذة قصيرة ليست تقدير معدل.</div>'
+        +'<h4 class="font-bold mt-2">المراجع (مجموعات)</h4>'
+        +'<ul class="list-disc pr-5 text-xs space-y-1">'
+        +'<li><b>الأثر/السعة:</b> نموذج سعة headway (A1) بمعاملات ثابتة (افتراضية ما لم تُعاير).</li>'
+        +'<li><b>السلامة:</b> عتبات SSAM (TTC &lt; 1.5s, PET &lt; 3.0s) — افتراضية في الكود.</li>'
+        +'<li><b>الانبعاثات:</b> emissionsIndex() نموذج افتراضي؛ معاملات COPERT في تشغيل المحرك حيثما توفرت (موسومة).</li>'
+        +'<li><b>المعايير/البيانات:</b> SAE J3016 لمستويات L1-L5؛ مصادر بيانات OSM/OSRM/Nominatim/Photon.</li>'
+        +'</ul></div>'
+    }
+  };
+  var content = (kind==='code'?code:howto)[lang] || (kind==='code'?code:howto).en;
+  title.textContent = content.title;
+  body.innerHTML = content.html;
+  modal.classList.remove('hidden');
+}
+
 document.addEventListener('DOMContentLoaded', function(){
   try{ rpInitPresets(); }catch(e){}
   try{ rpRenderRefs(null); }catch(e){}

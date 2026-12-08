@@ -168,6 +168,8 @@
                         <button data-call-click="setView" data-args='["route"]' id="tab-route" title="Route Planner" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🗺️ <span data-key="tab_route">Route Planner</span></button>
                     </div>
                     
+                    <button data-call-click="rpShowHelp" data-args='["howto"]' class="px-2 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50" title="How to Use">How to Use</button>
+                    <button data-call-click="rpShowHelp" data-args='["code"]' class="px-2 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50" title="Code Explanation">Code</button>
                     <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition"><span id="theme-icon">🌙</span></button>
                     <select id="lang-select" aria-label="Language" data-call-change="setLanguage" data-pass-value class="border border-slate-200 rounded-lg px-1.5 py-2 text-sm bg-white cursor-pointer min-w-[48px] max-w-full hover:border-slate-300 transition">
                         <option value="en" selected>🇬🇧 English</option><option value="ar" >🇪🇬 العربية</option><option value="ru" >🇷🇺 Русский</option><option value="hi" >🇮🇳 हिन्दी</option><option value="de" >🇩🇪 Deutsch</option><option value="zh" >🇨🇳 中文</option><option value="ja" >🇯🇵 日本語</option><option value="ko" >🇰🇷 한국어</option><option value="fr" >🇫🇷 Français</option>
@@ -2042,5 +2044,21 @@
         });
     </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bb1e45946184f4a8c033dcaf5d513ef7"}'></script>
+
+<!-- R7 Help dialogs -->
+<div id="rp-help-modal" class="hidden fixed inset-0 z-[9999] bg-black/50 p-3 sm:p-6" onclick="if(event.target===this)rpCloseHelp()">
+  <div class="bg-white max-w-3xl mx-auto rounded-2xl border border-slate-200 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b border-slate-200 p-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <h3 id="rp-help-title" class="font-bold text-slate-800">Help</h3>
+        <button data-call-click="rpHelpLang" data-args='["en"]' class="px-2 py-1 text-xs rounded border border-slate-200">EN</button>
+        <button data-call-click="rpHelpLang" data-args='["ar"]' class="px-2 py-1 text-xs rounded border border-slate-200">AR</button>
+      </div>
+      <button data-call-click="rpCloseHelp" class="px-3 py-1.5 rounded border border-slate-200 text-sm">Close</button>
+    </div>
+    <div id="rp-help-body" class="p-4 text-sm text-slate-700 leading-6"></div>
+  </div>
+</div>
+
 </body>
 </html>

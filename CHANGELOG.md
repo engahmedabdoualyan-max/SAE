@@ -246,6 +246,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R6 — Route PDF report download
 - **Before:** Printable report only.
 - **After:** Added Download PDF (jsPDF) with header (route/coords/length/lanes/date/commit), inputs table with source labels, comparison table, speed+rear-end chart by MPR, summary cards (best/largest change computed from table), assumptions and references. Numbers come from same run/comparison objects. No p-values/CI.
+- **Commit:** `b350c76`
+
+### R7 — Help dialogs (How to Use / Code Explanation)
+- **Before:** No in-app help/code explanation dialogs.
+- **After:** Added header buttons opening bilingual (EN/AR) modal dialogs: How to Use (4 steps) and Code Explanation (real equations/algorithms used + reference groups). Scrollable on phones.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening
