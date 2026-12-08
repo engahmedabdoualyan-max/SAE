@@ -221,6 +221,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-7 (F3) — PDF/SSAM MPR mismatch and conflict-rate artefact
 - **Before:** Snapshot used slider MPR while SSAM came from stepped engine run (e.g. slider 65% / run 30% mismatch possible), and TTC conflicts counted overlap artefacts (gap < 0) producing min TTC 0.00 and inflated rates.
 - **After:** Snapshot uses the engine run MPR as canonical when a run exists (slider shown only as note if rounded to engine step); PDFs show one run MPR. TTC conflict detection excludes physical-overlap artefacts (`gap < 0.5m` ignored) and keeps episode-based counting.
+- **Commit:** `311c544`
+
+### V38-8 (F4) — Case Study KPI cards unsourced
+- **Before:** Case Study cards showed `1,800–2,000`, `3,060–3,200`, `60–75 min` etc. without source labels.
+- **After:** Those values are labelled `(assumed ref.)` / `(assumed)` in the case-study KPI cards and speed-loss card.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

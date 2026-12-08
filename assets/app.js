@@ -4633,9 +4633,9 @@ function renderCounts() {
 function renderKPI() {
     var el = document.getElementById('fd-kpi'); if (!el) return;
     var cards = [
-        ['Conventional 2024', '#ef4444', '1,800–2,000 veh/h/l', '140–180 min / 100km', 'الحالة الراهنة'],
-        ['Mixed L2/L3', '#f59e0b', '2,200–2,400 (+20%)', '110–130 min (+25%)', 'مختلط'],
-        ['Full Auto L4/L5', '#22c55e', '3,060–3,200 (+70–78%)', '60–75 min (أسرع 55%)', 'المستقبل']
+        ['Conventional 2024', '#ef4444', '1,800–2,000 veh/h/l (assumed ref.)', '140–180 min / 100km (assumed)', 'الحالة الراهنة'],
+        ['Mixed L2/L3', '#f59e0b', '2,200–2,400 (+20%) (assumed)', '110–130 min (+25%) (assumed)', 'مختلط'],
+        ['Full Auto L4/L5', '#22c55e', '3,060–3,200 (+70–78%) (assumed ref.)', '60–75 min (أسرع 55%) (assumed)', 'المستقبل']
     ];
     var h = '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">';
     cards.forEach(function (cd) {
