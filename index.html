@@ -904,7 +904,7 @@
                     <div class="space-y-2 text-sm">
                         <div class="flex justify-between"><span class="text-slate-500" data-key="iw_cycle">Cycle Length</span><span id="iw-cycle" class="font-mono">90s</span></div>
                         <div class="flex justify-between"><span class="text-slate-500" data-key="iw_green">Green Ratio</span><span id="iw-green" class="font-mono">0.45</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500" data-key="iw_capacity">Capacity</span><span id="iw-capacity" class="font-mono text-primary">1,800 veh/h</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500" data-key="iw_capacity">Capacity</span><span id="iw-capacity" class="font-mono text-primary">1,800 veh/h (assumed)</span></div>
                         <div class="flex justify-between"><span class="text-slate-500" data-key="iw_delay">Avg Delay</span><span id="iw-delay" class="font-mono text-orange-500">35s</span></div>
                     </div>
                 </div>
@@ -1436,7 +1436,7 @@
                         <li data-key="meth_s4_l4"><strong>&tau;<sub>i</sub></strong> = per-vehicle reaction time (s), from FLEET[i].cf.reaction</li>
                         <li data-key="meth_s4_l5"><strong>f<sub>HV</sub></strong> = heavy-vehicle adjustment factor from the PCE mix (HCM-style)</li>
                     </ul>
-                    <p class="text-slate-500 text-xs mt-3" data-key="meth_s4e">At MPR = 0% (all human): C &asymp; 1800 veh/hr/lane. At MPR = 100% (all AV): C &asymp; 3200 veh/hr/lane. The linear interpolation between these bounds is the capacity bar shown in the dashboard.</p>
+                    <p class="text-slate-500 text-xs mt-3" data-key="meth_s4e">C is computed by the headway formula above, then multiplied by f<sub>HV</sub>. 1,800 and 3,200 veh/h/lane are assumed reference bands (conventional and full-AV), not the model output.</p>
                 </div>
             </div>
         </div>

@@ -100,6 +100,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 3 — SSAM conflict calculation reviewed (episode-based)
 - **Before:** Rear-end conflicts were counted per sampled frame while TTC stayed below threshold, inflating rates (e.g. a persistent close-following pair counted many times in an 80 s window).
 - **After:** Rear-end TTC conflicts are counted as continuous conflict episodes (one count per pair per continuous below-threshold episode, min TTC retained). Lane-change PET remains event-based (one per crossing event). PDF/screen are linked to the same run snapshot (Fix 2).
+- **Commit:** `8dd9732`
+
+### Fix 4 — Old capacity numbers without source (Case Study / methods)
+- **Before:** `meth_s4e` in HTML/app still claimed linear interpolation `1800 + ... 3200`; intersection capacity was shown as `1,800 veh/h` with no source label; crash model used hardcoded `segmentLength: 32 km`.
+- **After:** `meth_s4e` HTML/app text aligned with headway model (1800/3200 = assumed reference bands only). Intersection capacity labelled `(assumed)` (HCM-like default). Crash model uses computed one-direction corridor length (`corridorLengthKm()/2`) with assumed AADT/cost noted.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

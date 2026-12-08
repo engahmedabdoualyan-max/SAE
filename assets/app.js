@@ -1624,7 +1624,7 @@
     "meth_s4_l2": "<strong>̄Gap</strong> = weighted safe buffer distance (m) = Σ(MPR_i · CC0_i)",
     "meth_s4_l3": "<strong>v</strong> = operational free-flow speed = 80 km/h (22.22 m/s) for Cairo Ring Road",
     "meth_s4_l4": "<strong>τ_i</strong> = per-vehicle reaction time (s), from FLEET[i].cf.reaction",
-    "meth_s4e": "At MPR = 0% (all human): C ≈ 1800 veh/hr/lane. At MPR = 100% (all AV): C ≈ 3200 veh/hr/lane. The linear interpolation between these bounds is the capacity bar shown in the dashboard.",
+    "meth_s4e": "C is computed by the headway formula above, then multiplied by f_HV. 1,800 and 3,200 veh/h/lane are assumed reference bands (conventional and full-AV), not the model output.",
     "vid_demo": "Official Demo Video",
     "hw_blueprint": "Sensor Hardware Blueprint",
     "hw_fallback": "LiDAR + Redundant Steering Cameras + Moisture Sensors",
@@ -3400,14 +3400,14 @@ function renderForecastChart() {
 // CRASH PREDICTION MODEL (HSM SPF)
 // ══════════════════════════════════════════════════════════
 var CRASH_MODEL = {
-    aadt: 120000,     // annual average daily traffic
-    segmentLength: 32, // km (Cairo Ring Road)
-    crashCost: 125000  // USD per crash (USDOT 2022)
+    aadt: 120000,     // annual average daily traffic (assumed)
+    segmentLengthKm: 32, // fallback km (assumed); runtime uses computed corridor length
+    crashCost: 125000  // USD per crash (USDOT 2022, assumed for local context)
 };
 function computeCrashPrediction(mpr) {
     var m = mpr / 100;
     var aadt = CRASH_MODEL.aadt;
-    var L = CRASH_MODEL.segmentLength;
+    var L = (typeof corridorLengthKm === 'function') ? (corridorLengthKm() / 2) : CRASH_MODEL.segmentLengthKm; // one direction (km), computed from mapped geometry
     var nSpf = aadt * L * 365 * 1e-6 * Math.exp(-0.4865 + 0.0925 * Math.log(aadt) - 0.0001 * aadt);
     var cmf = 1 - m * 0.55;
     var crashes = nSpf * cmf;
@@ -3593,7 +3593,7 @@ function updateNightSurface() {
 // ══════════════════════════════════════════════════════════
 // INTERSECTION & WORK ZONE ANALYSIS
 // ══════════════════════════════════════════════════════════
-var INTERSECTION = { cycleLength: 90, greenRatio: 0.45, satFlow: 1800 };
+var INTERSECTION = { cycleLength: 90, greenRatio: 0.45, satFlow: 1800 }; // assumed HCM-like defaults, not field-measured
 var WORKZONE = { laneClosure: 1, totalLanes: 3, speedLimit: 50, queueBase: 0.8 };
 var CLIMBING = { grade: 4.5, hvSpeed: 35, overtakesPerHr: 12 };
 function updateIntersectionWorkzone(mpr) {
@@ -3608,7 +3608,7 @@ function updateIntersectionWorkzone(mpr) {
     var el;
     el = document.getElementById('iw-cycle'); if (el) el.textContent = INTERSECTION.cycleLength + 's';
     el = document.getElementById('iw-green'); if (el) el.textContent = INTERSECTION.greenRatio.toFixed(2);
-    el = document.getElementById('iw-capacity'); if (el) el.textContent = capacity.toLocaleString() + ' veh/h';
+    el = document.getElementById('iw-capacity'); if (el) el.textContent = capacity.toLocaleString() + ' veh/h (assumed)';
     el = document.getElementById('iw-delay'); if (el) el.textContent = delay + 's';
     el = document.getElementById('iw-lane-closure'); if (el) el.textContent = WORKZONE.laneClosure + ' of ' + WORKZONE.totalLanes;
     el = document.getElementById('iw-queue'); if (el) el.textContent = queueLen + ' km';
