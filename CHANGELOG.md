@@ -261,6 +261,16 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Post-live fixes (31d31f5 review)
 - **Before:** R5 table had no statistical note and could overflow page at 360px; PDF showed engine Run ID (stepped MPR) without clarifying preset MPR and baked commit lagged; Start New Simulation left old baseline summary; step highlight/current step needed confirmation; edited preset feed lacked explicit test.
 - **After:** Added R5 note "Single seed, 81 s window: differences between presets are not statistically meaningful."; made compare table scroll inside container (min-width + overflow-x-auto) with scroll hint; PDF/report show preset MPR + engine run MPR (10% step) alongside Run ID; updated baked commit to `31d31f5` (latest head at fix time); Start New Simulation clears baseline summary; step bar highlights current step; added test confirming edited preset feeds engine run.
+- **Commit:** `7356f7a`
+
+### S1 — Calibration step optional (no flow block)
+- **Before:** Calibration step could block flow; no skip action; no explicit warning in export.
+- **After:** Added "Skip and continue" button and Optional label. Next/flow continues without file. When skipped/not calibrated, UI/PDF/print/JSON show warning: "Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data." When uploaded, labeled "calibrated (user file)" with file name. Never invents behavior values.
+- **Commit:** (this commit)
+
+### S2 — AV share step selector (main)
+- **Before:** Share selection was preset-only.
+- **After:** Added step-based AV share selector (5% step, 10% indicators/buttons) as main selector alongside presets editor. Single run/export uses chosen share; exact value shown in trace/report/export. Preset provides editable L1-L5 mix.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

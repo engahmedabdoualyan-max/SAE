@@ -4535,6 +4535,20 @@ function rpSelectedPreset(){
   var id=((document.getElementById('rp-preset')||{}).value)||RP_PRESETS[0].id;
   return RP_PRESETS.find(function(p){return p.id===id;}) || RP_PRESETS[0];
 }
+function rpSetMpr(v){
+  var n = Math.max(0, Math.min(100, +v||0));
+  var el=document.getElementById('rp-mpr'); if(el) el.value=String(n);
+  var out=document.getElementById('rp-mpr-val'); if(out) out.textContent=n+'%';
+  // sync main slider/state if present
+  try{ if(typeof setMprValue==='function') setMprValue(n); else { if(typeof mprValue!=='undefined') mprValue=n; var sl=document.getElementById('mpr-slider'); if(sl) sl.value=String(n); } }catch(e){}
+  try{ window._rpChosenMpr = n; }catch(e){}
+}
+function rpGetChosenMpr(){
+  var el=document.getElementById('rp-mpr');
+  if(el && el.value!=='') { var n=+el.value; if(isFinite(n)) return Math.max(0,Math.min(100,n)); }
+  if(typeof window!=='undefined' && isFinite(+window._rpChosenMpr)) return +window._rpChosenMpr;
+  return null;
+}
 function _rpPresetSum(p){ return (+p.l1||0)+(+p.l2||0)+(+p.l3||0)+(+p.l4||0)+(+p.l5||0); }
 function rpRenderPresetTable(){
   var body=document.getElementById('rp-preset-body'); if(!body) return;
@@ -4589,11 +4603,13 @@ function rpQuickApplyMpr(mpr){
   RP_PRESETS.forEach(function(p){ var d=Math.abs((+p.mpr)-mpr); if(d<bestD){bestD=d; best=p;} });
   var sel=document.getElementById('rp-preset'); if(sel) sel.value=best.id;
   rpApplyPreset(best.id);
+  try{ rpSetMpr(mpr); }catch(e){}
 }
 function rpApplyPreset(id){
   var p=RP_PRESETS.find(function(x){return x.id===id;}) || RP_PRESETS[0];
   // apply to main model MPR/mix so the same engine/config is used
   try{ if(typeof setMprValue==='function') setMprValue(p.mpr); else { mprValue=p.mpr; var sl=document.getElementById('mpr-slider'); if(sl) sl.value=String(p.mpr); } }catch(e){}
+  try{ var rps=document.getElementById('rp-mpr'); if(rps) rps.value=String(p.mpr); var rpo=document.getElementById('rp-mpr-val'); if(rpo) rpo.textContent=(+p.mpr)+'%'; }catch(e){}
   try{
     saeMix={l1:+p.l1,l2:+p.l2,l3:+p.l3,l4:+p.l4,l5:+p.l5};
     ['l1','l2','l3','l4','l5'].forEach(function(k){ var el=document.getElementById('mix-'+k); if(el) el.value=String(saeMix[k]); });
@@ -4648,8 +4664,9 @@ function _rpRunEngineOnCorridor(){
   var c=_rpState.corridor; var rt=_rpState.route;
   if(!c||!rt) throw new Error('No route/corridor. Build a route first.');
   var preset=rpSelectedPreset();
-  // Use selected preset (not only general MPR slider)
-  var mpr = +preset.mpr;
+  // S2: main AV share selector (step-based). Run/export use chosen share; preset provides L1-L5 mix.
+  var chosen = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : null;
+  var mpr = (chosen!=null && isFinite(+chosen)) ? +chosen : +preset.mpr;
   if(!isFinite(mpr)) mpr = (typeof mprValue!=='undefined')?+mprValue:0;
   mpr = Math.max(0, Math.min(100, mpr));
   var mix={l1:+preset.l1,l2:+preset.l2,l3:+preset.l3,l4:+preset.l4,l5:+preset.l5};
@@ -4796,6 +4813,7 @@ function rpRenderTrace(run){
   lines.push('TRACE (produced from the real run values)');
   lines.push('runId = '+run.runId+' | seed='+run.seed+' | mpr='+run.mpr+'% (exact)');
   lines.push('preset = '+run.preset.name+' | mix L1-L5='+[run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2);}).join('/')+' (assumed scenario input)');
+  lines.push('av_share_selector = '+run.mpr+'% (main step selector, exact)');
   lines.push('corridor.length_km = geometry = '+c.lengthKm.toFixed(3)+' km (OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, OSRM duration '+c.osrmDurationMin.toFixed(2)+' min)');
   lines.push('corridor.lanes = '+c.lanes+' lanes/dir ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].status)||'assumed')+')');
   lines.push('corridor.speed_limit = '+c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].status)||'assumed')+')');
@@ -4992,7 +5010,8 @@ function rpExportResult(){
   if(!run){ rpSetStatus('No run result to export.', true); return; }
   var meta=(typeof a7Meta==='function')?a7Meta():{};
   var routeInfo = _rpState.route ? { start:_rpState.route.start, end:_rpState.route.end, waypoints:_rpState.route.waypoints||[], origin:{lat:_rpState.route.start.lat,lng:_rpState.route.start.lon,display:_rpState.route.start.display}, destination:{lat:_rpState.route.end.lat,lng:_rpState.route.end.lon,display:_rpState.route.end.display} } : null;
-  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', route: routeInfo, run:run, comparison: _rpState.compare||null};
+  var cal = _calActive ? {status:'calibrated (user file)', file:_calActive.name, tool:_calActive.tool, toolVersion:_calActive.toolVersion, date:_calActive.date, note:'user supplied, not verified by the platform'} : {status:'not calibrated', warning:'Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.'};
+  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', calibration: cal, route: routeInfo, run:run, comparison: _rpState.compare||null};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
@@ -5042,6 +5061,8 @@ function rpDownloadPDF(){
     doc.text('Version '+(meta.version||'')+' | Build '+(meta.buildDate||'')+' | Commit '+((typeof getCommitId==='function')?getCommitId():(meta.commit||'unknown')), 40, y); y+=12;
     doc.text('Date: '+new Date().toISOString().slice(0,10)+' | Repo: '+(meta.repo||''), 40, y); y+=14;
     doc.setFontSize(8); var discLines=doc.splitTextToSize('DISCLAIMER: '+disc, 515); doc.text(discLines,40,y); y+=discLines.length*10+6;
+    var calText = _calActive ? ('Calibration: calibrated (user file) — '+(_calActive.name||'file')+' (user supplied, not verified).') : 'Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.';
+    var calLines=doc.splitTextToSize(calText,515); doc.setTextColor(_calActive?0:160, _calActive?100:80, _calActive?0:0); doc.text(calLines,40,y); doc.setTextColor(0,0,0); y+=calLines.length*10+4;
     doc.setFontSize(9);
     doc.text('Route: '+(rt.start.display)+' -> '+(rt.end.display), 40, y); y+=12;
     doc.text('Origin: '+rt.start.lat+', '+rt.start.lon+' | Destination: '+rt.end.lat+', '+rt.end.lon, 40, y); y+=12;
@@ -5167,10 +5188,12 @@ function rpPrintReport(){
       + _rpState.compare.rows.map(function(r){ return '<tr>'+cols.map(function(cc){ var v=r[cc[1]]; return '<td>'+_rpEsc(cc[1]==='mpr'?(v+'%'):fmt(v,cc[2]))+'</td>'; }).join('')+cols.slice(1).map(function(cc){ return '<td>'+_rpEsc(r===base?'baseline':diff(r[cc[1]],base[cc[1]]))+'</td>'; }).join('')+'</tr>'; }).join('')
       + '</tbody></table><div class="muted">Engine values from SAE_EngineRuns (speed/flow/vehicles/rear-end/min TTC). Capacity/emissions are model-derived (labeled). missing = engine value unavailable.</div>';
   }
+  var calHtml = _calActive ? ('<div class="box" style="border-color:#16a34a;background:#f0fdf4"><b>Calibration:</b> calibrated (user file) — '+_rpEsc(_calActive.name||'file')+' (user supplied, not verified by the platform).</div>') : ('<div class="box" style="border-color:#d97706;background:#fffbeb"><b>Warning:</b> Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.</div>');
   var html='<!doctype html><html><head><meta charset="utf-8"><title>SAE Route Report</title>'
     +'<style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #ccc;padding:6px;font-size:12px;text-align:left} .muted{color:#555;font-size:12px}.box{border:1px solid #999;padding:10px;margin:10px 0;background:#fafafa}</style></head><body>'
     +'<h1>SAE AutoSim Hub — Route Planner Report</h1>'
     +'<div class="box"><b>DISCLAIMER:</b> '+_rpEsc(disc)+'</div>'
+    +calHtml
     +'<div class="muted">Version '+_rpEsc(meta.version||'')+' | Build '+_rpEsc(meta.buildDate||'')+' | Commit '+_rpEsc((typeof getCommitId==='function')?getCommitId():(meta.commit||'unknown'))+' | '+_rpEsc(meta.repo||'')+'</div>'
     +'<div class="muted">Route: '+_rpEsc(rt.start.display)+' → '+_rpEsc(rt.end.display)+'</div>'
     +'<div class="muted">Origin: '+_rpEsc(String(rt.start.lat))+', '+_rpEsc(String(rt.start.lon))+' | Destination: '+_rpEsc(String(rt.end.lat))+', '+_rpEsc(String(rt.end.lon)) + ((rt.waypoints&&rt.waypoints.length)?' | Waypoints: '+rt.waypoints.map(function(w){return _rpEsc(w.lat+','+w.lon);}).join(' ; '):'') + '</div>'
@@ -5294,12 +5317,32 @@ function rpShowHelp(kind){
 document.addEventListener('DOMContentLoaded', function(){
   try{ rpInitPresets(); }catch(e){}
   try{ rpRenderRefs(null); }catch(e){}
+  try{ rpSetMpr((typeof mprValue!=='undefined'&&isFinite(+mprValue))?+mprValue:30); }catch(e){}
   // build corridor when lane/speed changed
   ['rp-lanes','rp-speed'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('change', function(){ if(_rpState.route) rpBuildCorridor(); }); });
 });
 
 // ─── Part C: Calibration upload (optional) ───
 var _calActive = null; // {name,tool,toolVersion,date,author,source,status,country,raw}
+var _calSkipped = false;
+function _calWarningText(){
+  if(_calActive){
+    return 'Calibration: calibrated (user file) — '+(_calActive.name||'file')+' (user supplied, not verified by the platform).';
+  }
+  return 'Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.';
+}
+function _calRenderWarning(){
+  var el=document.getElementById('cal-warning'); if(!el) return;
+  var t=_calWarningText();
+  el.textContent = t;
+  el.className = 'mt-2 text-xs p-2 rounded border ' + (_calActive ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-800');
+}
+function rpSkipCalibration(){
+  _calSkipped = true;
+  _calRenderWarning();
+  _calSetStatus('Calibration skipped (optional). You can continue; results are not fully calibrated.');
+  rpStepNext();
+}
 function _calSetStatus(msg, isErr){
   var el=document.getElementById('cal-status'); if(!el) return;
   el.textContent=msg||''; el.className='mt-3 text-xs '+(isErr?'text-red-600':'text-slate-600');
@@ -5310,6 +5353,7 @@ function _calRenderActive(){
     ? ('Active set: User upload: '+_calActive.name+' ('+_calActive.tool+' '+_calActive.toolVersion+', '+_calActive.date+') — user supplied, not verified by the platform')
     : 'Active set: Built-in, assumed';
   if(el) el.textContent=label;
+  _calRenderWarning();
   // also show in open-data meta/footer by refreshing
   try{ if(typeof renderOpenDataMeta==='function') renderOpenDataMeta(); }catch(e){}
 }
@@ -5323,6 +5367,7 @@ function _calRefreshUI(){
 }
 function calibrationReset(){
   _calActive=null;
+  _calSkipped=false;
   _calSetStatus('Reset to built-in values (assumed).');
   _calRenderActive();
   _calRefreshUI();
@@ -5382,7 +5427,8 @@ function calibrationUpload(ev){
       var obj=JSON.parse(String(reader.result||''));
       validateCalibration(obj);
       _calActive = { name:obj.name, tool:obj.tool, toolVersion:obj.toolVersion, date:obj.date, author:obj.author, source:obj.source||'', country:obj.country, raw:obj };
-      _calSetStatus('Calibration loaded: '+obj.name+' ['+obj.tool+' '+obj.toolVersion+'] — user supplied, not verified by the platform.');
+      _calSkipped = false;
+      _calSetStatus('Calibration loaded (user file): '+obj.name+' ['+obj.tool+' '+obj.toolVersion+'] — user supplied, not verified by the platform.');
       _calRenderActive();
       _calRefreshUI();
     }catch(e){

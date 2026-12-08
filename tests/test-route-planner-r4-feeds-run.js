@@ -11,7 +11,9 @@ async function run(){
   await test('run uses selected preset object (rpSelectedPreset) and preset mpr/mix', () => {
     assert.ok(app.includes('var preset=rpSelectedPreset();'));
     assert.ok(app.includes("return RP_PRESETS.find(function(p){return p.id===id;}) || RP_PRESETS[0];"));
-    assert.ok(app.includes('var mpr = +preset.mpr;'));
+    // S2: MPR comes from main selector (chosen share) with preset as fallback; mix comes from preset
+    assert.ok(app.includes("var chosen = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : null;"));
+    assert.ok(app.includes("var mpr = (chosen!=null && isFinite(+chosen)) ? +chosen : +preset.mpr;"));
     assert.ok(app.includes('var mix={l1:+preset.l1,l2:+preset.l2,l3:+preset.l3,l4:+preset.l4,l5:+preset.l5};'));
   });
   await test('editor mutates RP_PRESETS and marks edited', () => {

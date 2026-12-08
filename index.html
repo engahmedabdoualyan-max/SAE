@@ -1867,6 +1867,26 @@
             <div class="grid lg:grid-cols-2 gap-6 mt-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <h3 id="rp-sec-scenarios" class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
+                    <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <label class="text-xs font-semibold text-slate-700">AV share (MPR %) — main selector</label>
+                        <span id="rp-mpr-val" class="text-sm font-mono font-bold text-slate-800">30%</span>
+                      </div>
+                      <input id="rp-mpr" type="range" min="0" max="100" step="5" value="30" class="w-full" data-call-input="rpSetMpr" data-pass-value>
+                      <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%</span><span>50%</span><span>60%</span><span>70%</span><span>80%</span><span>90%</span><span>100%</span></div>
+                      <div class="flex flex-wrap gap-1 mt-2">
+                        <button type="button" data-call-click="rpSetMpr" data-args="[0]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">0</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[10]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">10</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[20]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">20</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[30]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">30</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[40]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">40</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[50]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">50</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[65]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">65</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[80]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">80</button>
+                        <button type="button" data-call-click="rpSetMpr" data-args="[100]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">100</button>
+                      </div>
+                      <p class="text-[10px] text-slate-500 mt-2">Step-based selector (5% step). Run/export use this chosen share. Preset below provides editable L1-L5 mix.</p>
+                    </div>
                     <div class="flex flex-wrap gap-2 mb-3">
                         <select id="rp-preset" data-call-change="rpApplyPreset" data-pass-value class="border border-slate-200 rounded-lg px-2 py-2 text-sm bg-white">
                         </select>
@@ -1930,17 +1950,19 @@
                     </div>
                 </div>
             </div>
-            <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span></h3>
+            <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5" id="rp-calibration-block">
+                <h3 class="font-bold text-slate-800 mb-2"><i class="fas fa-file-upload text-primary mr-2"></i><span data-key="cal_title">Calibration upload (optional)</span> <span class="ml-2 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Optional</span></h3>
                 <p class="text-xs text-slate-500 mb-3" data-key="cal_desc">Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled “user supplied, not verified by the platform”.</p>
                 <div class="flex flex-wrap gap-2 items-center">
                     <label class="px-3 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primaryDark cursor-pointer"><i class="fas fa-upload mr-1"></i><span data-key="cal_upload_btn">Upload calibration JSON</span><input id="cal-upload" type="file" accept="application/json,.json" class="hidden" data-call-change="calibrationUpload"></label>
                     <button data-call-click="calibrationReset" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" data-key="cal_reset">Reset to built-in (assumed)</button>
+                    <button data-call-click="rpSkipCalibration" class="px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm border border-amber-200 hover:bg-amber-100 font-semibold">Skip and continue</button>
                     <a href="/calibration/calibration-schema.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_schema">Download schema</a>
                     <a href="/calibration/example-calibration.EXAMPLE_ONLY.json" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200" download data-key="cal_example">Download EXAMPLE ONLY</a>
                 </div>
                 <div id="cal-status" class="mt-3 text-xs text-slate-600"></div>
                 <div id="cal-active" class="mt-2 text-xs font-mono p-2 bg-slate-50 border border-slate-200 rounded">Active set: Built-in, assumed</div>
+                <div id="cal-warning" class="mt-2 text-xs p-2 rounded border border-amber-300 bg-amber-50 text-amber-800">Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.</div>
             </div>
         </div>
     </section>
