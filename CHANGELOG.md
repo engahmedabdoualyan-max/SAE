@@ -341,6 +341,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V71a / N4 — Run step visible + wizard actions
 - **Before:** Run step could remain hidden (stuck hidden class/ancestor effect); blocked Next gave no in-place action; rp_title locale still said "Simulation Replay".
 - **After:** `_rpApplyStepView` forces active view visible (removes `hidden` class/attr/display) and hides only sibling step views/navs. Blocked Next hint includes action buttons (Run engine now / Run all 9 presets now / Use standard Ring Road scenario). Fixed `rp_title` locale to Route Planner (EN/AR duplicate removed). Added structural test + manual Playwright offsetWidth check script.
+- **Commit:** `04ff4b4`
+
+### V72a — Raw keys / report table sticky / test
+- **Before:** `rp_title` still "Simulation Replay" in app/locale dicts; reported raw keys risk; comparison table first column not sticky.
+- **After:** Fixed `rp_title` to Route Planner in EN/AR app dict + locales; added missing keys to app dict; made comparison-table MPR column sticky; added test scanning visible text for raw locale-like keys (excluding intentional file-name tokens).
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

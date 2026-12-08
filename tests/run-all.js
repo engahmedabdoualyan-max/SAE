@@ -43,6 +43,7 @@ const FILES = [
   'test-v3b-overflow-fixes.js',
   'test-v70a-step-views.js',
   'test-v71a-run-buttons-visible.js',
+  'test-no-raw-locale-keys.js',
 ];
 
 async function main() {

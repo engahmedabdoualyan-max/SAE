@@ -1906,7 +1906,11 @@
     "iw_overtake": "Overtaking Frequency",
     "iw_lane_need": "Climbing Lane Needed",
     "iw_ref": "Reference: HCM Ch.19, MUTCD Ch.6, AASHTO Green Book",
-    "rp_title": "Simulation Replay",
+    "rp_title": "Route Planner",
+    "meth_s4_l5": "fHV = heavy-vehicle adjustment factor from the PCE mix (HCM-style)",
+    "naql_taqeel": "Heavy Truck",
+    "rob_naql": "Quarter-Truck",
+    "noss_naql": "Half-Truck",
     "rp_desc": "Record and replay simulation scenarios for analysis",
     "rp_record": "Record",
     "rp_stop": "Stop",
@@ -5208,12 +5212,12 @@ function rpRenderReportPage(){
       ['Rear-end/h','rearEndPerHour',1,'lower'], ['Min TTC s','minTTCs',2,'higher'], ['Capacity/lane','capacityVehHPerLane',0,'higher'], ['Emissions idx','emissionsIndex',3,'lower']
     ];
     var html = '<div class="overflow-x-auto max-w-full"><table class="min-w-[980px] w-full text-[11px] border-collapse"><thead><tr class="border-b text-slate-500">';
-    cols.forEach(function(c){ html += '<th class="py-1 pr-2 text-left">'+c[0]+'</th>'; });
+    cols.forEach(function(c,i){ html += '<th class="py-1 pr-2 text-left '+(i===0?'sticky left-0 bg-white z-10':'')+'">'+c[0]+'</th>'; });
     cols.slice(1).forEach(function(c){ html += '<th class="py-1 pr-2 text-left">Δ '+c[0]+' vs 0%</th>'; });
     html += '</tr></thead><tbody>';
     cmp.rows.forEach(function(r){
       html += '<tr class="border-b border-slate-100'+(r===base?' bg-slate-50':'')+'">';
-      cols.forEach(function(c){ var v=r[c[1]]; html += '<td class="py-1 pr-2">'+(c[1]==='mpr'? (v+'%') : _rpReportFmt(v,c[2]))+'</td>'; });
+      cols.forEach(function(c,i){ var v=r[c[1]]; html += '<td class="py-1 pr-2 '+(i===0?'sticky left-0 '+(r===base?'bg-slate-50':'bg-white')+' z-10':'')+'">'+(c[1]==='mpr'? (v+'%') : _rpReportFmt(v,c[2]))+'</td>'; });
       cols.slice(1).forEach(function(c){ var d=_rpReportDelta(r[c[1]], base[c[1]], c[2], c[3]); var chip = d.cls.indexOf('emerald')>=0 ? 'bg-emerald-50 text-emerald-700' : (d.cls.indexOf('red')>=0 ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-500'); html += '<td class="py-1 pr-2"><span class="px-1.5 py-0.5 rounded '+chip+'">'+d.text+'</span></td>'; });
       html += '</tr>';
     });
