@@ -2003,12 +2003,23 @@ function setLanguage(lang) {
         if (panel) panel.classList.remove('hidden');
     }
 
+    var mprRequested = 0;
     function updateMPR(value) {
-        mprValue = parseInt(value, 10);
-        if (isNaN(mprValue)) mprValue = 0;
-        mprValue = Math.max(0, Math.min(100, mprValue));
-        document.getElementById('mpr-bar').style.width = mprValue + '%';
-        document.getElementById('mpr-val').textContent = mprValue + '%';
+        mprRequested = parseInt(value, 10);
+        if (isNaN(mprRequested)) mprRequested = 0;
+        mprRequested = Math.max(0, Math.min(100, mprRequested));
+        // H4: one MPR value drives slider/card/PDF/engine. Engine is stepped to 10%.
+        var stepped = (typeof engineStep === 'function') ? engineStep(mprRequested) : Math.round(mprRequested/10)*10;
+        mprValue = stepped;
+        var slider = document.getElementById('mpr-slider');
+        if (slider) slider.value = String(mprValue);
+        var bar = document.getElementById('mpr-bar'); if (bar) bar.style.width = mprValue + '%';
+        var label = mprValue + '%';
+        if (mprRequested !== mprValue) label = mprRequested + '% requested, ' + mprValue + '% run';
+        var mv = document.getElementById('mpr-val'); if (mv) mv.textContent = label;
+        var mprNote = document.getElementById('mpr-note');
+        if (!mprNote && mv && mv.parentNode) { mprNote = document.createElement('div'); mprNote.id='mpr-note'; mprNote.className='text-xs text-amber-400 mt-1'; mv.parentNode.appendChild(mprNote); }
+        if (mprNote) mprNote.textContent = (mprRequested !== mprValue) ? (mprRequested + '% requested → ' + mprValue + '% run (engine 10% step)') : '';
         updateFleetTable(mprValue);
         updateDisplay();
         // Keep the SAE level mix and any running example sim in sync.

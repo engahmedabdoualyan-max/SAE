@@ -201,6 +201,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### H3 — Route shape limitation was not explicit
 - **Before:** UI could imply the route shape entered the engine simulation.
 - **After:** Explicit sentence shown on screen, in trace, in route print report, and in route JSON export: "Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only."
+- **Commit:** `a0c66ac`
+
+### H4 — MPR/capacity mismatch (slider/card/PDF/engine)
+- **Before:** Slider/card could show one MPR while engine/PDF used another stepped MPR (e.g. 65 requested vs 70 run / 50 shown).
+- **After:** `updateMPR()` uses one canonical run MPR (10% engine step) for slider/card/capacity/engine/PDF; when requested differs it shows "requested → run (engine 10% step)" on screen.
 - **Commit:** (this commit)
 
 ## Live review v38 fixes (2026-12-08)
