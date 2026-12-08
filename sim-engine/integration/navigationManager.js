@@ -88,15 +88,15 @@ export function initNavigation(sectionIds = [], opts = {}) {
   const bar = document.createElement('nav');
   bar.setAttribute(BAR_ATTR, '');
   bar.className =
-    'sticky top-[72px] z-[1080] w-full border-b border-slate-700 bg-slate-900/95 shadow-sm backdrop-blur';
+    'sticky top-[72px] z-[1080] w-full max-w-full overflow-hidden border-b border-slate-700 bg-slate-900/95 shadow-sm backdrop-blur';
   bar.setAttribute('data-sae-subnav-secondary','');
   bar.setAttribute('aria-label', 'Section navigation');
 
   const scroller = document.createElement('div');
-  scroller.className = 'overflow-x-auto whitespace-nowrap';
+  scroller.className = 'overflow-x-auto overflow-y-hidden whitespace-nowrap max-w-full w-full';
 
   const inner = document.createElement('div');
-  inner.className = 'mx-auto flex max-w-7xl items-center gap-2 px-4 py-2';
+  inner.className = 'mx-auto flex w-max min-w-full max-w-7xl items-center gap-2 px-4 py-2';
   const label = document.createElement('span');
   label.className = 'shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400 pr-2 mr-1 border-r border-slate-700';
   label.textContent = (document.documentElement.lang === 'ar') ? 'أقسام المحرك' : 'Engine sections';

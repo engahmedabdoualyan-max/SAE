@@ -1974,12 +1974,20 @@ function ensureLang(lang) {
     }
     return _langPromises[lang];
 }
+function _syncLangUI(lang){
+    var flags = {en:'🇬🇧',ar:'🇪🇬',ru:'🇷🇺',hi:'🇮🇳',de:'🇩🇪',zh:'🇨🇳',ja:'🇯🇵',ko:'🇰🇷',fr:'🇫🇷'};
+    var f = flags[lang] || '🌐';
+    var fb = document.getElementById('lang-flag-btn'); if (fb) fb.textContent = f;
+    ['lang-select','lang-select-mobile'].forEach(function(id){ var el=document.getElementById(id); if(el && el.value!==lang) el.value = lang; });
+    document.querySelectorAll('.theme-icon-mirror').forEach(function(el){ var ic=document.getElementById('theme-icon'); if(ic) el.textContent = ic.textContent; });
+}
 function setLanguage(lang) {
     currentLang = lang;
     try { localStorage.setItem('sae-lang', lang); } catch (e) {}
     document.documentElement.lang = lang;
     document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
     document.body.classList.toggle('rtl', lang === 'ar');
+    _syncLangUI(lang);
     ensureLang(lang).then(function () { _applyLanguageData(lang); });
 }
 
@@ -5609,6 +5617,7 @@ function applyTheme(theme) {
     document.documentElement.classList.toggle('sae-dark', theme === 'dark');
     var ic = document.getElementById('theme-icon');
     if (ic) ic.textContent = theme === 'dark' ? '\u2600\uFE0F' : '\uD83C\uDF19';
+    document.querySelectorAll('.theme-icon-mirror').forEach(function(el){ el.textContent = ic ? ic.textContent : (theme==='dark'?'☀️':'🌙'); });
     try { localStorage.setItem('sae-theme', theme); } catch (e) {}
     if (typeof Chart !== 'undefined') {
         Chart.defaults.color = theme === 'dark' ? '#cbd5e1' : '#334155';

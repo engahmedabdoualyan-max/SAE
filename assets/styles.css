@@ -243,3 +243,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* hide engine-sections subnav in focused route/case views to avoid stacked nav bars */
 body.view-route [data-sae-subnav],
 body.view-case [data-sae-subnav] { display: none !important; }
+
+/* V3: prevent subnav pill bar from widening page */
+[data-sae-subnav] { max-width: 100% !important; overflow: hidden !important; }
+[data-sae-subnav] > div { overflow-x: auto !important; overflow-y: hidden !important; max-width: 100% !important; -webkit-overflow-scrolling: touch; }

@@ -301,6 +301,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### N2 — Bottom step navigation (Route/Scenarios/Run/Report)
 - **Before:** User had to scroll back to top step bar to move between stages.
 - **After:** Added bottom Next/Back navigation for each stage. Next disabled until stage complete (Route: route/corridor exists or standard Ring Road scenario selected; Scenarios: AV share/preset chosen; Run: engine run finished). Shows short hint when disabled. Next scrolls to next stage and updates step bar highlight. Calibration remains optional (no gate). Added "Use standard Ring Road scenario" action in Route stage.
+- **Commit:** `1df9c52`
+
+### V3 — Header overflow (360px) + engine-sections subnav overflow (768px)
+- **Before:** Header could overflow at 360px (lang select/theme pushed row wide) and engine-sections pill bar could widen page at 768px.
+- **After:** Header controls compacted to 36px icon buttons (lang flag overlay select + theme toggle), logo/title made truncatable (`min-w-0 overflow-hidden`), header row keeps overflow guard; lang/theme also available in mobile drawer. Engine sections subnav clipped (`max-w-full overflow-hidden`) with horizontal-only scroller (`overflow-x-auto max-w-full`) so page does not scroll sideways.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

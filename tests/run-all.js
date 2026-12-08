@@ -38,6 +38,7 @@ const FILES = [
   'test-route-planner-g1b.js',
   'test-data-actions-have-handlers.js',
   'test-route-planner-n2-stepnav.js',
+  'test-v3-header-overflow.js',
 ];
 
 async function main() {

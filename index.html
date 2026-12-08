@@ -134,13 +134,13 @@
     <header id="site-header" class="bg-white/95 backdrop-blur shadow-sm sticky top-0 z-[1200] border-b border-slate-100">
         <div class="container mx-auto px-4 py-2">
             <div class="flex items-center justify-between gap-2 h-14 min-w-0 overflow-hidden">
-                <a href="#hero" class="flex items-center gap-2.5 shrink-0 group min-w-0">
+                <a href="#hero" class="flex items-center gap-2 shrink min-w-0 group overflow-hidden">
                     <div class="relative w-9 h-9 shrink-0">
                         <div class="gear-rotate absolute inset-0 flex items-center justify-center"><i class="fas fa-cog text-xl text-slate-300 group-hover:text-slate-400 transition"></i></div>
                         <div class="absolute inset-0 flex items-center justify-center"><i class="fas fa-road text-base text-primary"></i></div>
                     </div>
-                    <div class="leading-tight min-w-0">
-                        <h1 class="header-title text-[15px] sm:text-[17px] font-extrabold tracking-tight text-slate-800 whitespace-nowrap">SAE <span class="text-primary">AutoSim</span> <span class="hidden sm:inline">Hub</span></h1>
+                    <div class="leading-tight min-w-0 overflow-hidden">
+                        <h1 class="header-title text-[14px] sm:text-[17px] font-extrabold tracking-tight text-slate-800 truncate">SAE <span class="text-primary">AutoSim</span> <span class="hidden sm:inline">Hub</span></h1>
                         <p class="header-sub text-[10px] text-slate-400 hidden xl:block truncate" data-key="m">Traffic simulation researchers worldwide</p>
                     </div>
                 </a>
@@ -180,11 +180,14 @@
                         </div>
                     </div>
 
-                    <select id="lang-select" aria-label="Language" data-call-change="setLanguage" data-pass-value class="border border-slate-200 rounded-lg px-1 sm:px-2 py-2 text-sm bg-white cursor-pointer w-[76px] sm:w-auto sm:min-w-[118px] max-w-[140px] hover:border-slate-300 transition">
-                        <option value="en" selected>🇬🇧 English</option><option value="ar" >🇪🇬 العربية</option><option value="ru" >🇷🇺 Русский</option><option value="hi" >🇮🇳 हिन्दी</option><option value="de" >🇩🇪 Deutsch</option><option value="zh" >🇨🇳 中文</option><option value="ja" >🇯🇵 日本語</option><option value="ko" >🇰🇷 한국어</option><option value="fr" >🇫🇷 Français</option>
-                    </select>
+                    <div class="relative w-9 h-9 shrink-0" title="Language">
+                        <span id="lang-flag-btn" class="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-base hover:bg-slate-100 transition select-none">🇬🇧</span>
+                        <select id="lang-select" aria-label="Language" data-call-change="setLanguage" data-pass-value class="absolute inset-0 w-9 h-9 opacity-0 cursor-pointer">
+                            <option value="en" selected>🇬🇧 English</option><option value="ar" >🇪🇬 العربية</option><option value="ru" >🇷🇺 Русский</option><option value="hi" >🇮🇳 हिन्दी</option><option value="de" >🇩🇪 Deutsch</option><option value="zh" >🇨🇳 中文</option><option value="ja" >🇯🇵 日本語</option><option value="ko" >🇰🇷 한국어</option><option value="fr" >🇫🇷 Français</option>
+                        </select>
+                    </div>
 
-                    <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition shrink-0"><span id="theme-icon">🌙</span></button>
+                    <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition shrink-0"><span id="theme-icon">🌙</span></button>
                 </div>
             </div>
         </div>
@@ -198,6 +201,13 @@
             <button data-call-click="toggleMobileNav" class="w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-slate-100 transition"><i class="fas fa-times text-lg text-slate-600"></i></button>
         </div>
         <nav class="p-4 flex flex-col gap-1">
+            <div class="flex items-center gap-2 px-2 pb-3 mb-1 border-b border-slate-100">
+                <label class="text-xs font-semibold text-slate-500">Language</label>
+                <select id="lang-select-mobile" aria-label="Language" data-call-change="setLanguage" data-pass-value class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white cursor-pointer flex-1 min-w-0">
+                    <option value="en">🇬🇧 English</option><option value="ar">🇪🇬 العربية</option><option value="ru">🇷🇺 Русский</option><option value="hi">🇮🇳 हिन्दी</option><option value="de">🇩🇪 Deutsch</option><option value="zh">🇨🇳 中文</option><option value="ja">🇯🇵 日本語</option><option value="ko">🇰🇷 한국어</option><option value="fr">🇫🇷 Français</option>
+                </select>
+                <button data-call-click="toggleTheme" aria-label="Toggle dark mode" class="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition shrink-0"><span class="theme-icon-mirror">🌙</span></button>
+            </div>
             <a href="#hero" data-call-click="menuGoMobile" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition"><i class="fas fa-home w-5 text-center text-slate-400"></i><span data-key="nav_home">Home</span></a>
             <a href="#sim" data-call-click="menuGoMobile" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition"><i class="fas fa-play-circle w-5 text-center text-slate-400"></i><span data-key="nav_sim">Simulation</span></a>
             <a href="#fleets" data-call-click="menuGoMobile" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition"><i class="fas fa-car w-5 text-center text-slate-400"></i><span data-key="nav_fleet">Fleet</span></a>
