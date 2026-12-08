@@ -5062,7 +5062,7 @@ function rpRunAllPresets(){
         var mixSig = rows.map(function(r){ return r.mpr+':'+(r.mix||''); }).join('|');
         var batchHash = (typeof hashString==='function') ? hashString(mixSig).slice(0,6) : String(Math.abs(mixSig.split('').reduce(function(a,c){a=((a<<5)-a)+c.charCodeAt(0);return a|0;},0)).toString(16)).slice(0,6);
         var batchRunId = 'IDM-BATCH-' + batchHash;
-        _rpState.lastRun = _rpState.lastRun || { runId: batchRunId, seed: batchSeed, mpr: chosenRow?chosenRow.mpr:null, engineMpr: chosenRow?chosenRow.mpr:null, results: chosenRow || {}, corridor: (_rpState.corridor||{}), missingReason:null, calibration:null, isBatch:true };
+        _rpState.lastRun = _rpState.lastRun || { runId: batchRunId, seed: batchSeed, mpr: chosenRow?chosenRow.mpr:null, engineMpr: chosenRow?chosenRow.mpr:null, results: chosenRow ? { avgSpeedKmh: chosenRow.speedKmh, flowVehH: chosenRow.flowVehH, vehicleCount: chosenRow.vehicles, rearEndPerHour: chosenRow.rearEndPerHour, ttcMinS: chosenRow.minTTCs, capacityVehHPerLane: chosenRow.capacityVehHPerLane, emissionsIndex: chosenRow.emissionsIndex } : {}, corridor: (_rpState.corridor||{}), missingReason:null, calibration:null, isBatch:true };
         rpRenderComparison();
         try{ rpRenderReportPage(); }catch(e){}
         var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='All 9 presets done.';
