@@ -4097,11 +4097,14 @@ async function rpRouteFromPoints(){
   _rpState.route={ start:a, end:b, waypoints:pts.slice(1,-1), latlngs:latlngs, osrmDistanceM:route.distance, osrmDurationS:route.duration, geomDistanceM:geomM, osmTags:null };
   rpRenderRoute();
   rpSetStatus('Route ready. Reading OSM tags (lanes/maxspeed)...');
-  var tags = await _rpFetchOsmTags(latlngs);
+  var tags = null;
+  try { tags = await _rpFetchOsmTags(latlngs); } catch(e){ console.warn('tag fetch failed',e); tags=null; }
   if(tags){
     _rpState.route.osmTags = tags;
     if(tags.lanes!=null){ var le=document.getElementById('rp-lanes'); if(le) le.value=String(tags.lanes); }
     if(tags.maxspeed!=null){ var se=document.getElementById('rp-speed'); if(se) se.value=String(tags.maxspeed); }
+    var rtInfer=_rpRoadTypeFromTag(tags.raw||tags);
+    if(rtInfer){ var rtsel=document.getElementById('rp-roadtype'); if(rtsel) rtsel.value=rtInfer; }
   }
   rpBuildCorridor();
   rpSetStatus('Route ready. Distance/duration from OSRM; length from geometry.' + (tags ? ' OSM tags applied where available.' : ' OSM tags unavailable; fallback assumptions used.'));
@@ -4173,20 +4176,35 @@ function rpClear(){
   var t=document.getElementById('rp-trace'); if(t) t.textContent='';
   rpSetStatus('Cleared.');
 }
+function _rpRoadTypeFromTag(tags){
+  if(!tags || !tags.highway) return null;
+  var h=String(tags.highway).toLowerCase();
+  if(['motorway','trunk','primary','secondary','motorway_link','trunk_link','primary_link','secondary_link'].indexOf(h)>=0) return 'highway';
+  if(['tertiary','unclassified','residential','living_street','service'].indexOf(h)>=0) return 'urban';
+  return 'rural';
+}
 function rpBuildCorridor(){
   var rt=_rpState.route; if(!rt) return;
   var lanes=+((document.getElementById('rp-lanes')||{}).value||2);
   var speedKmh=+((document.getElementById('rp-speed')||{}).value||60);
   if(!isFinite(lanes)||lanes<1) lanes=2; if(!isFinite(speedKmh)||speedKmh<20) speedKmh=60;
+  var roadType=((document.getElementById('rp-roadtype')||{}).value)||'urban';
+  var direction=((document.getElementById('rp-direction')||{}).value)||'two-way';
+  var weather=((document.getElementById('rp-weather')||{}).value)||'clear';
   var lenKm=rt.geomDistanceM/1000;
   var tags = rt.osmTags || null;
   var lanesSrc = (tags && tags.lanes!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
   var lanesStatus = (tags && tags.lanes!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
   var speedSrc = (tags && tags.maxspeed!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
   var speedStatus = (tags && tags.maxspeed!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
+  var roadTypeSrc = (tags && tags.highway) ? 'derived from OSM highway tag ('+tags.highway+')' : 'assumed (user/default)';
+  var roadTypeStatus = (tags && tags.highway) ? 'derived (OSM)' : 'assumed';
   var assumptions=[
     {field:'lanes', value:lanes, unit:'lanes/dir', status:lanesStatus, source:lanesSrc},
     {field:'speed_limit', value:speedKmh, unit:'km/h', status:speedStatus, source:speedSrc},
+    {field:'road_type', value:roadType, unit:'', status:roadTypeStatus, source:roadTypeSrc},
+    {field:'direction', value:direction, unit:'', status:'user input / default', source:'user input'},
+    {field:'weather', value:weather, unit:'', status:'user input', source:'user input'},
     {field:'grade', value:0, unit:'%', status:'assumed (no elevation profile)', source:'fallback/default'}
   ];
   _rpState.corridor={
@@ -4196,6 +4214,9 @@ function rpBuildCorridor(){
     osrmDurationMin:+(rt.osrmDurationS/60).toFixed(2),
     lanes:lanes,
     speedKmh:speedKmh,
+    roadType:roadType,
+    direction:direction,
+    weather:weather,
     gradePct:0,
     assumptions:assumptions,
     source:{geometry:'OSRM route geometry + haversine length', routing:'OSRM public demo', geocoding:'Nominatim/OpenStreetMap'}
@@ -4208,13 +4229,20 @@ function rpRenderCorridor(){
   if(!c||!el){ return; }
   var laneA = (c.assumptions&&c.assumptions[0])?c.assumptions[0]:{};
   var spA = (c.assumptions&&c.assumptions[1])?c.assumptions[1]:{};
-  function badge(a){ return (a.status && String(a.status).indexOf('assumed')>=0) ? '<span class="text-amber-600">(assumed)</span>' : '<span class="text-emerald-700">(OSM tag)</span>'; }
+  var rtA = (c.assumptions&&c.assumptions[2])?c.assumptions[2]:{};
+  var dirA = (c.assumptions&&c.assumptions[3])?c.assumptions[3]:{};
+  var wA = (c.assumptions&&c.assumptions[4])?c.assumptions[4]:{};
+  function badge(a){ return (a.status && String(a.status).indexOf('assumed')>=0) ? '<span class="text-amber-600">(assumed)</span>' : '<span class="text-emerald-700">('+_rpEsc(a.status||'OSM')+')</span>'; }
+  function srcLabel(a){ return _rpEsc(a.source||'assumed'); }
   el.innerHTML = ''
     + '<div><span class="text-slate-500">Length (geometry):</span> <b>'+c.lengthKm.toFixed(3)+' km</b> <span class="text-slate-400">(OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, duration '+c.osrmDurationMin.toFixed(2)+' min)</span></div>'
-    + '<div><span class="text-slate-500">Lanes (per direction):</span> <b>'+c.lanes+'</b> '+badge(laneA)+'</div>'
-    + '<div><span class="text-slate-500">Speed limit:</span> <b>'+c.speedKmh+' km/h</b> '+badge(spA)+'</div>'
+    + '<div><span class="text-slate-500">Lanes (per direction):</span> <b>'+c.lanes+'</b> '+badge(laneA)+' <span class="text-[10px] text-slate-400">'+srcLabel(laneA)+'</span></div>'
+    + '<div><span class="text-slate-500">Speed limit:</span> <b>'+c.speedKmh+' km/h</b> '+badge(spA)+' <span class="text-[10px] text-slate-400">'+srcLabel(spA)+'</span></div>'
+    + '<div><span class="text-slate-500">Road type:</span> <b>'+_rpEsc(c.roadType||'urban')+'</b> <span class="text-[10px] text-slate-400">'+srcLabel(rtA)+'</span></div>'
+    + '<div><span class="text-slate-500">Direction:</span> <b>'+_rpEsc(c.direction||'two-way')+'</b> <span class="text-[10px] text-slate-400">'+srcLabel(dirA)+'</span></div>'
+    + '<div><span class="text-slate-500">Weather:</span> <b>'+_rpEsc(c.weather||'clear')+'</b> <span class="text-[10px] text-slate-400">'+srcLabel(wA)+'</span></div>'
     + '<div><span class="text-slate-500">Grade:</span> <b>'+c.gradePct+' %</b> <span class="text-amber-600">(assumed)</span></div>'
-    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'; lanes/speed: '+_rpEsc(laneA.source||'fallback')+' / '+_rpEsc(spA.source||'fallback')+'.</div>';
+    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'.</div>';
 }
 function rpBuildOsmXmlFromRoute(){
   var rt=_rpState.route, c=_rpState.corridor; if(!rt||!c) return null;
@@ -4414,7 +4442,9 @@ function _rpRunEngineOnCorridor(){
       source: run ? 'SAE_EngineRuns (fullIntegration IDM engine)' : missingReason,
       steps: run ? (run.meta ? (run.meta.warmupSteps+run.meta.measureSteps) : null) : null,
       dt: run && run.meta ? run.meta.dt : null,
-      weather:(typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear'),
+      weather:(c && c.weather) ? c.weather : ((typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear')),
+      weatherSource:(c && c.weather) ? 'route input (user)' : 'global setting',
+      weatherNote:'recorded as input; engine uses standard Ring Road scenario (no weather physics model)',
       routeShape:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.'
     },
     results:{
@@ -4488,12 +4518,15 @@ function rpRenderTrace(run){
   lines.push('corridor.length_km = geometry = '+c.lengthKm.toFixed(3)+' km (OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, OSRM duration '+c.osrmDurationMin.toFixed(2)+' min)');
   lines.push('corridor.lanes = '+c.lanes+' lanes/dir ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].status)||'assumed')+')');
   lines.push('corridor.speed_limit = '+c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].status)||'assumed')+')');
+  lines.push('corridor.roadType = '+_rpEsc(c.roadType||'urban')+' ['+((c.assumptions&&c.assumptions[2]&&c.assumptions[2].source)||'assumed')+']');
+  lines.push('corridor.direction = '+_rpEsc(c.direction||'two-way')+' ['+((c.assumptions&&c.assumptions[3]&&c.assumptions[3].source)||'user input')+']');
+  lines.push('corridor.weather = '+_rpEsc(c.weather||'clear')+' ['+((c.assumptions&&c.assumptions[4]&&c.assumptions[4].source)||'user input')+'] (recorded as input; engine uses standard Ring Road scenario, no weather model)');
   lines.push('corridor.grade = '+c.gradePct+' % (assumed)');
   lines.push('SIMULATION LIMIT: Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.');
   lines.push('engine.source = '+(run.engine && run.engine.source ? run.engine.source : 'unknown'));
   lines.push('engine.steps = '+(run.engine && run.engine.steps!=null ? run.engine.steps : 'MISSING (engine run did not report steps)'));
   lines.push('engine.dt_s = '+(run.engine && run.engine.dt!=null ? run.engine.dt : 'MISSING (engine run did not report dt)'));
-  lines.push('engine.weather = '+((run.engine && run.engine.weather) || 'unknown'));
+  lines.push('engine.weather = '+((run.engine && run.engine.weather) || (c.weather||'unknown'))+' (input recorded; engine scenario unchanged)');
   lines.push('osm_import_used = '+(run.usedOsmImport?'yes (parseOSM on route XML)':'no (synthetic fallback network)'));
   lines.push('result.avgSpeedKmh = '+vOrReason(r.avgSpeedKmh,4,run.missingReason)+' (engine KPI)');
   lines.push('result.flowVehH = '+vOrReason(r.flowVehH,4,run.missingReason)+' (engine detector stats)');
@@ -4509,12 +4542,21 @@ function rpRenderTrace(run){
 
 function rpRenderRefs(run){
   var body=document.getElementById('rp-refs-body'); if(!body) return;
+  var c = run && run.corridor ? run.corridor : (_rpState.corridor||null);
+  var laneA = c && c.assumptions && c.assumptions[0] ? c.assumptions[0] : null;
+  var spA = c && c.assumptions && c.assumptions[1] ? c.assumptions[1] : null;
+  var rtA = c && c.assumptions && c.assumptions[2] ? c.assumptions[2] : null;
+  var dirA = c && c.assumptions && c.assumptions[3] ? c.assumptions[3] : null;
+  var wA = c && c.assumptions && c.assumptions[4] ? c.assumptions[4] : null;
   var rows=[
     {value:'Route geometry / length', source:'OSRM route geometry + haversine (computed)', status:'computed'},
     {value:'Route distance/duration', source:'OSRM public demo response', status:'external (OSRM)'},
     {value:'Geocoding', source:'Nominatim / OpenStreetMap', status:'external (OSM)'},
-    {value:'Lanes per direction', source:'User fallback (OSM tags not available via OSRM)', status:'assumed'},
-    {value:'Speed limit', source:'User fallback (OSM tags not available via OSRM)', status:'assumed'},
+    {value:'Lanes per direction', source: laneA?laneA.source:'User fallback', status: laneA?laneA.status:'assumed'},
+    {value:'Speed limit', source: spA?spA.source:'User fallback', status: spA?spA.status:'assumed'},
+    {value:'Road type', source: rtA?rtA.source:'derived/assumed', status: rtA?rtA.status:'assumed'},
+    {value:'Direction', source: dirA?dirA.source:'user input', status: dirA?dirA.status:'user input'},
+    {value:'Weather', source: (wA?wA.source:'user input')+' (recorded; not modeled by engine)', status: wA?wA.status:'user input'},
     {value:'Grade', source:'No elevation profile', status:'assumed'},
     {value:'Scenario presets (MPR/SAE split)', source:'Editable preset table', status:'assumed scenario input'},
     {value:'Capacity', source:'Headway model (A1) in app constants', status:'model (assumed params where marked)'},
@@ -4547,8 +4589,11 @@ function rpPrintReport(){
     ['Run ID', run.runId],['Seed', run.seed],['MPR (exact)', run.mpr+'%'],['Preset', run.preset.name],
     ['SAE mix L1-L5', [run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2)+'%';}).join(' / ')],
     ['Corridor length (geometry)', c.lengthKm.toFixed(3)+' km'],['OSRM distance', c.osrmDistanceKm.toFixed(3)+' km'],['OSRM duration', c.osrmDurationMin.toFixed(2)+' min'],
-    ['Lanes', c.lanes+' ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].status)||'assumed')+')'],
-    ['Speed limit', c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].status)||'assumed')+')'],
+    ['Lanes', c.lanes+' ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].source)||'assumed')+')'],
+    ['Speed limit', c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].source)||'assumed')+')'],
+    ['Road type', (c.roadType||'urban')+' ('+((c.assumptions&&c.assumptions[2]&&c.assumptions[2].source)||'assumed')+')'],
+    ['Direction', (c.direction||'two-way')+' ('+((c.assumptions&&c.assumptions[3]&&c.assumptions[3].source)||'user input')+')'],
+    ['Weather', (c.weather||'clear')+' ('+((c.assumptions&&c.assumptions[4]&&c.assumptions[4].source)||'user input')+'; recorded, engine scenario unchanged)'],
     ['Grade', c.gradePct+' % (assumed)'],
     ['Avg speed (engine)', run.results.avgSpeedKmh==null?'MISSING (engine value unavailable)':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
     ['Flow (engine)', run.results.flowVehH==null?'MISSING (engine value unavailable)':(+run.results.flowVehH).toFixed(3)+' veh/h'],

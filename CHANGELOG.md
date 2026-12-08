@@ -196,6 +196,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### N1 — Map top bar (search/jump, hide/show, fit, locate, fullscreen, scale)
 - **Before:** No place-search jump bar or map utility buttons.
 - **After:** Added search box + Search (Nominatim, rate-limited, moves map only; does not set Origin), Hide/Show map, Fit route, Locate me, Fullscreen, and Leaflet scale bar. Kept existing toolbar.
+- **Commit:** `e65c1da`
+
+### R2 — Route inputs (road type, direction, weather) with source labels
+- **Before:** Route had only lanes/speed fallback inputs.
+- **After:** Added editable road type, direction, weather fields; defaults derived from OSM highway tag when present else assumed. Weather recorded as user input and passed into run record/trace/export (engine remains standard Ring Road scenario; weather not modeled by engine, labeled honestly). Each field shows source label in corridor/trace/report/JSON.
 - **Commit:** (this commit)
 
 ## R1 Route Planner map picking
