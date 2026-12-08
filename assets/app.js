@@ -3136,6 +3136,8 @@ function exportVISSIM() {
   _dl('sae_vissim_wiedemann99_params_mpr' + Math.round(mpr*100) + '.csv', csv);
 }
 function getSimSnapshot() {
+  // H4: requested MPR is stored before engine rounding; slider shows run MPR.
+  var requestedMpr = (typeof mprRequested !== 'undefined' && isFinite(+mprRequested)) ? +mprRequested : null;
   var sliderMpr = (typeof mprValue !== 'undefined') ? mprValue : ((typeof rrMPR !== 'undefined') ? rrMPR : 0);
   var run = (typeof engineRunFor === 'function') ? engineRunFor(sliderMpr) : null;
   // F7: tie all numbers to the same run/MPR. If a stepped engine run exists, use its MPR.
@@ -3150,7 +3152,7 @@ function getSimSnapshot() {
     source: 'engine', runId: run.runId, seed: run.seed, mpr: run.mpr,
     measuredSeconds: run.safety.measuredSeconds
   } : ((typeof ssamData !== 'undefined' && ssamData) ? ssamData : {});
-  return { mpr: mpr, sliderMpr: sliderMpr, run: run, capacity: cap.C, ssam: ssam };
+  return { mpr: mpr, sliderMpr: sliderMpr, requestedMpr: requestedMpr, run: run, capacity: cap.C, ssam: ssam };
 }
 function exportReport() {
   if (!window.jspdf || !jspdf.jsPDF) { showToast('PDF library not loaded'); return; }
@@ -3165,7 +3167,8 @@ function exportReport() {
   doc.setFontSize(9); doc.setTextColor(110);
   doc.text(meta.buildDate + ' | v' + meta.version + ' | commit ' + meta.commit + ' | ' + meta.repo, 14, y); y += 10; doc.setTextColor(0);
   doc.setFontSize(11);
-  var mprLabel = snap.mpr + '%' + ((snap.sliderMpr != null && +snap.sliderMpr !== +snap.mpr) ? ' (' + snap.sliderMpr + '% requested, engine 10% step)' : '');
+  var req = (snap.requestedMpr != null && isFinite(+snap.requestedMpr)) ? +snap.requestedMpr : null;
+  var mprLabel = snap.mpr + '%' + ((req != null && req !== +snap.mpr) ? ' (' + req + '% requested, engine 10% step)' : '');
   var rows = [
     ['Corridor', (typeof currentCorridor !== 'undefined' ? currentCorridor : 'egypt').toUpperCase()],
     ['Scenario', ((typeof rrScenario !== 'undefined' ? rrScenario : 'A') === 'B') ? 'B - Managed AV Corridor' : 'A - Current Baseline'],
