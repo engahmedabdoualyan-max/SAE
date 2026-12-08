@@ -5075,6 +5075,8 @@ function rpRunAllPresets(){
 }
 function rpReportTab(tab){
   tab = tab || 'overview';
+  var hasRun = !!((_rpState && (_rpState.lastRun || _rpState.result) && ((_rpState.lastRun||_rpState.result).runId || (_rpState.lastRun||_rpState.result).results)) || (_rpState && _rpState.compare && _rpState.compare.rows && _rpState.compare.rows.length));
+  if(!hasRun && tab !== 'overview') tab = 'overview';
   var tabs = ['overview','charts','compare','details','method','refs'];
   tabs.forEach(function(t){
     var btn = document.querySelector('.rp-report-tab[data-rp-tab="'+t+'"]');
@@ -5108,22 +5110,41 @@ function rpRenderReportPage(){
   var kpis = document.getElementById('rp-report-kpis');
   var overview = document.getElementById('rp-report-overview');
   var details = document.getElementById('rp-report-details');
+  var tabsWrap = document.getElementById('rp-report-tabs-wrap');
+  var panels = ['overview','charts','compare','details','method','refs'];
   if(!header || !kpis) return;
+  var isAr = (typeof currentLang!=='undefined' && currentLang==='ar');
+  var hasRun = !!(run && (run.runId || run.results)) || !!(cmp && cmp.rows && cmp.rows.length);
+  var emptyMsg = isAr ? 'شغّل "Run all 9 presets" لعرض التقرير.' : 'Run all 9 presets to see the report.';
+  // hide header/kpis/tabs until a run exists
+  header.classList.toggle('hidden', !hasRun);
+  kpis.classList.toggle('hidden', !hasRun);
+  if(tabsWrap) tabsWrap.classList.toggle('hidden', !hasRun);
+  if(!hasRun){
+    panels.forEach(function(pn){ var p=document.getElementById('rp-report-panel-'+pn); if(p) p.classList.toggle('hidden', pn!=='overview'); });
+    if(overview) overview.innerHTML = '<div class="text-sm text-slate-500 py-2">'+emptyMsg+'</div>';
+    return;
+  }
+  if(tabsWrap) tabsWrap.classList.remove('hidden');
+  var activeTab = (document.querySelector('.rp-report-tab[aria-selected="true"]')||{}).getAttribute ? document.querySelector('.rp-report-tab[aria-selected="true"]').getAttribute('data-rp-tab') : 'overview';
+  panels.forEach(function(pn){ var p=document.getElementById('rp-report-panel-'+pn); if(p) p.classList.toggle('hidden', pn!==(activeTab||'overview')); });
+
   var c = (_rpState.corridor) || (run && run.corridor) || {};
   var cal = (run && run.calibration) ? run.calibration : (typeof _rpCalibrationActive!=='undefined' && _rpCalibrationActive ? {status:'calibrated (user file)'} : {status:'not calibrated'});
   var seed = (run && run.seed!=null) ? run.seed : ((window.SAE_CONSTANTS && SAE_CONSTANTS.engineRuns && SAE_CONSTANTS.engineRuns.baseSeed) ? SAE_CONSTANTS.engineRuns.baseSeed.value : ((window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.seed) ? SAE_CONSTANTS.engine.seed.value : null));
-  var seedLabel = (seed!=null && seed!=='') ? (_rpEsc(String(seed)) + ' (single fixed seed)') : 'single fixed seed (see constants)';
+  var seedLabel = (seed!=null && seed!=='') ? (_rpEsc(String(seed)) + (isAr ? ' (بذرة ثابتة واحدة)' : ' (single fixed seed)')) : (isAr ? 'بذرة ثابتة واحدة (انظر الثوابت)' : 'single fixed seed (see constants)');
   var mprStep = (window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.mprStep) ? SAE_CONSTANTS.engine.mprStep.value : 10;
-  var runIdLabel = (run && run.runId && String(run.runId)!=='9-preset-batch') ? _rpEsc(run.runId) : ((run && run.runId) ? _rpEsc(run.runId) : 'missing');
+  var runIdLabel = (run && run.runId && String(run.runId)!=='9-preset-batch') ? _rpEsc(run.runId) : ((run && run.runId) ? _rpEsc(run.runId) : (isAr?'غير متوفر':'missing'));
+  var missing = isAr ? 'غير متوفر' : 'missing';
   header.innerHTML = [
-    ['Route length', (c.lengthKm!=null? (+c.lengthKm).toFixed(3)+' km':'missing')],
-    ['Lanes', (c.lanes!=null? c.lanes+' / dir':'missing')],
-    ['Speed limit', (c.speedKmh!=null? c.speedKmh+' km/h':'missing')],
-    ['Run ID', runIdLabel],
-    ['Seed', seedLabel],
-    ['MPR step', _rpEsc(String(mprStep)) + '%'],
-    ['Calibration', _rpEsc(cal.status || (cal.active?'calibrated (user file)':'not calibrated'))],
-    ['Report note', 'single seed, 81 s window']
+    [isAr?'طول المسار':'Route length', (c.lengthKm!=null? (+c.lengthKm).toFixed(3)+' km':missing)],
+    [isAr?'الحارات':'Lanes', (c.lanes!=null? c.lanes+(isAr?' / اتجاه':' / dir'):missing)],
+    [isAr?'حد السرعة':'Speed limit', (c.speedKmh!=null? c.speedKmh+' km/h':missing)],
+    [isAr?'معرّف التشغيل':'Run ID', runIdLabel],
+    [isAr?'البذرة':'Seed', seedLabel],
+    [isAr?'خطوة MPR':'MPR step', _rpEsc(String(mprStep)) + '%'],
+    [isAr?'المعايرة':'Calibration', _rpEsc(cal.status || (cal.active?'calibrated (user file)':'not calibrated'))],
+    [isAr?'ملاحظة التقرير':'Report note', isAr?'بذرة واحدة، نافذة 81 ثانية':'single seed, 81 s window']
   ].map(function(p){ return '<div class="p-2 bg-slate-50 border border-slate-200 rounded min-w-0"><div class="text-slate-500">'+p[0]+'</div><div class="font-semibold text-slate-800 break-words">'+p[1]+'</div></div>'; }).join('');
 
   var base = cmp && cmp.rows && cmp.rows.length ? cmp.rows[0] : null;
@@ -5155,10 +5176,13 @@ function rpRenderReportPage(){
   }
 
   if(overview){
-    var warn = (!cal || cal.status==='not calibrated' || cal.active===false) ? '<div class="mt-3 p-2 rounded border border-amber-300 bg-amber-50 text-amber-800 text-xs">Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.</div>' : '<div class="mt-3 p-2 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs">Calibration: calibrated (user file), user supplied, not verified by the platform.</div>';
-    overview.innerHTML = '<div class="text-sm text-slate-700">Report uses only values returned by the hub engine/model for this run (single seed, 81 s window). Differences are not statistically meaningful.</div>'
+    var notCal = (!cal || cal.status==='not calibrated' || cal.active===false);
+    var warn = notCal
+      ? '<div class="mt-3 p-2 rounded border border-amber-300 bg-amber-50 text-amber-800 text-xs">'+(isAr ? 'تحذير: النتائج ليست صالحة بالكامل (100%) بدون معايرة سلوك السائق من بياناتك الخاصة. يمكنك أخذ معاملات السلوك من Vissim أو SUMO أو بيانات ميدانية.' : 'Warning: Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.')+'</div>'
+      : '<div class="mt-3 p-2 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs">'+(isAr ? 'المعايرة: معايرة (ملف مستخدم)، مقدمة من المستخدم ولم تتحقق المنصة منها.' : 'Calibration: calibrated (user file), user supplied, not verified by the platform.')+'</div>';
+    overview.innerHTML = '<div class="text-sm text-slate-700">'+(isAr ? 'يعرض التقرير فقط القيم التي أرجعها محرك/نموذج المنصة لهذا التشغيل (بذرة واحدة، نافذة 81 ثانية). الفروق ليست ذات دلالة إحصائية.' : 'Report uses only values returned by the hub engine/model for this run (single seed, 81 s window). Differences are not statistically meaningful.')+'</div>'
       + warn
-      + '<div class="mt-3 text-xs text-slate-500">Selected MPR: '+_rpEsc(String(selMpr!=null?selMpr:(run?run.mpr:'missing')))+'% | Run ID: '+_rpEsc(String(run&&run.runId?run.runId:'missing'))+'</div>';
+      + '<div class="mt-3 text-xs text-slate-500">'+(isAr?'MPR المختار: ':'Selected MPR: ')+_rpEsc(String(selMpr!=null?selMpr:(run?run.mpr:missing)))+'% | '+(isAr?'معرّف التشغيل: ':'Run ID: ')+_rpEsc(String(run&&run.runId?run.runId:missing))+'</div>';
   }
 
   if(details){

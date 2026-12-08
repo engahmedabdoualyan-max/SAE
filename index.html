@@ -1993,10 +1993,10 @@
                 <div class="text-[11px] px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800"><span class="rp-caveat-text">Single seed, 81 s window. Differences are not statistically meaningful.</span></div>
               </div>
 
-              <div id="rp-report-header" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-4 text-xs"></div>
-              <div id="rp-report-kpis" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"></div>
+              <div id="rp-report-header" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-4 text-xs hidden"></div>
+              <div id="rp-report-kpis" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 hidden"></div>
 
-              <div class="border-b border-slate-200 mb-4 overflow-x-auto">
+              <div id="rp-report-tabs-wrap" class="border-b border-slate-200 mb-4 overflow-x-auto hidden">
                 <div class="flex gap-1 min-w-max" role="tablist" aria-label="Report tabs">
                   <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-cyan-600 text-cyan-700" data-rp-tab="overview" data-call-click="rpReportTab" data-args='["overview"]' role="tab" aria-selected="true">Overview</button>
                   <button type="button" class="rp-report-tab px-3 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-rp-tab="charts" data-call-click="rpReportTab" data-args='["charts"]' role="tab" aria-selected="false">Charts</button>

@@ -321,6 +321,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### N3 + V4b — No-silent Next, step views, report fixes
 - **Before:** Next could fail silently in edge cases; steps were long-scroll sections; report had English-only chart labels/caveat and batch run used "9-preset-batch"/n/a seed.
 - **After:** Next/Back wrapped with visible error messages + console logging; blocked Next shows exact reason; step progress bar + running indicator (animated) added; steps act as real views (active step shown, step bar clickable, Back returns). Report/charts localized (AR titles/axes/caveat), selected-MPR KPIs labeled with preset name, batch run uses real hash run ID and fixed-seed label. Added missing locale keys (rp_report_title, rp_new_sim, noss_naql, rob_naql, naql_taqeel, meth_s4_l5).
+- **Commit:** `1e7689c`
+
+### V4c — Report empty state + AR labels
+- **Before:** Report showed 8 "missing" boxes before any run.
+- **After:** Before run, report shows one empty-state line ("Run all 9 presets to see the report" / Arabic) and hides header/KPI/tabs until a run exists. Report labels and overview sentence translated in Arabic.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening
