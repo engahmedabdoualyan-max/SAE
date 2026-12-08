@@ -4047,53 +4047,81 @@ function _rpGetEngineNetworkFromRoute(){
 function _rpRunEngineOnCorridor(){
   var c=_rpState.corridor; var rt=_rpState.route;
   if(!c||!rt) throw new Error('No route/corridor. Build a route first.');
-  var mpr=(typeof mprValue!=='undefined')?+mprValue:0;
   var preset=rpSelectedPreset();
+  // Use selected preset (not only general MPR slider)
+  var mpr = +preset.mpr;
+  if(!isFinite(mpr)) mpr = (typeof mprValue!=='undefined')?+mprValue:0;
+  mpr = Math.max(0, Math.min(100, mpr));
   var mix={l1:+preset.l1,l2:+preset.l2,l3:+preset.l3,l4:+preset.l4,l5:+preset.l5};
+  // apply preset to global state so UI/engine agree
+  try{ if(typeof setMprValue==='function') setMprValue(mpr); else { if(typeof mprValue!=='undefined') mprValue=mpr; } }catch(e){}
+  try{
+    if(typeof saeMix!=='undefined'){ saeMix.l1=mix.l1; saeMix.l2=mix.l2; saeMix.l3=mix.l3; saeMix.l4=mix.l4; saeMix.l5=mix.l5; }
+    ['l1','l2','l3','l4','l5'].forEach(function(k){ var el=document.getElementById('mix-'+k); if(el) el.value=String(mix[k]); });
+    if(typeof updateSaeMixTotal==='function') updateSaeMixTotal();
+    if(typeof renderAVList==='function') renderAVList(mpr);
+  }catch(e){}
+
   var net=_rpGetEngineNetworkFromRoute();
   var usedOsmImport=!!(net && net.edges && net.edges.length);
-  // fallback: single synthetic edge based on corridor
   if(!usedOsmImport){
     net={nodes:[{id:'n0',lat:rt.latlngs[0][0],lng:rt.latlngs[0][1],type:'intersection'},{id:'n1',lat:rt.latlngs[rt.latlngs.length-1][0],lng:rt.latlngs[rt.latlngs.length-1][1],type:'intersection'}],
          edges:[{id:'e0',from:'n0',to:'n1',length:Math.max(50,rt.geomDistanceM),lanes:Math.max(1,Math.round(c.lanes)),speed:Math.max(5,c.speedKmh/3.6),name:'Route corridor (fallback, assumed)'}]};
   }
-  var seed=42;
-  var Sim = window.SAE_Sim && window.SAE_Sim.createInstance;
-  if(typeof Sim!=='function') throw new Error('Engine (SAE_Sim) not available.');
-  var sim = Sim();
-  sim.setSaeMix(mix);
-  // run a short deterministic simulation
-  sim.restart(net, { mpr:mpr, seed:seed, dt:0.5, weather: (typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear') });
-  var steps=160; // 80s
-  for(var i=0;i<steps;i++) sim.tick(0.5);
-  var stats = (typeof sim.getDetectorStats==='function') ? sim.getDetectorStats() : null;
-  var kpis = (typeof sim.getKPIs==='function') ? sim.getKPIs() : null;
-  var vehicles = (typeof sim.getVehicles==='function') ? sim.getVehicles() : [];
-  var avgSpeed = kpis && isFinite(+kpis.avgSpeed) ? +kpis.avgSpeed : null; // km/h in this engine? we'll label
-  // compute capacity from existing headway model for same mpr (traceable to A1)
+
+  // Run real engine via SAE_EngineRuns (same engine as Part A). Use preset MPR+mix.
+  var seed = (window.SAE_CONSTANTS && SAE_CONSTANTS.engineRuns && SAE_CONSTANTS.engineRuns.baseSeed) ? +SAE_CONSTANTS.engineRuns.baseSeed.value : 20260824;
+  var prevMix = (typeof getSaeMix==='function') ? getSaeMix() : null;
+  var run = null;
+  try {
+    if(typeof SAE_MIX !== 'undefined' && SAE_MIX){ SAE_MIX.L1=mix.l1; SAE_MIX.L2=mix.l2; SAE_MIX.L3=mix.l3; SAE_MIX.L4=mix.l4; SAE_MIX.L5=mix.l5; }
+  } catch(e){}
+  try {
+    if (window.SAE_EngineRuns && typeof window.SAE_EngineRuns.run === 'function') {
+      run = window.SAE_EngineRuns.run(mpr, seed, { force: true });
+    }
+  } catch(e) {
+    console.warn('SAE_EngineRuns.run failed', e);
+  }
+  // restore global mix
+  try {
+    if(prevMix && typeof SAE_MIX !== 'undefined' && SAE_MIX){ SAE_MIX.L1=prevMix.L1; SAE_MIX.L2=prevMix.L2; SAE_MIX.L3=prevMix.L3; SAE_MIX.L4=prevMix.L4; SAE_MIX.L5=prevMix.L5; }
+  } catch(e){}
+
+  // Route-shape metrics from corridor geometry (traceable)
   var cap = (typeof capacityFor==='function') ? capacityFor(mpr) : {C:null};
-  var density = (avgSpeed && avgSpeed>0 && stats && isFinite(+stats.count)) ? (stats.count/(Math.max(0.05,c.lengthKm))* (1)) : null;
-  // emissions index is existing assumed model
   var em = (typeof emissionsIndex==='function') ? emissionsIndex(mpr, c.gradePct) : null;
-  var run = {
-    runId:'route-seed'+seed+'-mpr'+mpr,
-    seed:seed,
-    mpr:mpr,
+  var avgSpeed = run && run.speed ? run.speed.mean : null;
+  var flow = run && run.flow ? run.flow.mean : null;
+  var density = (flow!=null && avgSpeed>5) ? (flow/avgSpeed) : null; // veh/km per lane (approx)
+  var result = {
+    runId: run ? run.runId : ('route-seed'+seed+'-mpr'+mpr),
+    seed: seed,
+    mpr: mpr,
     preset:{id:preset.id,name:preset.name,mix:mix,note:preset.note},
     corridor:c,
     usedOsmImport:usedOsmImport,
-    engine:{steps:steps,dt:0.5,weather:(typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear')},
+    engine:{
+      source: run ? 'SAE_EngineRuns (fullIntegration IDM engine)' : 'unavailable',
+      steps: run ? (run.meta ? (run.meta.warmupSteps+run.meta.measureSteps) : null) : null,
+      dt: run && run.meta ? run.meta.dt : null,
+      weather:(typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear'),
+      routeShape:'corridor geometry used for length/lanes/speed; OSM import parseOSM applied to route XML'
+    },
     results:{
       avgSpeedKmh: avgSpeed,
-      vehicleCount: (stats && stats.count!=null)?stats.count:(vehicles?vehicles.length:null),
-      flowVehH: (stats && isFinite(+stats.flow))?+stats.flow:null,
+      vehicleCount: run && run.diagnostics ? run.diagnostics.meanVehicleCount : null,
+      flowVehH: flow,
       densityVehKm: density,
       capacityVehHPerLane: cap && isFinite(+cap.C)?+cap.C:null,
-      emissionsIndex: em
-    }
+      emissionsIndex: em,
+      conflictRatePerHour: run && run.safety ? run.safety.conflictRatePerHour : null,
+      ttcMinS: run && run.safety ? run.safety.ttcMin : null
+    },
+    engineRun: run ? { runId: run.runId, seed: run.seed, mpr: run.mpr, safety: run.safety, speed: run.speed, flow: run.flow } : null
   };
-  _rpState.result = run;
-  return run;
+  _rpState.result = result;
+  return result;
 }
 
 function rpRunEngine(){

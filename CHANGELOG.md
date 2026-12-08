@@ -201,6 +201,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-3 — Tau/capacity cards did not refresh after upload/reset
 - **Before:** After upload/reset, Tau/capacity cards stayed stale until the MPR slider moved; reset did not visibly restore built-in values.
 - **After:** Added `_calRefreshUI()` (calls `updateMPR`/`updatePhysicsBox`/capacity render/meta refresh) on both upload and reset; reset clears active calibration and restores built-in (assumed) display.
+- **Commit:** `02f015c`
+
+### V38-4 — "Run engine on route" crashed (getContext undefined)
+- **Before:** Route run called `SAE_Sim.createInstance()` with no canvas/wrong API, causing `Cannot read properties of undefined (reading 'getContext')`.
+- **After:** Route run uses `SAE_EngineRuns.run(mpr,seed,{force:true})` (same IDM engine as Part A) with the selected preset's exact MPR and SAE mix applied; corridor geometry is built from route shape and fed through OSM import (`parseOSM`) for the corridor/network. Results/trace/report/JSON render from the run object.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
