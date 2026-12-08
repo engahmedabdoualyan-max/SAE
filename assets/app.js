@@ -505,23 +505,11 @@
     // DOWNLOAD HELPER
     // ══════════════════════════════════════════════════════════
     // A7: every export/report/print carries this header.
+    // V38-9: commit id is baked into the build (no GitHub runtime fetch).
     var _saeCommitId = (SAE_K && SAE_K.meta && SAE_K.meta.commit && SAE_K.meta.commit !== 'dynamic') ? SAE_K.meta.commit : 'unknown';
     function resolveCommitId() {
-        if (_saeCommitId && _saeCommitId !== 'unknown') return Promise.resolve(_saeCommitId);
-        var repo = (SAE_K && SAE_K.meta && SAE_K.meta.repo) || '';
-        var m = repo.match(/github\.com\/([^\/]+\/[^\/]+)/);
-        if (!m) return Promise.resolve(_saeCommitId);
-        return fetch('https://api.github.com/repos/' + m[1] + '/commits/main', { headers: { 'Accept': 'application/vnd.github+json' } })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (j) {
-                if (j && j.sha) {
-                    _saeCommitId = String(j.sha).slice(0, 7);
-                    if (SAE_K && SAE_K.meta) SAE_K.meta.commit = _saeCommitId;
-                    try { renderOpenDataMeta(); } catch (e) {}
-                }
-                return _saeCommitId;
-            })
-            .catch(function () { return _saeCommitId; });
+        // Baked into build; no runtime network lookup.
+        return Promise.resolve(_saeCommitId);
     }
     function a7Meta() {
         var m = (SAE_K && SAE_K.meta) ? SAE_K.meta : {};

@@ -226,6 +226,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-8 (F4) — Case Study KPI cards unsourced
 - **Before:** Case Study cards showed `1,800–2,000`, `3,060–3,200`, `60–75 min` etc. without source labels.
 - **After:** Those values are labelled `(assumed ref.)` / `(assumed)` in the case-study KPI cards and speed-loss card.
+- **Commit:** `fad01c2`
+
+### V38-9 (F5) — Commit id fetched from GitHub at runtime
+- **Before:** `resolveCommitId()` fetched the latest commit from GitHub API at runtime (network-dependent, not baked).
+- **After:** Commit id is baked into build (`assets/constants.js` `meta.commit` / `_saeCommitId`); no GitHub runtime fetch.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
