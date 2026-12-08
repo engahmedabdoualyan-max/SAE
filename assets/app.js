@@ -3525,6 +3525,37 @@ function computeCrashPrediction(mpr) {
 // ══════════════════════════════════════════════════════════
 // PDF REPORT GENERATOR (jsPDF)
 // ══════════════════════════════════════════════════════════
+function _rpPdfChartDescriptors(){
+  // V75d: PDF charts mirror the Charts tab (6 metric charts + change vs 0%), each with axis titles/units/value captions.
+  var cmp=_rpState.compare;
+  var isAr=(typeof currentLang!=='undefined' && currentLang==='ar');
+  if(!cmp || !cmp.rows || !cmp.rows.length) return [];
+  var rows=cmp.rows;
+  var base=rows[0];
+  var specs=[
+    {id:'rp-chart-0', key:'speedKmh', title:isAr?'متوسط السرعة':'Avg speed', unit:isAr?'كم/س':'km/h', better:'higher', model:false, how:(isAr?'متوسط السرعة مطلوب للمقارنة.' : 'Average speed is required for the comparison.')},
+    {id:'rp-chart-1', key:'flowVehH', title:isAr?'التدفق':'Flow', unit:isAr?'مركبة/ساعة':'veh/h', better:'higher', model:false, how:(isAr?'التدفق مطلوب للمقارنة.' : 'Flow is required for the comparison.')},
+    {id:'rp-chart-2', key:'vehicles', title:isAr?'عدد المركبات':'Vehicles', unit:isAr?'عدد':'count', better:'higher', model:false, how:(isAr?'عدد المركبات مطلوب للمقارنة.' : 'Vehicle count is required for the comparison.')},
+    {id:'rp-chart-3', key:'capacityVehHPerLane', title:isAr?'السعة':'Capacity', unit:isAr?'مركبة/ساعة/حارة':'veh/h/lane', better:'higher', model:true, how:(isAr?'السعة مستنتجة من نموذج المناوبات (model-derived).' : 'Capacity is model-derived from the headway model.')},
+    {id:'rp-chart-4', key:'minTTCs', title:isAr?'أقل TTC':'Min TTC', unit:isAr?'ثانية':'s', better:'higher', model:false, how:(isAr?'أقل زمن تفاعل مطلوب للمقارنة.' : 'Min TTC is required for the comparison.')},
+    {id:'rp-chart-5', key:'emissionsIndex', title:isAr?'مؤشر الانبعاثات':'Emissions index', unit:isAr?'مؤشر':'index', better:'lower', model:true, how:(isAr?'مؤشر الانبعاثات مستنتج من النموذج (model-derived).' : 'Emissions index is model-derived.')}
+  ];
+  var charts=[];
+  specs.forEach(function(sp){
+    var vals=rows.map(function(r){ var v=r[sp.key]; return (v==null||!isFinite(+v))?null:+v; });
+    charts.push({id:sp.id, type:'bar', title:sp.title, xTitle:'MPR (%)', yTitle:sp.title+' ('+sp.unit+')', unit:sp.unit, better:sp.better, model:sp.model, howTo:sp.how, values:vals, labels: rows.map(function(r){return String(r.mpr)+'%';})});
+  });
+  var metrics=[specs[0], specs[1], specs[4]];
+  var ds=[];
+  metrics.forEach(function(sp, i){
+    var color=['#0f766e','#2563eb','#d97706'][i]||'#64748b';
+    var vals=rows.map(function(r){ var v=r[sp.key], b=base[sp.key]; if(v==null||b==null||!isFinite(+v)||!isFinite(+b)) return null; return +(+v - +b).toFixed(3); });
+    ds.push({key:sp.key, label:sp.title, data:vals, color:color, unit:sp.unit});
+  });
+  charts.push({id:'rp-chart-delta', type:'bar', title:(isAr?'التغير مقابل 0%':'Change versus 0%'), xTitle:'MPR (%)', yTitle:(isAr?'التغير (وحدات أصلية)':'Delta (native units)'), unit:(isAr?'وحدة أصلية':'native units'), better:null, model:false, howTo:(isAr?'الفرق مقابل الصف 0%.' : 'Change versus the first preset (0% MPR).'), series:ds, values: ds.map(function(d){ return d.data; }) });
+  return charts;
+}
+
 function generatePDFReport() {
     if (typeof jspdf === 'undefined' && typeof window.jspdf === 'undefined') {
         showToast('PDF library loading... please try again in 2 seconds');
@@ -3602,12 +3633,40 @@ function generatePDFReport() {
     ];
     econ.forEach(function(p) { doc.text(p[0] + ':', 25, y); doc.text(p[1], 100, y); y += 6; });
     y += 10;
+    // V75b/V75d: run metadata + single-seed note (no bare undefined `ssam`).
+    var runIdTxt = (typeof _rpState !== 'undefined' && _rpState && _rpState.lastRun && _rpState.lastRun.runId) ? _rpState.lastRun.runId : 'n/a';
+    var seedTxt = (typeof _rpState !== 'undefined' && _rpState && _rpState.lastRun && _rpState.lastRun.seed != null) ? String(_rpState.lastRun.seed) : 'n/a';
+    var calTxt = (typeof _calActive !== 'undefined' && _calActive) ? ('calibrated (user file): ' + _calActive.name) : 'not calibrated';
+    doc.setFontSize(10);
+    doc.text('Run ID: ' + runIdTxt, 20, y); y += 6;
+    doc.text('Seed: ' + seedTxt + ' (single fixed seed, 81 s window). Differences are not statistically meaningful.', 20, y); y += 6;
+    doc.text('Calibration: ' + calTxt + '.', 20, y); y += 6;
+    // V75d: PDF charts — same 6 Charts-tab charts + change vs 0%, with axis titles/units/value captions.
+    var pdfCharts = _rpPdfChartDescriptors();
+    if (pdfCharts && pdfCharts.length) {
+      doc.addPage(); y = 20;
+      doc.setFontSize(12); doc.setFont(undefined, 'bold');
+      doc.text('Charts (from 9-preset run)', pageWidth / 2, y, { align: 'center' }); y += 8;
+      doc.setFontSize(8); doc.setFont(undefined, 'normal');
+      doc.text('Single seed, 81 s window. Differences are not statistically meaningful.', pageWidth / 2, y, { align: 'center' }); y += 8;
+      pdfCharts.forEach(function(ch){
+        var capTxt = ch.title + '. X axis: ' + ch.xTitle + '. Y axis: ' + ch.yTitle + '. Unit: ' + ch.unit + (ch.model ? ' (model-derived)' : '') + '. ' + ch.howTo;
+        var lines = doc.splitTextToSize(capTxt, pageWidth - 30);
+        doc.setFontSize(8); doc.text(lines, 20, y); y += lines.length * 4;
+        if (ch.canvasId) {
+          var cv = document.getElementById(ch.canvasId);
+          if (cv) { try { var img = cv.toDataURL('image/png'); var cw = 180; var chgt = Math.min(90, (cv.height / cv.width) * cw); if (y + chgt + 14 > 297) { doc.addPage(); y = 20; } doc.addImage(img, 'PNG', 15, y, cw, chgt); y += chgt + 8; } catch(e2) {} }
+        }
+        y += 2;
+      });
+    }
+    if (y > 280) { doc.addPage(); y = 20; }
     doc.setFontSize(8);
     doc.setTextColor(120);
     doc.text('Reference (illustrative): SAE J3016, HCM 6th Ed., Wiedemann 99, FHWA Road Weather Mgmt / HCM weather factors, USDOT BCA (2022)', 20, y);
     var _m = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:getCommitId(),license:'ISC',repo:'https://github.com/engahmedabdoualyan-max/SAE'};
     doc.text('Open Research Platform. Code under ' + _m.license + ' licence. ' + _m.version + ' (' + _m.buildDate + ', ' + _m.commit + ') ' + _m.repo, pageWidth / 2, y + 5, { align: 'center' });
-    doc.save('SAE_AutoSim_Report_mpr' + mpr + '_' + (ssam.runId || _m.commit) + '.pdf');
+    doc.save('SAE_AutoSim_Report_mpr' + mpr + '_' + ((typeof ssamData !== 'undefined' && ssamData && ssamData.runId) ? ssamData.runId : _m.commit) + '.pdf');
     showToast('PDF report downloaded successfully');
 }
 
@@ -4837,6 +4896,7 @@ function _rpRunEngineOnCorridor(){
     mpr: mpr,
     requestedMpr: mpr,
     engineMpr: engineMpr,
+    mixSource: ((+preset.mpr===+mpr) ? ('preset:' + preset.id) : ('custom AV share ' + mpr + '% (AV selector)')),
     preset:{id:preset.id,name:((+preset.mpr===+mpr)?preset.name:('Custom (MPR '+mpr+'%)')),mix:mix,note:preset.note,selectedPreset:preset.name},
     corridor:c,
     inputs:{ roadType:c.roadType, direction:c.direction, weather:c.weather, lanes:c.lanes, speedKmh:c.speedKmh, sourceLabels:{roadType:(c.assumptions[2]||{}).source, direction:(c.assumptions[3]||{}).source, weather:(c.assumptions[4]||{}).source, lanes:(c.assumptions[0]||{}).source, speed:(c.assumptions[1]||{}).source} },
@@ -4892,7 +4952,8 @@ function rpRunEngine(){
         rpRenderTrace(run);
         rpRenderRefs(run);
         var vc = (run && run.results && run.results.vehicleCount!=null && isFinite(+run.results.vehicleCount)) ? (' Vehicles: '+(+run.results.vehicleCount).toFixed(1)+'.') : '';
-        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId + vc + (run.missingReason ? ' ('+run.missingReason+')' : '');
+        var mixStr=[run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2);}).join('/');
+        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId+' mix(L1-L5)='+mixStr+'% avShare='+run.mpr+'% mixSource='+(run.mixSource||'') + vc + (run.missingReason ? ' ('+run.missingReason+')' : '');
         rpSetStatus('Engine run complete (deterministic).');
         try{ rpRenderReportPage(); }catch(e){}
         try{ rpUpdateStepNav(); }catch(e){}
@@ -4925,7 +4986,8 @@ function rpRenderResults(run){
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Corridor length (geometry)</div><div class="font-mono">'+fmt(run.corridor.lengthKm,3,'geometry missing')+' km</div></div>'
     +'</div>'
     +'<div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-2"><b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.</div>'
-    +'<div class="text-[11px] text-slate-400 mt-2">Source: SAE_EngineRuns (IDM engine) for speed/flow/count/conflicts; headway formula for capacity; emissionsIndex() for emissions index (assumed). OSM import used: '+(run.usedOsmImport?'yes':'no (fallback)')+'.</div>';
+    +'<div class="text-[11px] text-slate-400 mt-2">Source: SAE_EngineRuns (IDM engine) for speed/flow/count/conflicts; headway formula for capacity; emissionsIndex() for emissions index (assumed). OSM import used: '+(run.usedOsmImport?'yes':'no (fallback)')+'.</div>'
+    +'<div class="text-[11px] text-slate-500 mt-2">Vehicle mix used: L1-L5 = '+[run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2)+'%';}).join(' / ')+' (selected AV share '+run.mpr+'%, '+(run.mixSource||'')+'. Run ID: '+_rpEsc(run.runId)+'.</div>';
 }
 function rpRenderTrace(run){
   var el=document.getElementById('rp-trace'); if(!el||!run) return;
@@ -5061,8 +5123,14 @@ function rpRenderRefs(run){
 }
 
 
+var _rpBatchWatchdog = null;
+function _rpBatchWatchdogStop(){ if(_rpBatchWatchdog){ clearTimeout(_rpBatchWatchdog); _rpBatchWatchdog = null; } }
+function _rpBatchWatchdog(){ _rpBatchWatchdog = null; _rpRunIndicator(false); rpSetStatus('Run all presets watchdog timeout (engine batch did not complete in time).', true); try{ rpUpdateStepNav(); }catch(e){} console.warn('[rp] batch watchdog fired'); }
+
 function rpRunAllPresets(){
   try{
+    _rpBatchWatchdogStop();
+    _rpBatchWatchdog = setTimeout(_rpBatchWatchdog, 150000);
     rpBuildCorridor();
     var st=document.getElementById('rp-run-status'); if(st) st.textContent='Running all presets...';
     _rpRunIndicator(true, 'Running all 9 presets...');
@@ -5109,9 +5177,10 @@ function rpRunAllPresets(){
         rpSetStatus('Comparison ready (9 presets).');
         try{ rpUpdateStepNav(); }catch(e){}
         _rpRunIndicator(false);
-      }catch(e){ _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+        _rpBatchWatchdogStop();
+      }catch(e){ _rpBatchWatchdogStop(); _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
     }, 30);
-  }catch(e){ _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+  }catch(e){ _rpBatchWatchdogStop(); _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
 }
 function rpReportTab(tab){
   tab = tab || 'overview';

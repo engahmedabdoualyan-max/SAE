@@ -46,6 +46,8 @@ const FILES = [
   'test-no-raw-locale-keys.js',
   'test-v73a-standard-ring-run.js',
   'test-v74b-standard-ar-report.js',
+  'test-v75a-batch-standard.js',
+  'test-v75b-pdf-export.js',
 ];
 
 async function main() {
