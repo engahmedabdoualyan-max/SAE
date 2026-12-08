@@ -196,6 +196,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### D2 — Language selector showed flag only
 - **Before:** English option showed only `🇬🇧` with no name.
 - **After:** Closed selector and list show flag + name for all nine languages (`🇬🇧 English`, etc.).
+- **Commit:** `074f5f2`
+
+### D3 — RTL/360px header overflow risk
+- **Before:** Header controls could crowd/overlap on narrow RTL screens.
+- **After:** Header row wraps on small screens (`flex-wrap`), tab strip allows horizontal overflow, and language select is width-constrained.
 - **Commit:** (this commit)
 
 ## H1-H5 fixes (round 4)
