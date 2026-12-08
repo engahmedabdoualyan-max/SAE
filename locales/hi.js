@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['hi'] = {
+    "od_commit": "कमिट",
     "scenario_export_btn": "परिदृश्य चलाएँ और निर्यात करें (MPR 0–100, 10 सीड)",
     "sae_mix_title": "SAE स्तर मिश्रण (AV हिस्से)",
     "sae_mix_hint": "हिस्से MPR द्वारा तय AV प्रवेश को वितरित करते हैं; भार के लिए मान 100% पर सामान्यीकृत होते हैं।",

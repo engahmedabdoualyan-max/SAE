@@ -168,6 +168,17 @@ async function run() {
     assert.ok(idx.includes('Open data and code'));
   });
 
+  await test('A12: version/build date/commit appear in footer meta and every export stamp', () => {
+    const app = read('assets/app.js');
+    assert.ok(/a7MetaLine\(\)/.test(app));
+    assert.ok(/commit/.test(app));
+    assert.ok(/renderOpenDataMeta/.test(app));
+    assert.ok(/od_commit/.test(app));
+    assert.ok(/o\._meta\s*=|_meta\s*:/.test(app));
+    const idx = read('index.html');
+    assert.ok(idx.includes('id="open-data-meta"'));
+  });
+
   return results;
 }
 

@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ar'] = {
+    "od_commit": "الالتزام",
     "scenario_export_btn": "تشغيل السيناريوهات والتصدير (MPR ‏0–100، 10 بذور)",
     "sae_mix_title": "مزيج مستويات SAE (حصص المركبات الذاتية)",
     "sae_mix_hint": "توزّع الحصص نسبة اختراق المركبات الذاتية التي يحددها MPR؛ وتُطبّع القيم إلى 100% للترجيح.",

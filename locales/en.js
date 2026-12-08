@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['en'] = {
+    "od_commit": "Commit",
     "scenario_export_btn": "Run scenarios and export (MPR 0–100, 10 seeds)",
     "sae_mix_title": "SAE level mix (AV shares)",
     "sae_mix_hint": "Shares distribute the AV penetration set by MPR; values are normalised to 100% for weighting.",

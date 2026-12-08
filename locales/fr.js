@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['fr'] = {
+    "od_commit": "Commit",
     "scenario_export_btn": "Exécuter les scénarios et exporter (MPR 0–100, 10 graines)",
     "sae_mix_title": "Mix des niveaux SAE (parts AV)",
     "sae_mix_hint": "Les parts répartissent la pénétration AV fixée par le MPR ; les valeurs sont normalisées à 100 % pour la pondération.",

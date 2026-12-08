@@ -505,6 +505,38 @@
     // DOWNLOAD HELPER
     // ══════════════════════════════════════════════════════════
     // A7: every export/report/print carries this header.
+    var _saeCommitId = (SAE_K && SAE_K.meta && SAE_K.meta.commit && SAE_K.meta.commit !== 'dynamic') ? SAE_K.meta.commit : 'unknown';
+    function resolveCommitId() {
+        if (_saeCommitId && _saeCommitId !== 'unknown') return Promise.resolve(_saeCommitId);
+        var repo = (SAE_K && SAE_K.meta && SAE_K.meta.repo) || '';
+        var m = repo.match(/github\.com\/([^\/]+\/[^\/]+)/);
+        if (!m) return Promise.resolve(_saeCommitId);
+        return fetch('https://api.github.com/repos/' + m[1] + '/commits/main', { headers: { 'Accept': 'application/vnd.github+json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                if (j && j.sha) {
+                    _saeCommitId = String(j.sha).slice(0, 7);
+                    if (SAE_K && SAE_K.meta) SAE_K.meta.commit = _saeCommitId;
+                    try { renderOpenDataMeta(); } catch (e) {}
+                }
+                return _saeCommitId;
+            })
+            .catch(function () { return _saeCommitId; });
+    }
+    function a7Meta() {
+        var m = (SAE_K && SAE_K.meta) ? SAE_K.meta : {};
+        return {
+            version: m.version || '1.0.0',
+            buildDate: m.buildDate || '2026-12-08',
+            commit: (typeof _saeCommitId !== 'undefined' && _saeCommitId) ? _saeCommitId : (m.commit && m.commit !== 'dynamic' ? m.commit : 'unknown'),
+            license: m.license || 'ISC',
+            repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE'
+        };
+    }
+    function a7MetaLine() {
+        var x = a7Meta();
+        return 'version=' + x.version + ' build=' + x.buildDate + ' commit=' + x.commit + ' license=' + x.license + ' repo=' + x.repo;
+    }
     function a7Disclaimer() {
         var m = (SAE_K && SAE_K.meta) ? SAE_K.meta : null;
         var d = (m && m.disclaimer) || 'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
@@ -514,21 +546,31 @@
     function a7Stamp(content, filename) {
         var ext = String(filename || '').split('.').pop().toLowerCase();
         var txt = a7Disclaimer();
+        var m = (typeof SAE_K !== 'undefined' && SAE_K && SAE_K.meta) ? SAE_K.meta : {};
+        var meta = {
+            version: m.version || '1.0.0',
+            buildDate: m.buildDate || '2026-12-08',
+            commit: (typeof _saeCommitId !== 'undefined' && _saeCommitId) ? _saeCommitId : (m.commit && m.commit !== 'dynamic' ? m.commit : 'unknown'),
+            license: m.license || 'ISC',
+            repo: m.repo || 'https://github.com/engahmedabdoualyan-max/SAE'
+        };
+        var metaLine = 'version=' + meta.version + ' build=' + meta.buildDate + ' commit=' + meta.commit + ' license=' + meta.license + ' repo=' + meta.repo;
         if (ext === 'json' || ext === 'geojson') {
             try {
                 var o = JSON.parse(content);
                 o._disclaimer = txt;
+                o._meta = { version: meta.version, buildDate: meta.buildDate, commit: meta.commit, license: meta.license, repo: meta.repo };
                 return JSON.stringify(o, null, 2);
             } catch (e) { return content; }
         }
         if (ext === 'xml') {
-            var c = '<!-- ' + txt.replace(/--/g, '- -') + ' -->';
+            var c = '<!-- ' + txt.replace(/--/g, '- -') + ' | ' + metaLine.replace(/--/g, '- -') + ' -->';
             return /^<\?xml[^>]*\?>/.test(content)
                 ? content.replace(/^(<\?xml[^>]*\?>)/, '$1\n' + c)
                 : c + '\n' + content;
         }
-        if (ext === 'csv' || ext === 'py' || ext === 'txt') return '# ' + txt + '\n' + content;
-        return txt + '\n' + content;
+        if (ext === 'csv' || ext === 'py' || ext === 'txt') return '# ' + txt + '\n# ' + metaLine + '\n' + content;
+        return txt + '\n' + metaLine + '\n' + content;
     }
     function downloadFile(content, filename, mime) {
         content = a7Stamp(content, filename);
@@ -3006,27 +3048,30 @@ function exportReport() {
   if (!window.jspdf || !jspdf.jsPDF) { showToast('PDF library not loaded'); return; }
   var doc = new jspdf.jsPDF();
   var y = 14;
+  var meta = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:'unknown',license:'ISC',repo:''};
   doc.setFontSize(8); doc.setTextColor(150); doc.text(a7Disclaimer(), 14, 9, { maxWidth: 182 });
   doc.setFontSize(16); doc.setTextColor(0); doc.text('SAE AutoSim Hub - Simulation Report', 14, y); y += 8;
   doc.setFontSize(9); doc.setTextColor(110);
-  doc.text(new Date().toLocaleString(), 14, y); y += 10; doc.setTextColor(0);
+  doc.text(meta.buildDate + ' | v' + meta.version + ' | commit ' + meta.commit + ' | ' + meta.repo, 14, y); y += 10; doc.setTextColor(0);
   doc.setFontSize(11);
+  var th = (ssamData && ssamData.thresholds) ? ssamData.thresholds : {ttcS:1.5,petS:3.0};
   var rows = [
     ['Corridor', currentCorridor.toUpperCase()],
     ['Scenario', (rrScenario === 'B') ? 'B - Managed AV Corridor' : 'A - Current Baseline'],
     ['MPR', rrMPR + '%'],
-    ['Avg TTC', ssamData.ttcAvg.toFixed(1) + ' s'],
-    ['Avg PET', ssamData.petAvg.toFixed(1) + ' s'],
-    ['Rear-End conflicts', ssamData.rearEnd + ' /h'],
-    ['Lane-Change conflicts', ssamData.laneChange + ' /h'],
+    ['Avg TTC', (ssamData.ttcAvg == null ? 'n/a' : ssamData.ttcAvg.toFixed(2) + ' s')],
+    ['Avg PET', (ssamData.petAvg == null ? 'n/a' : ssamData.petAvg.toFixed(2) + ' s')],
+    ['Rear-End conflicts', (ssamData.rearEnd == null ? 'n/a' : ssamData.rearEnd + ' /h (TTC < ' + th.ttcS + ' s)')],
+    ['Lane-Change conflicts', (ssamData.laneChange == null ? 'n/a' : ssamData.laneChange + ' /h (PET < ' + th.petS + ' s)')],
     ['Capacity', capacityFor(rrMPR).C.toLocaleString() + ' veh/h/lane'],
-    ['Conflict status', ssamData.ttcAvg >= 2.0 ? 'RESOLVED' : 'UNRESOLVED']
+    ['Source', ssamData.source === 'engine' ? (ssamData.runId + ' seed ' + ssamData.seed) : 'illustrative formula (no engine run)']
   ];
   rows.forEach(function(r){ doc.text(r[0]+':', 14, y); doc.text(String(r[1]), 70, y); y += 7; });
   y += 4;
   doc.setFontSize(8); doc.setTextColor(120);
-  doc.text('SSAM thresholds: TTC<1.0 high / <1.5 medium / >=1.5 low severity', 14, y);
-  doc.save('sae_report_mpr' + rrMPR + '.pdf');
+  doc.text('SSAM thresholds (assumed): TTC < ' + th.ttcS + ' s, PET < ' + th.petS + ' s. ' + (th.source || ''), 14, y, { maxWidth: 182 }); y += 5;
+  doc.text(a7MetaLine(), 14, y, { maxWidth: 182 });
+  doc.save('sae_report_mpr' + rrMPR + '_' + meta.commit + '.pdf');
 }
 var BASE_TITLE = document.title;
 function parseStateFromURL() {
@@ -3107,6 +3152,7 @@ document.addEventListener('DOMContentLoaded', function() {
             SAE_EngineRuns.ensure(mprValue);
         }
         try { updateSaeMixDisplay(); } catch (e) {}
+        try { resolveCommitId(); } catch (e) {}
     } catch (e) {}
     // Set initial MPR from slider if exists
     var initialMPR = 10; // default
@@ -3321,7 +3367,8 @@ function generatePDFReport() {
     y += 8;
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('Generated: ' + new Date().toISOString().split('T')[0] + ' | Platform: sae.fimtosoft.com', pageWidth / 2, y, { align: 'center' });
+    var _meta = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:'unknown'};
+    doc.text('Generated: ' + _meta.buildDate + ' | Version: ' + _meta.version + ' | Commit: ' + _meta.commit + ' | sae.fimtosoft.com', pageWidth / 2, y, { align: 'center' });
     y += 12;
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
@@ -3383,8 +3430,9 @@ function generatePDFReport() {
     doc.setFontSize(8);
     doc.setTextColor(120);
     doc.text('Reference (illustrative): SAE J3016, HCM 6th Ed., Wiedemann 99, FHWA Road Weather Mgmt / HCM weather factors, USDOT BCA (2022)', 20, y);
-    doc.text('Open Research Platform. Code under ISC licence. (c) 2026 SAE AutoSim Hub contributors', pageWidth / 2, y + 5, { align: 'center' });
-    doc.save('SAE_AutoSim_Report_' + new Date().toISOString().split('T')[0] + '.pdf');
+    var _m = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:'unknown',license:'ISC',repo:'https://github.com/engahmedabdoualyan-max/SAE'};
+    doc.text('Open Research Platform. Code under ' + _m.license + ' licence. ' + _m.version + ' (' + _m.buildDate + ', ' + _m.commit + ') ' + _m.repo, pageWidth / 2, y + 5, { align: 'center' });
+    doc.save('SAE_AutoSim_Report_' + _m.buildDate + '_' + _m.commit + '.pdf');
     showToast('PDF report downloaded successfully');
 }
 
@@ -3745,7 +3793,9 @@ function renderOpenDataMeta() {
     var el = document.getElementById('open-data-meta');
     if (!el || !SAE_K || !SAE_K.meta) return;
     var m = SAE_K.meta;
+    var commit = (typeof _saeCommitId !== 'undefined' && _saeCommitId) ? _saeCommitId : (m.commit || 'unknown');
     el.innerHTML = t('od_version') + ' ' + m.version + ' · ' + m.buildDate + ' · '
+        + t('od_commit') + ' ' + commit + ' · '
         + t('od_license') + ' ' + m.license + ' · '
         + t('od_repo') + ': <a class="underline text-cyan-300" href="' + m.repo + '" target="_blank" rel="noopener">'
         + m.repo.replace(/^https?:\/\//, '') + '</a>';
