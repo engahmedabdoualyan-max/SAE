@@ -191,6 +191,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### D1 — Header unreadable in dark mode
 - **Before:** Header title/buttons could become unreadable in dark mode (dark text on dark bg, missing dark overrides for `text-slate-900`/`bg-cyan-100`/header bg).
 - **After:** Added theme CSS variables for header (bg/text/button/icon colors) and dark overrides for header/tabs; view-tab classes keep contrast in both themes.
+- **Commit:** `d8f5fef`
+
+### D2 — Language selector showed flag only
+- **Before:** English option showed only `🇬🇧` with no name.
+- **After:** Closed selector and list show flag + name for all nine languages (`🇬🇧 English`, etc.).
 - **Commit:** (this commit)
 
 ## H1-H5 fixes (round 4)
