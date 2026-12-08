@@ -618,11 +618,11 @@
         var pceAvg = denom > 0 ? numPCE / denom : 1;
         var fHV = 1 / (1 + pHV * (pceAvg - 1));
         // Simulated traffic volume is a demand factor, not a capacity clamp.
-        if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.volume) {
-            v = v * (1 - 0.4 * Math.max(0, Math.min(1, liveTraffic.volume)));
+        if (typeof simulatedTraffic !== 'undefined' && simulatedTraffic && simulatedTraffic.volume) {
+            v = v * (1 - 0.4 * Math.max(0, Math.min(1, simulatedTraffic.volume)));
         }
-        if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.hvShare) {
-            pHV = pHV * 0.5 + liveTraffic.hvShare * 0.5;
+        if (typeof simulatedTraffic !== 'undefined' && simulatedTraffic && simulatedTraffic.hvShare) {
+            pHV = pHV * 0.5 + simulatedTraffic.hvShare * 0.5;
             fHV = 1 / (1 + pHV * (pceAvg - 1));
         }
         return { weighted: weighted, pceAvg: pceAvg, fHV: fHV, pHV: pHV, humanPct: Math.round(humanShare * 100), v: v };
@@ -683,7 +683,7 @@
         else {
             var ea = SAE_K ? SAE_K.emissionsIndex : { aqiBase:{value:40}, aqiPerIndex:{value:60}, aqiPerVolume:{value:40} };
             aqi = Math.round(ea.aqiBase.value + (e - 1) * ea.aqiPerIndex.value);
-            if (typeof liveTraffic !== 'undefined' && liveTraffic && liveTraffic.volume) aqi = Math.round(aqi + liveTraffic.volume * ea.aqiPerVolume.value);
+            if (typeof simulatedTraffic !== 'undefined' && simulatedTraffic && simulatedTraffic.volume) aqi = Math.round(aqi + simulatedTraffic.volume * ea.aqiPerVolume.value);
         }
         el = document.getElementById('env-aqi'); if (el) el.textContent = aqi;
         var banner = document.getElementById('env-banner');
@@ -1466,8 +1466,8 @@
     "nav_fleet": "Fleets",
     "nav_compare": "AV Compare",
     "nav_country": "Countries",
-    "rr_title": "Cairo Ring Road Live Simulator",
-    "rr_desc": "32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation (no live Google traffic feed).",
+    "rr_title": "Cairo Ring Road Simulator",
+    "rr_desc": "32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation.",
     "rr_scenA": "Scenario A: Current Baseline",
     "rr_scenB": "Scenario B: Managed AV Corridor",
     "rr_leg_ramp": "On-Ramp",
@@ -1502,7 +1502,7 @@
     "rr_mk_dar": "Adly Mansour Terminal Hub",
     "rr_mk_dar_d": "Eastern intermodal transit hub terminating the dual-direction corridor.",
     "ramp_qalyub": "Nazlet Qalyub Entry Ramp",
-    "ramp_qalyub_d": "Northern Ring Road Nile crossing | Corridor start | Live traffic volume feed active.",
+    "ramp_qalyub_d": "Northern Ring Road Nile crossing | Corridor start | Simulated traffic (illustrative).",
     "ramp_mostorod": "Mostorod Bridge Incline Segment",
     "ramp_mostorod_d": "Critical Vertical Profile: +3.5% Grade Incline | Heavy Truck PCE Adjusted: 4.5 | Operational Capacity Reduced.",
     "ramp_darsalam": "Al-Salam Interchange Weaving Zone",
@@ -1903,7 +1903,7 @@ window.addEventListener('load', function() {
             var msg = document.createElement('div');
             msg.id = 'file-protocol-warning';
             msg.className = 'fixed top-0 inset-x-0 bg-red-500 text-white text-center py-3 text-sm z-[100]';
-            msg.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i>Local file mode detected. YouTube videos, Google Maps, and Air Quality API will not work. Please deploy to <strong>https://sae.fimtosoft.com</strong> or use a local HTTP server <code>python3 -m http.server 8080</code>';
+            msg.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i>Local file mode detected. External map tiles, media and API requests may not load. Please deploy to <strong>https://sae.fimtosoft.com</strong> or use a local HTTP server <code>python3 -m http.server 8080</code>';
             document.body.insertBefore(msg, document.body.firstChild);
         }
         try {
@@ -1951,13 +1951,13 @@ var rrMap = null, rrPolyA = null, rrPolyB = null, rrMarkers = [], rrMPR = 10;
 var rrOverlay = null, rrAnim = null;
 var rrSnappedPath = null, rrDirectionsRenderer = null, rrSnappedPathB = null;
 var _st = SAE_K ? SAE_K.simulatedTraffic : { volumeBase:{value:0.60}, hvBase:{value:0.22} };
-var liveTraffic = { volume: _st.volumeBase.value, hvShare: _st.hvBase.value, speed: 45, aqi: 120, co2: 0, nox: 0, weather: 'Clear', ts: 0 };
+var simulatedTraffic = { volume: _st.volumeBase.value, hvShare: _st.hvBase.value, speed: 45, aqi: 120, co2: 0, nox: 0, weather: 'Clear', ts: 0 };
 var airQuality = { aqi: null, pm25: null, co: null, no2: null, pm25u: '', cou: '', no2u: '', ts: 0 };
 var airPCEmult = 1;
 
-// NOTE: Live Google Air Quality / Weather API calls and the embedded API key
-// were removed. Weather/AQ values shown in the UI are illustrative, local
-// model outputs (see label in the live panel), not third-party telemetry.
+// NOTE: Third-party Air Quality / Weather API calls and the embedded API key
+// were removed. Weather/AQ values shown in the UI are simulated, local model
+// outputs (see label in the panel), not measurements.
 
 function markerContent(mk) {
   var G = countryGrade();
@@ -2007,9 +2007,9 @@ function updateRingRoadStyle(mpr) {
   }
 }
 
-// Illustrative telemetry only — no live Google traffic feed, no random drift.
-function startLiveTrafficFeed() {
-  if (window._rrFeed) return;
+// Illustrative simulated traffic only — no third-party feed, no random drift.
+function startSimulatedTrafficFeed() {
+  if (window._rrSimFeed) return;
   function tick() {
     var tm = Date.now() / 1000;
     var s = SAE_K ? SAE_K.simulatedTraffic : null;
@@ -2018,30 +2018,30 @@ function startLiveTrafficFeed() {
     var hvBase = s ? s.hvBase.value : 0.22, hvAmp = s ? s.hvAmplitude.value : 0.04, hvPer = s ? s.hvPeriod.value : 40;
     var hvMin = s ? s.hvMin.value : 0.08, hvMax = s ? s.hvMax.value : 0.45;
     var spBase = s ? s.speedBase.value : 35, spRange = s ? s.speedRange.value : 30;
-    liveTraffic.volume = Math.max(volMin, Math.min(volMax, volBase + volAmp * Math.sin(tm / volPer)));
-    liveTraffic.hvShare = Math.max(hvMin, Math.min(hvMax, hvBase + hvAmp * Math.sin(tm / hvPer)));
-    liveTraffic.speed = Math.round(spBase + spRange * (1 - liveTraffic.volume));
-    liveTraffic.weather = 'Clear';
-    liveTraffic.ts = Date.now();
-    updateLiveTelemetry();
+    simulatedTraffic.volume = Math.max(volMin, Math.min(volMax, volBase + volAmp * Math.sin(tm / volPer)));
+    simulatedTraffic.hvShare = Math.max(hvMin, Math.min(hvMax, hvBase + hvAmp * Math.sin(tm / hvPer)));
+    simulatedTraffic.speed = Math.round(spBase + spRange * (1 - simulatedTraffic.volume));
+    simulatedTraffic.weather = 'Clear';
+    simulatedTraffic.ts = Date.now();
+    updateSimulatedTraffic();
     if (typeof updatePhysicsBox === 'function') updatePhysicsBox(rrMPR);
     if (typeof updateEnvTracker === 'function') updateEnvTracker(rrMPR);
   }
   tick();
-  window._rrFeed = setInterval(tick, 2500);
+  window._rrSimFeed = setInterval(tick, 2500);
 }
-function updateLiveTelemetry() {
+function updateSimulatedTraffic() {
   var vol = document.getElementById('live-vol');
   var hv = document.getElementById('live-hv');
   var cat = document.getElementById('live-cat');
   var wth = document.getElementById('live-weather');
   var catTxt, catCls;
-  if (liveTraffic.volume > 0.75) { catTxt = 'Severe Congestion'; catCls = 'text-red-300'; }
-  else if (liveTraffic.volume > 0.5) { catTxt = 'Heavy'; catCls = 'text-yellow-300'; }
+  if (simulatedTraffic.volume > 0.75) { catTxt = 'Severe Congestion'; catCls = 'text-red-300'; }
+  else if (simulatedTraffic.volume > 0.5) { catTxt = 'Heavy'; catCls = 'text-yellow-300'; }
   else { catTxt = 'Moderate'; catCls = 'text-green-300'; }
-  if (vol) vol.textContent = Math.round(liveTraffic.volume * 100) + '%';
-  if (hv) hv.textContent = Math.round(liveTraffic.hvShare * 100) + '%';
-  if (wth) wth.textContent = liveTraffic.weather;
+  if (vol) vol.textContent = Math.round(simulatedTraffic.volume * 100) + '%';
+  if (hv) hv.textContent = Math.round(simulatedTraffic.hvShare * 100) + '%';
+  if (wth) wth.textContent = simulatedTraffic.weather;
   if (cat) { cat.textContent = catTxt; cat.className = 'font-mono ' + catCls; }
 }
 
@@ -2113,7 +2113,7 @@ function initRingRoadMap() {
     rrMap.fitBounds(rrPolyA.getBounds(), { padding: [20, 20] });
     try { drawCaseInterchanges(); } catch(e) { console.warn('interchanges', e); }
     updateRingRoadStyle(rrMPR);
-    startLiveTrafficFeed();
+    startSimulatedTrafficFeed();
   } catch (e) {
     console.error('Leaflet init error', e);
     el.innerHTML = '<div class="h-full flex items-center justify-center text-red-200 text-sm p-6 text-center">Map initialization error: ' + (e && e.message ? e.message : e) + '</div>';
@@ -2476,7 +2476,7 @@ function getWeatherFactor() {
     return w ? w.factor : 1.0;
 }
 function updateWeatherImpact() {
-    var cond = (liveTraffic && liveTraffic.weather) ? liveTraffic.weather.toLowerCase() : 'clear';
+    var cond = (simulatedTraffic && simulatedTraffic.weather) ? simulatedTraffic.weather.toLowerCase() : 'clear';
     if (cond.indexOf('rain') !== -1 || cond.indexOf('shower') !== -1) currentWeatherCondition = 'rain';
     else if (cond.indexOf('fog') !== -1 || cond.indexOf('mist') !== -1) currentWeatherCondition = 'fog';
     else if (cond.indexOf('snow') !== -1 || cond.indexOf('sleet') !== -1) currentWeatherCondition = 'snow';
@@ -2486,9 +2486,9 @@ function updateWeatherImpact() {
     var w = WEATHER_IMPACT[currentWeatherCondition];
     var el;
     el = document.getElementById('wi-condition'); if (el) el.textContent = w.label + ' (' + w.reduction + ' speed)';
-    el = document.getElementById('wi-temp'); if (el) el.textContent = liveTraffic ? (liveTraffic.temp || '--') : '--';
-    el = document.getElementById('wi-humidity'); if (el) el.textContent = liveTraffic ? (liveTraffic.humidity || '--') : '--';
-    el = document.getElementById('wi-visibility'); if (el) el.textContent = liveTraffic ? (liveTraffic.visibility || '--') : '--';
+    el = document.getElementById('wi-temp'); if (el) el.textContent = simulatedTraffic ? (simulatedTraffic.temp || '--') : '--';
+    el = document.getElementById('wi-humidity'); if (el) el.textContent = simulatedTraffic ? (simulatedTraffic.humidity || '--') : '--';
+    el = document.getElementById('wi-visibility'); if (el) el.textContent = simulatedTraffic ? (simulatedTraffic.visibility || '--') : '--';
 }
 function weatherAdjustedSpeed(baseSpeed) {
     return baseSpeed * getWeatherFactor();
@@ -3174,7 +3174,7 @@ var currentSurface = 'dry';
 function updateNightSurface() {
     var hour = new Date().getHours();
     isNightTime = (hour < 6 || hour > 20);
-    var weather = (liveTraffic && liveTraffic.weather) ? liveTraffic.weather.toLowerCase() : '';
+    var weather = (simulatedTraffic && simulatedTraffic.weather) ? simulatedTraffic.weather.toLowerCase() : '';
     if (weather.indexOf('rain') !== -1 || weather.indexOf('shower') !== -1) currentSurface = 'wet';
     else if (weather.indexOf('snow') !== -1 || weather.indexOf('sleet') !== -1) currentSurface = 'snow';
     else if (weather.indexOf('ice') !== -1 || weather.indexOf('freez') !== -1) currentSurface = 'icy';

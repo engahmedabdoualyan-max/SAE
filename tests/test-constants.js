@@ -84,6 +84,22 @@ async function run() {
     assert.ok(m[1].includes(high), `meth_s4e must contain ${high}`);
   });
 
+  await test('A4: simulated panels do not claim live/feed/telemetry/Google', () => {
+    const fsx = fs.readdirSync(path.join(repo, 'locales'));
+    const bad = /\blive\b|feed active|telemetry|google/i;
+    for (const f of fsx) {
+      const s = read('locales/' + f);
+      for (const key of ['rr_title', 'rr_desc', 'ramp_qalyub_d', 'rr_livecat', 'sim_title']) {
+        const m = s.match(new RegExp('"' + key + '":\\s*"([^"]*)"'));
+        if (m) assert.ok(!bad.test(m[1]), `${f}.${key} still says: ${m[1]}`);
+      }
+    }
+    const app = read('assets/app.js');
+    assert.ok(!/\bliveTraffic\b/.test(app), 'liveTraffic identifier remains');
+    assert.ok(!/startLiveTrafficFeed|updateLiveTelemetry/.test(app));
+    assert.ok(/var simulatedTraffic =/.test(app));
+  });
+
   await test('A3: open-data wording replaces protected/proprietary text everywhere', () => {
     assert.ok(K.meta && K.meta.version && K.meta.buildDate && K.meta.license && K.meta.repo);
     const files = ['index.html', 'assets/app.js', ...fs.readdirSync(path.join(repo, 'locales')).map((f) => 'locales/' + f)];
