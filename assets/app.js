@@ -3926,9 +3926,58 @@ function rpEnsureMap(){
   _rpState.layers.dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:20, attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
   _rpState.layers.osm.addTo(_rpState.map);
   _rpState.activeLayer='osm';
+  try { L.control.scale({metric:true, imperial:false}).addTo(_rpState.map); } catch(e) {}
   _rpState.map.on('click', function(e){ rpHandleMapClick(e.latlng); });
   setTimeout(function(){ try{ _rpState.map.invalidateSize(); }catch(e){} }, 100);
   return _rpState.map;
+}
+async function rpSearchPlace(){
+  try{
+    rpEnsureMap();
+    var q=(document.getElementById('rp-map-search')||{}).value||'';
+    q=q.trim(); if(!q){ rpSetStatus('Type a place to search.', true); return; }
+    rpSetStatus('Searching place (Nominatim)...');
+    var p=await _rpGeocode(q); // rate-limited, no origin set
+    if(_rpState.map) _rpState.map.setView([p.lat,p.lon], 13);
+    rpSetStatus('Map moved to: '+p.display);
+  }catch(e){ rpSetStatus('Search failed: '+(e&&e.message?e.message:e), true); }
+}
+function rpToggleMap(){
+  var el=document.getElementById('rp-map'); var btn=document.getElementById('rp-toggle-map');
+  if(!el) return;
+  var hidden = el.style.display === 'none';
+  el.style.display = hidden ? '' : 'none';
+  if(btn) btn.textContent = hidden ? 'Hide map' : 'Show map';
+  if(hidden) setTimeout(function(){ try{ if(_rpState.map) _rpState.map.invalidateSize(); }catch(e){} }, 100);
+}
+function rpFitRoute(){
+  rpEnsureMap(); if(!_rpState.map) return;
+  var bounds=null;
+  if(_rpState.line && _rpState.line.getBounds){ bounds=_rpState.line.getBounds(); }
+  var pts=[];
+  if(_rpState.origin) pts.push([_rpState.origin.lat,_rpState.origin.lng]);
+  (_rpState.waypoints||[]).forEach(function(w){ pts.push([w.lat,w.lng]); });
+  if(_rpState.destination) pts.push([_rpState.destination.lat,_rpState.destination.lng]);
+  if(!bounds && pts.length>0) bounds=L.latLngBounds(pts);
+  if(bounds && bounds.isValid()) _rpState.map.fitBounds(bounds,{padding:[20,20]});
+  else rpSetStatus('No route or points to fit.', true);
+}
+function rpLocateMe(){
+  if(!navigator.geolocation){ rpSetStatus('Geolocation not supported.', true); return; }
+  rpEnsureMap();
+  rpSetStatus('Locating...');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat=pos.coords.latitude, lon=pos.coords.longitude;
+    if(_rpState.map) _rpState.map.setView([lat,lon], 14);
+    rpSetStatus('Located: '+lat.toFixed(5)+', '+lon.toFixed(5));
+  }, function(err){ rpSetStatus('Locate failed: '+(err&&err.message?err.message:'permission denied'), true); }, {enableHighAccuracy:true, timeout:10000});
+}
+function rpFullscreen(){
+  var el=document.getElementById('rp-map'); if(!el) return;
+  var target=el.parentElement || el;
+  if(!document.fullscreenElement){ (target.requestFullscreen||target.webkitRequestFullscreen||function(){}).call(target); }
+  else { (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
+  setTimeout(function(){ try{ if(_rpState.map) _rpState.map.invalidateSize(); }catch(e){} }, 200);
 }
 function _rpPointLabel(ll){ return (+ll.lat).toFixed(5)+', '+(+ll.lng).toFixed(5); }
 function _rpMakeMarker(latlng, role, color){

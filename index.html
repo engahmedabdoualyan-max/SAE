@@ -1772,6 +1772,14 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+                    <div class="flex flex-wrap gap-1.5 mb-2 items-center">
+                        <input id="rp-map-search" class="border border-slate-200 rounded px-2 py-1.5 text-xs flex-1 min-w-[140px]" placeholder="Search place (moves map)..." />
+                        <button type="button" data-call-click="rpSearchPlace" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Search</button>
+                        <button type="button" data-call-click="rpToggleMap" id="rp-toggle-map" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Hide map</button>
+                        <button type="button" data-call-click="rpFitRoute" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Fit route</button>
+                        <button type="button" data-call-click="rpLocateMe" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Locate me</button>
+                        <button type="button" data-call-click="rpFullscreen" class="px-2 py-1.5 rounded border text-xs font-bold bg-white border-slate-200 text-slate-700">Fullscreen</button>
+                    </div>
                     <div class="mb-2 text-xs text-slate-600" id="rp-map-hint">Choose Origin, then tap the map.</div>
                     <div class="flex flex-wrap gap-1.5 mb-2" id="rp-map-toolbar">
                         <button type="button" data-call-click="rpSetTool" data-args='["origin"]' id="rp-tool-origin" class="px-2 py-1.5 rounded border text-xs font-bold bg-emerald-50 border-emerald-300 text-emerald-800">Origin</button>
