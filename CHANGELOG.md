@@ -331,6 +331,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V4 FINAL (P0/P1 partial) — report/export/nav fixes
 - **Before:** Report last-step Next did nothing; PDF/print had no chart images; KPI labels repeated MPR text; report heading said "Simulation Replay"; Noss-Naql share jammed.
 - **After:** Report step hides Next and shows Download PDF / Start new simulation; empty-report reason "Run all 9 presets first". PDF/print export includes chart images (toDataURL), run ID/seed/date/calibration state, and single-seed caveat. KPI labels simplified to "Avg speed at 30% MPR (P30)". Route Planner heading fixed; Noss-Naql share shown as badge. Arabic report labels/caveat synced further.
+- **Commit:** `2257655`
+
+### V70a — Run view blocker (nested hidden view)
+- **Before:** `#rp-view-run` was nested inside `#rp-view-scenarios`, so when scenarios view was hidden the Run view stayed hidden (Run buttons/Next unusable).
+- **After:** Closed scenarios view before Run view so each step view toggles independently; added regression test.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

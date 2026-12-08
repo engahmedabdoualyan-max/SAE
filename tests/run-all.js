@@ -41,6 +41,7 @@ const FILES = [
   'test-v3-header-overflow.js',
   'test-v4-p0-report-page.js',
   'test-v3b-overflow-fixes.js',
+  'test-v70a-step-views.js',
 ];
 
 async function main() {
