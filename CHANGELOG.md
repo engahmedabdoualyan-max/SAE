@@ -110,6 +110,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 5 — Corridor length per direction and total
 - **Before:** UI showed `39.98 km` (two-way total) without clearly stating it was both directions combined.
 - **After:** `corridorLengthLabel()` shows `19.99 km per direction (39.98 km total two-way)` (localized labels), and rr/case text uses the same computed value without duplicating “two-way corridor”.
+- **Commit:** `79cced3`
+
+### Fix 6 — License unified to ISC
+- **Before:** JSON-LD page metadata declared MIT while footer/constants declared ISC.
+- **After:** JSON-LD license changed to ISC (`https://opensource.org/licenses/ISC`), matching `LICENSE` and footer/constants.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
