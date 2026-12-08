@@ -4262,7 +4262,7 @@ function rpExportResult(){
   var run=_rpState.result;
   if(!run){ rpSetStatus('No run result to export.', true); return; }
   var meta=(typeof a7Meta==='function')?a7Meta():{};
-  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), run:run};
+  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', run:run};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
