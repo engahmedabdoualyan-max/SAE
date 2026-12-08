@@ -3165,7 +3165,7 @@ function exportReport() {
   doc.setFontSize(9); doc.setTextColor(110);
   doc.text(meta.buildDate + ' | v' + meta.version + ' | commit ' + meta.commit + ' | ' + meta.repo, 14, y); y += 10; doc.setTextColor(0);
   doc.setFontSize(11);
-  var mprLabel = snap.mpr + '%' + ((snap.sliderMpr != null && +snap.sliderMpr !== +snap.mpr) ? ' (slider ' + snap.sliderMpr + '% rounded to engine step)' : '');
+  var mprLabel = snap.mpr + '%' + ((snap.sliderMpr != null && +snap.sliderMpr !== +snap.mpr) ? ' (' + snap.sliderMpr + '% requested, engine 10% step)' : '');
   var rows = [
     ['Corridor', (typeof currentCorridor !== 'undefined' ? currentCorridor : 'egypt').toUpperCase()],
     ['Scenario', ((typeof rrScenario !== 'undefined' ? rrScenario : 'A') === 'B') ? 'B - Managed AV Corridor' : 'A - Current Baseline'],
@@ -4218,9 +4218,9 @@ function rpRenderResults(run){
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">MPR (exact preset)</div><div class="font-mono">'+run.mpr+'%</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Avg speed (engine)</div><div class="font-mono">'+fmt(r.avgSpeedKmh,2,reason)+' km/h</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Flow (engine)</div><div class="font-mono">'+fmt(r.flowVehH,1,reason)+' veh/h</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(fmtN(r.vehicleCount,1,reason))+'</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(fmtN(r.vehicleCount,1,reason))+'</div><div class="text-[10px] text-amber-700 mt-1">Short engine window, not a rate estimate</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Capacity (headway model, A1)</div><div class="font-mono">'+fmt(r.capacityVehHPerLane,0,'capacity model unavailable')+' veh/h/lane</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Rear-end conflict rate (engine)</div><div class="font-mono">'+fmt(r.rearEndPerHour!=null?r.rearEndPerHour:r.conflictRatePerHour,1,reason)+' /h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Rear-end conflict rate (engine)</div><div class="font-mono">'+fmt(r.rearEndPerHour!=null?r.rearEndPerHour:r.conflictRatePerHour,1,reason)+' /h</div><div class="text-[10px] text-amber-700 mt-1">Short engine window, not a rate estimate</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Min TTC (engine)</div><div class="font-mono">'+fmt(r.ttcMinS,2,reason)+' s</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Emissions index (assumed model)</div><div class="font-mono">'+fmt(r.emissionsIndex,3,'model unavailable')+'</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Corridor length (geometry)</div><div class="font-mono">'+fmt(run.corridor.lengthKm,3,'geometry missing')+' km</div></div>'
@@ -4302,8 +4302,8 @@ function rpPrintReport(){
     ['Grade', c.gradePct+' % (assumed)'],
     ['Avg speed (engine)', run.results.avgSpeedKmh==null?'MISSING (engine value unavailable)':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
     ['Flow (engine)', run.results.flowVehH==null?'MISSING (engine value unavailable)':(+run.results.flowVehH).toFixed(3)+' veh/h'],
-    ['Vehicle count (engine)', run.results.vehicleCount==null?'MISSING (engine value unavailable)':String((+run.results.vehicleCount).toFixed ? (+run.results.vehicleCount).toFixed(1) : run.results.vehicleCount)],
-    ['Conflict rate (engine)', run.results.conflictRatePerHour==null?'MISSING (engine value unavailable)':(+run.results.conflictRatePerHour).toFixed(2)+' /h'],
+    ['Vehicle count (engine)', (run.results.vehicleCount==null?'MISSING (engine value unavailable)':String((+run.results.vehicleCount).toFixed ? (+run.results.vehicleCount).toFixed(1) : run.results.vehicleCount)) + ' (Short engine window, not a rate estimate)'],
+    ['Rear-end conflict rate (engine)', (run.results.rearEndPerHour!=null? (+run.results.rearEndPerHour).toFixed(2)+' /h' : (run.results.conflictRatePerHour==null?'MISSING (engine value unavailable)':(+run.results.conflictRatePerHour).toFixed(2)+' /h')) + ' (Short engine window, not a rate estimate)'],
     ['Min TTC (engine)', run.results.ttcMinS==null?'MISSING (engine value unavailable)':(+run.results.ttcMinS).toFixed(3)+' s'],
     ['Capacity (A1 headway model)', run.results.capacityVehHPerLane==null?'MISSING (model unavailable)':(+run.results.capacityVehHPerLane).toFixed(2)+' veh/h/lane'],
     ['Emissions index (assumed model)', run.results.emissionsIndex==null?'MISSING (model unavailable)':(+run.results.emissionsIndex).toFixed(4)]
