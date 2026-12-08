@@ -3173,9 +3173,11 @@ function exportReport() {
     ['Run ID', (ssam.runId || 'n/a') + (ssam.seed != null ? ' (seed ' + ssam.seed + ')' : '')],
     ['Measured window', (ssam.measuredSeconds != null ? ssam.measuredSeconds + ' s' : 'n/a')],
     ['Avg TTC', (ssam.ttcAvg == null ? 'n/a' : Number(ssam.ttcAvg).toFixed(2) + ' s')],
+    ['Min TTC', (ssam.ttcMin == null ? 'n/a' : Number(ssam.ttcMin).toFixed(2) + ' s')],
     ['Avg PET', (ssam.petAvg == null ? 'n/a' : Number(ssam.petAvg).toFixed(2) + ' s')],
-    ['Rear-End conflicts', (ssam.rearEnd == null ? 'n/a' : Number(ssam.rearEnd).toFixed(1) + ' /h (TTC < ' + th.ttcS + ' s)')],
-    ['Lane-Change conflicts', (ssam.laneChange == null ? 'n/a' : Number(ssam.laneChange).toFixed(1) + ' /h (PET < ' + th.petS + ' s)')],
+    ['Min PET', (ssam.petMin == null ? 'n/a' : Number(ssam.petMin).toFixed(2) + ' s')],
+    ['Rear-End conflicts', (ssam.rearEnd == null ? 'n/a' : Number(ssam.rearEnd).toFixed(1) + ' /h (TTC < ' + th.ttcS + ' s); short window, not a rate estimate')],
+    ['Lane-Change conflicts', (ssam.laneChange == null ? 'n/a' : Number(ssam.laneChange).toFixed(1) + ' /h (PET < ' + th.petS + ' s); short window, not a rate estimate')],
     ['Capacity (headway model)', Number(snap.capacity).toLocaleString() + ' veh/h/lane'],
     ['Source', ssam.source === 'engine' ? (ssam.runId + ' seed ' + ssam.seed) : 'illustrative formula (no engine run)']
   ];
@@ -4666,9 +4668,9 @@ function renderCounts() {
 function renderKPI() {
     var el = document.getElementById('fd-kpi'); if (!el) return;
     var cards = [
-        ['Conventional 2024', '#ef4444', '1,800–2,000 veh/h/l (assumed ref.)', '140–180 min / 100km (assumed)', 'الحالة الراهنة'],
-        ['Mixed L2/L3', '#f59e0b', '2,200–2,400 (+20%) (assumed)', '110–130 min (+25%) (assumed)', 'مختلط'],
-        ['Full Auto L4/L5', '#22c55e', '3,060–3,200 (+70–78%) (assumed ref.)', '60–75 min (أسرع 55%) (assumed)', 'المستقبل']
+        ['Conventional 2024', '#ef4444', '1,800–2,000 veh/h/l (illustrative, not simulated; assumed ref.)', '140–180 min / 100km (illustrative, not simulated; assumed)', 'الحالة الراهنة'],
+        ['Mixed L2/L3', '#f59e0b', '2,200–2,400 (+20%) (illustrative, not simulated; assumed)', '110–130 min (+25%) (illustrative, not simulated; assumed)', 'مختلط'],
+        ['Full Auto L4/L5', '#22c55e', '3,060–3,200 (+70–78%) (illustrative, not simulated; assumed ref.)', '60–75 min (أسرع 55%) (illustrative, not simulated; assumed)', 'المستقبل']
     ];
     var h = '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">';
     cards.forEach(function (cd) {

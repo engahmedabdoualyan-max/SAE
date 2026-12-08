@@ -206,6 +206,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### H4 — MPR/capacity mismatch (slider/card/PDF/engine)
 - **Before:** Slider/card could show one MPR while engine/PDF used another stepped MPR (e.g. 65 requested vs 70 run / 50 shown).
 - **After:** `updateMPR()` uses one canonical run MPR (10% engine step) for slider/card/capacity/engine/PDF; when requested differs it shows "requested → run (engine 10% step)" on screen.
+- **Commit:** `5a95d11`
+
+### H5 — Case Study cards and PDF conflict-rate clarity
+- **Before:** Case Study cards used "(assumed ref.)" only; PDF showed conflict rate per hour from short window without min TTC and without short-window note.
+- **After:** Case Study cards marked "illustrative, not simulated; assumed/assumed ref.". PDF now prints Min TTC and Min PET and labels conflict rates "short window, not a rate estimate".
 - **Commit:** (this commit)
 
 ## Live review v38 fixes (2026-12-08)
