@@ -206,6 +206,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-4 — "Run engine on route" crashed (getContext undefined)
 - **Before:** Route run called `SAE_Sim.createInstance()` with no canvas/wrong API, causing `Cannot read properties of undefined (reading 'getContext')`.
 - **After:** Route run uses `SAE_EngineRuns.run(mpr,seed,{force:true})` (same IDM engine as Part A) with the selected preset's exact MPR and SAE mix applied; corridor geometry is built from route shape and fed through OSM import (`parseOSM`) for the corridor/network. Results/trace/report/JSON render from the run object.
+- **Commit:** `6755d9d`
+
+### V38-5 — Lanes/speed always fallback
+- **Before:** Corridor lanes/speed were always assumed fallback (user inputs), even when OSM tags existed.
+- **After:** Route planner does a best-effort Overpass query for OSM tags near the route midpoint and applies `lanes`/`maxspeed` when present (labelled as OSM tag, best-effort). If unavailable/fails, fields remain assumed fallback (explicitly labelled).
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

@@ -3842,6 +3842,36 @@ async function _rpGeocode(q){
   if(!arr || !arr.length) throw new Error('No result for: '+q);
   return { lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q };
 }
+async function _rpFetchOsmTags(latlngs){
+  // Best-effort: read OSM tags (lanes/maxspeed) near middle of route via Overpass.
+  try{
+    if(!latlngs || latlngs.length<2) return null;
+    var mid = latlngs[Math.floor(latlngs.length/2)];
+    var lat=mid[0], lon=mid[1];
+    var q = '[out:json][timeout:10];way(around:80,'+lat+','+lon+')[highway];out tags 1;';
+    var resp = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)});
+    if(!resp.ok) return null;
+    var j = await resp.json();
+    var els = (j && j.elements) || [];
+    // pick first element that has lanes or maxspeed
+    var best=null;
+    for(var i=0;i<els.length;i++){
+      var t=(els[i].tags)||{};
+      if(t.lanes || t.maxspeed){ best=t; break; }
+      if(!best && t.highway) best=t;
+    }
+    if(!best) return null;
+    var lanes = null, maxspeed=null;
+    if(best.lanes){ var ln=parseInt(String(best.lanes).replace(/[^0-9]/g,''),10); if(isFinite(ln)&&ln>0&&ln<=10) lanes=ln; }
+    if(best.maxspeed){
+      var ms=parseInt(String(best.maxspeed).replace(/[^0-9]/g,''),10);
+      if(isFinite(ms)&&ms>=20&&ms<=140) maxspeed=ms;
+    }
+    if(lanes==null && maxspeed==null) return null;
+    return {lanes:lanes, maxspeed:maxspeed, source:'OSM tags (Overpass, best-effort)', raw:best};
+  }catch(e){ console.warn('OSM tag fetch failed', e); return null; }
+}
+
 async function rpPlanRoute(){
   try{
     rpEnsureMap();
@@ -3865,10 +3895,17 @@ async function rpPlanRoute(){
     var latlngs=coords.map(function(c){ return [c[1], c[0]]; });
     // distance from geometry for traceability (also keep OSRM distance)
     var geomM=0; for(var i=1;i<latlngs.length;i++){ geomM+=haversineM({lat:latlngs[i-1][0],lng:latlngs[i-1][1]},{lat:latlngs[i][0],lng:latlngs[i][1]}); }
-    _rpState.route={ start:a, end:b, latlngs:latlngs, osrmDistanceM:route.distance, osrmDurationS:route.duration, geomDistanceM:geomM };
+    _rpState.route={ start:a, end:b, latlngs:latlngs, osrmDistanceM:route.distance, osrmDurationS:route.duration, geomDistanceM:geomM, osmTags:null };
     rpRenderRoute();
+    rpSetStatus('Route ready. Reading OSM tags (lanes/maxspeed)...');
+    var tags = await _rpFetchOsmTags(latlngs);
+    if(tags){
+      _rpState.route.osmTags = tags;
+      if(tags.lanes!=null){ var le=document.getElementById('rp-lanes'); if(le) le.value=String(tags.lanes); }
+      if(tags.maxspeed!=null){ var se=document.getElementById('rp-speed'); if(se) se.value=String(tags.maxspeed); }
+    }
     rpBuildCorridor();
-    rpSetStatus('Route ready. Distance/duration are from OSRM; length also computed from geometry.');
+    rpSetStatus('Route ready. Distance/duration from OSRM; length from geometry.' + (tags ? ' OSM tags applied where available.' : ' OSM tags unavailable; fallback assumptions used.'));
   }catch(e){
     console.warn('rpPlanRoute', e);
     rpSetStatus('Route failed: '+(e && e.message ? e.message : e)+'. Public servers may be slow or unavailable.', true);
@@ -3890,10 +3927,14 @@ function rpBuildCorridor(){
   var speedKmh=+((document.getElementById('rp-speed')||{}).value||60);
   if(!isFinite(lanes)||lanes<1) lanes=2; if(!isFinite(speedKmh)||speedKmh<20) speedKmh=60;
   var lenKm=rt.geomDistanceM/1000;
-  // OSRM gives duration/distance; no lane/maxspeed tags. So lanes/speed are assumed fallback unless user overrides.
+  var tags = rt.osmTags || null;
+  var lanesSrc = (tags && tags.lanes!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
+  var lanesStatus = (tags && tags.lanes!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
+  var speedSrc = (tags && tags.maxspeed!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
+  var speedStatus = (tags && tags.maxspeed!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
   var assumptions=[
-    {field:'lanes', value:lanes, unit:'lanes/dir', status:'assumed (user fallback; OSM tags not available from OSRM route)', source:'fallback/default'},
-    {field:'speed_limit', value:speedKmh, unit:'km/h', status:'assumed (user fallback; OSM tags not available from OSRM route)', source:'fallback/default'},
+    {field:'lanes', value:lanes, unit:'lanes/dir', status:lanesStatus, source:lanesSrc},
+    {field:'speed_limit', value:speedKmh, unit:'km/h', status:speedStatus, source:speedSrc},
     {field:'grade', value:0, unit:'%', status:'assumed (no elevation profile)', source:'fallback/default'}
   ];
   _rpState.corridor={
@@ -3913,12 +3954,15 @@ function rpBuildCorridor(){
 function rpRenderCorridor(){
   var c=_rpState.corridor, el=document.getElementById('rp-corridor');
   if(!c||!el){ return; }
+  var laneA = (c.assumptions&&c.assumptions[0])?c.assumptions[0]:{};
+  var spA = (c.assumptions&&c.assumptions[1])?c.assumptions[1]:{};
+  function badge(a){ return (a.status && String(a.status).indexOf('assumed')>=0) ? '<span class="text-amber-600">(assumed)</span>' : '<span class="text-emerald-700">(OSM tag)</span>'; }
   el.innerHTML = ''
     + '<div><span class="text-slate-500">Length (geometry):</span> <b>'+c.lengthKm.toFixed(3)+' km</b> <span class="text-slate-400">(OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, duration '+c.osrmDurationMin.toFixed(2)+' min)</span></div>'
-    + '<div><span class="text-slate-500">Lanes (per direction):</span> <b>'+c.lanes+'</b> <span class="text-amber-600">(assumed fallback)</span></div>'
-    + '<div><span class="text-slate-500">Speed limit:</span> <b>'+c.speedKmh+' km/h</b> <span class="text-amber-600">(assumed fallback)</span></div>'
+    + '<div><span class="text-slate-500">Lanes (per direction):</span> <b>'+c.lanes+'</b> '+badge(laneA)+'</div>'
+    + '<div><span class="text-slate-500">Speed limit:</span> <b>'+c.speedKmh+' km/h</b> '+badge(spA)+'</div>'
     + '<div><span class="text-slate-500">Grade:</span> <b>'+c.gradePct+' %</b> <span class="text-amber-600">(assumed)</span></div>'
-    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'.</div>';
+    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'; lanes/speed: '+_rpEsc(laneA.source||'fallback')+' / '+_rpEsc(spA.source||'fallback')+'.</div>';
 }
 function rpBuildOsmXmlFromRoute(){
   var rt=_rpState.route, c=_rpState.corridor; if(!rt||!c) return null;
