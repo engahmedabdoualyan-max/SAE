@@ -40,6 +40,10 @@
     {
       "src": "sim-engine/**",
       "use": "@vercel/static"
+    },
+    {
+      "src": "calibration/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [

@@ -191,6 +191,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V38-1 — Upload/import file handlers received no event
 - **Before:** Delegated `change` handler passed `[el.value]`/args only; file inputs (`cal-upload`, `rp-import`) called handlers with no File event, so selecting a file did nothing.
 - **After:** Delegation passes the change event for file inputs (and `data-pass-event`), so real file selection reaches `calibrationUpload()` / `rpImportPresets()`.
+- **Commit:** `1eaedb0`
+
+### V38-2 — Calibration schema/example links returned HTML
+- **Before:** `/calibration/*.json` was not included in Vercel static builds and fell through to SPA fallback, returning HTML.
+- **After:** Added `calibration/**` to `vercel.json` static builds so schema/example JSON files are published and downloadable.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
