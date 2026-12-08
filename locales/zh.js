@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['zh'] = {
+    "param_assumed_note": "除非注明来源，参数值均为建模假设。制造商/目录名称仅标识参考车辆类别，不代表已校准的现场测量。",
+    "param_csv_btn": "下载参数表 (CSV)",
     "od_commit": "提交",
     "scenario_export_btn": "运行场景并导出（MPR 0–100，10 个种子）",
     "sae_mix_title": "SAE 等级构成（自动驾驶占比）",

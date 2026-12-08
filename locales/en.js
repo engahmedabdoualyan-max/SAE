@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['en'] = {
+    "param_assumed_note": "Parameter values are modelling assumptions unless a source is shown. Manufacturer/catalog names identify the reference vehicle class, not a calibrated field measurement.",
+    "param_csv_btn": "Download parameter table (CSV)",
     "od_commit": "Commit",
     "scenario_export_btn": "Run scenarios and export (MPR 0–100, 10 seeds)",
     "sae_mix_title": "SAE level mix (AV shares)",

@@ -1181,6 +1181,8 @@
     "fc": "Copyright 2026 SAE AutoSim Hub. Built for the research community.",
     "mpr": "AV Market Penetration Rate (MPR)",
     "mprd": "Adjust the slider to set the proportion of autonomous vehicles in the traffic stream.",
+    "param_assumed_note": "Parameter values are modelling assumptions unless a source is shown. Manufacturer/catalog names identify the reference vehicle class, not a calibrated field measurement.",
+    "param_csv_btn": "Download parameter table (CSV)",
     "scenario_export_btn": "Run scenarios and export (MPR 0–100, 10 seeds)",
     "sae_mix_title": "SAE level mix (AV shares)",
     "sae_mix_hint": "Shares distribute the AV penetration set by MPR; values are normalised to 100% for weighting.",
@@ -2946,6 +2948,34 @@ function renderSSAMHotspots() {
     }
     ssamLastRenderTime = Date.now();
 }
+// ══════════════════ A13: FLEET PARAMETER TABLE CSV ══════════════════
+function exportFleetParamsCSV() {
+    var rows = [['profile','name','sae_level','length_m','width_m','reaction_tau_s','safety_factor','accel_m_s2','decel_m_s2','min_gap_m','sigma','desired_speed_m_s','catalog_reference','source_status','notes']];
+    Object.keys(FLEET).forEach(function (k) {
+        var p = FLEET[k];
+        var cf = p.cf || {};
+        rows.push([
+            k,
+            p.name || k,
+            p.sae,
+            p.len,
+            p.width,
+            cf.reaction,
+            cf.safety,
+            cf.accel,
+            cf.decel,
+            cf.minGap,
+            cf.sigma,
+            cf.desiredSpeed,
+            (p.catalog || '').replace(/,/g, ';'),
+            'assumed (no field calibration)',
+            'Parameters are modelling assumptions; catalog name is a vehicle-class reference only.'
+        ]);
+    });
+    var csv = rows.map(function (r) { return r.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; }).join(','); }).join('\n');
+    _dl('sae_fleet_parameters_assumed.csv', csv);
+}
+
 // ══════════════════ A11: SCENARIO EXPORT (MPR 0..100, 10 seeds) ══════════════════
 var _scenarioExportRunning = false;
 function runScenarioExport() {

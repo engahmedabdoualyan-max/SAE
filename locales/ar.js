@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ar'] = {
+    "param_assumed_note": "قيم المعلمات افتراضات نمذجة ما لم يُذكر مصدر. أسماء المصنّع/الكتالوج تحدد فئة المركبة المرجعية وليست قياسًا ميدانيًا معايرًا.",
+    "param_csv_btn": "تنزيل جدول المعلمات (CSV)",
     "od_commit": "الالتزام",
     "scenario_export_btn": "تشغيل السيناريوهات والتصدير (MPR ‏0–100، 10 بذور)",
     "sae_mix_title": "مزيج مستويات SAE (حصص المركبات الذاتية)",

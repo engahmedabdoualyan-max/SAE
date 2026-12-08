@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ja'] = {
+    "param_assumed_note": "出典が示されない限り、パラメータ値はモデリング上の仮定です。メーカー/カタログ名は参照車両クラスを示すもので、校正済みの現地測定ではありません。",
+    "param_csv_btn": "パラメータ表をダウンロード (CSV)",
     "od_commit": "コミット",
     "scenario_export_btn": "シナリオを実行してエクスポート（MPR 0–100、10 シード）",
     "sae_mix_title": "SAE レベル構成（AV シェア）",

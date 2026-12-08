@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['hi'] = {
+    "param_assumed_note": "जब तक स्रोत न बताया जाए, पैरामीटर मान मॉडलिंग मान्यताएँ हैं। निर्माता/कैटलॉग नाम केवल संदर्भ वाहन वर्ग दर्शाते हैं, अंशांकित क्षेत्र माप नहीं।",
+    "param_csv_btn": "पैरामीटर तालिका डाउनलोड करें (CSV)",
     "od_commit": "कमिट",
     "scenario_export_btn": "परिदृश्य चलाएँ और निर्यात करें (MPR 0–100, 10 सीड)",
     "sae_mix_title": "SAE स्तर मिश्रण (AV हिस्से)",

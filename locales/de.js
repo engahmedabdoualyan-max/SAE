@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['de'] = {
+    "param_assumed_note": "Parameterwerte sind Modellannahmen, sofern keine Quelle angegeben ist. Hersteller-/Katalognamen bezeichnen nur die Referenzfahrzeugklasse, keine kalibrierte Feldmessung.",
+    "param_csv_btn": "Parametertabelle herunterladen (CSV)",
     "od_commit": "Commit",
     "scenario_export_btn": "Szenarien ausführen und exportieren (MPR 0–100, 10 Seeds)",
     "sae_mix_title": "SAE-Level-Mix (AV-Anteile)",

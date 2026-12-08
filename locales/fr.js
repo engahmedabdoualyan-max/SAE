@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['fr'] = {
+    "param_assumed_note": "Les valeurs des paramètres sont des hypothèses de modélisation sauf indication d'une source. Les noms fabricant/catalogue identifient la classe de véhicule de référence, pas une mesure terrain calibrée.",
+    "param_csv_btn": "Télécharger le tableau des paramètres (CSV)",
     "od_commit": "Commit",
     "scenario_export_btn": "Exécuter les scénarios et exporter (MPR 0–100, 10 graines)",
     "sae_mix_title": "Mix des niveaux SAE (parts AV)",
