@@ -1129,6 +1129,9 @@
 
     const TRANSLATIONS = {
   "en": {
+    "corridor_total": "total two-way",
+    "corridor_per_dir": "per direction",
+    "rr_desc": "__CORRIDOR_LENGTH__ corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation",
     "nav_more": "More",
     "nav_menu": "Navigation",
     "case_cta_title": "Case Study: Ring Road — Al-Salam ⇄ Qalyub Sector",
@@ -1654,7 +1657,7 @@
     "nav_compare": "AV Compare",
     "nav_country": "Countries",
     "rr_title": "Cairo Ring Road Simulator",
-    "rr_desc": "__CORRIDOR_LENGTH__ two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions, incline-grade micro-simulation, and a length computed from the mapped centerline geometry.",
+    "rr_desc": "__CORRIDOR_LENGTH__ corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation",
     "rr_scenA": "Scenario A: Current Baseline",
     "rr_scenB": "Scenario B: Managed AV Corridor",
     "rr_leg_ramp": "On-Ramp",
@@ -3853,8 +3856,15 @@ function corridorLengthKm() {
     _corridorLengthKm = Math.round(oneWay * 2 * 100) / 100;
     return _corridorLengthKm;
 }
+function corridorLengthPerDirectionKm() {
+    return Math.round((corridorLengthKm() / 2) * 100) / 100;
+}
 function corridorLengthLabel() {
-    return corridorLengthKm().toFixed(2) + ' km';
+    var perDir = corridorLengthPerDirectionKm().toFixed(2);
+    var total = corridorLengthKm().toFixed(2);
+    var per = (typeof t === 'function') ? t('corridor_per_dir') : 'per direction';
+    var tot = (typeof t === 'function') ? t('corridor_total') : 'total two-way';
+    return perDir + ' km ' + per + ' (' + total + ' km ' + tot + ')';
 }
 function renderCorridorLength() {
     var label = corridorLengthLabel();

@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['zh'] = {
+    "corridor_total": "双向总计",
+    "corridor_per_dir": "每个方向",
     "nav_more": "更多",
     "nav_menu": "导航",
     "case_cta_title": "案例研究：环路——Al-Salam ⇄ Qalyub 路段",

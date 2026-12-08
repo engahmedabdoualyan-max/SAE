@@ -129,7 +129,7 @@ async function run() {
     assert.ok(/var simulatedTraffic =/.test(app));
   });
 
-  await test('A5: corridor length is computed from RING_CENTERLINE_REAL (39.98 km)', () => {
+  await test('A5: corridor length is computed from RING_CENTERLINE_REAL (39.98 km total, 19.99 km per direction)', () => {
     const src = read('assets/app.js');
     function fn(name) {
       const i = src.indexOf('function ' + name + '(');
@@ -145,9 +145,13 @@ async function run() {
     assert.ok(arr, 'RING_CENTERLINE_REAL missing');
     const pts = vm.runInNewContext('(' + arr[1] + ')');
     const sandbox = { Math, RING_CENTERLINE_REAL: pts, RING_ROAD_COORDS: [] };
-    vm.runInNewContext('var _corridorLengthKm=null;\n' + fn('corridorLengthKm') + '\n' + fn('corridorLengthLabel') +
-      '\nthis.__len=corridorLengthKm();this.__label=corridorLengthLabel();', sandbox);
-    assert.equal(sandbox.__label, '39.98 km');
+    vm.runInNewContext('var _corridorLengthKm=null;\n' + fn('corridorLengthKm') + '\n' + fn('corridorLengthPerDirectionKm') + '\n' + fn('corridorLengthLabel') +
+      '\nthis.__len=corridorLengthKm();this.__per=corridorLengthPerDirectionKm();this.__label=corridorLengthLabel();', sandbox);
+    assert.equal(sandbox.__len, 39.98);
+    assert.equal(sandbox.__per, 19.99);
+    assert.ok(sandbox.__label.includes('39.98'));
+    assert.ok(sandbox.__label.includes('19.99'));
+    assert.ok(/per direction|لكل اتجاه|corridor_per_dir/i.test(src));
     const moved = pts.map((p) => [p[0], p[1] * 1.05]);
     const sandbox2 = { Math, RING_CENTERLINE_REAL: moved, RING_ROAD_COORDS: [] };
     vm.runInNewContext('var _corridorLengthKm=null;\n' + fn('corridorLengthKm') + '\nthis.__len=corridorLengthKm();', sandbox2);

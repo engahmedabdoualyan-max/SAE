@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ko'] = {
+    "corridor_total": "양방향 합계",
+    "corridor_per_dir": "방향당",
     "nav_more": "더보기",
     "nav_menu": "내비게이션",
     "case_cta_title": "사례 연구: 순환도로 — Al-Salam ⇄ Qalyub 구간",

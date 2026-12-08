@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ja'] = {
+    "corridor_total": "往復合計",
+    "corridor_per_dir": "片方向",
     "nav_more": "その他",
     "nav_menu": "ナビゲーション",
     "case_cta_title": "ケーススタディ：環状道路 — Al-Salam ⇄ Qalyub 区間",

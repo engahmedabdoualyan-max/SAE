@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['hi'] = {
+    "corridor_total": "कुल दो-तरफ़ा",
+    "corridor_per_dir": "प्रति दिशा",
     "nav_more": "और",
     "nav_menu": "नेविगेशन",
     "case_cta_title": "केस स्टडी: रिंग रोड — अल-सलाम ⇄ क़ल्यूब सेक्टर",

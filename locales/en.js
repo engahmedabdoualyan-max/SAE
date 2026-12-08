@@ -1,9 +1,11 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['en'] = {
+    "corridor_total": "total two-way",
+    "corridor_per_dir": "per direction",
     "nav_more": "More",
     "nav_menu": "Navigation",
     "case_cta_title": "Case Study: Ring Road — Al-Salam ⇄ Qalyub Sector",
-    "case_cta_desc": "Surveyed corridor <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation",
+    "case_cta_desc": "Surveyed corridor <span class=\"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation"corridor-length\">__CORRIDOR_LENGTH__</span> • 5 observed hotspots • Basus count (30-min window) • live SAE simulation",
     "case_cta_btn": "Open case study",
     "param_assumed_note": "Parameter values are modelling assumptions unless a source is shown. Manufacturer/catalog names identify the reference vehicle class, not a calibrated field measurement.",
     "param_csv_btn": "Download parameter table (CSV)",
@@ -244,7 +246,7 @@ TRANSLATIONS['en'] = {
     "nav_compare": "AV Compare",
     "nav_country": "Countries",
     "rr_title": "Cairo Ring Road Simulator",
-    "rr_desc": "__CORRIDOR_LENGTH__ two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions, incline-grade micro-simulation, and a length computed from the mapped centerline geometry.",
+    "rr_desc": "__CORRIDOR_LENGTH__ corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation",
     "rr_scenA": "Scenario A: Current Baseline",
     "rr_scenB": "Scenario B: Managed AV Corridor",
     "rr_leg_ramp": "On-Ramp",

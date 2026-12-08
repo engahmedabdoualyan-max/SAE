@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ru'] = {
+    "corridor_total": "всего в оба направления",
+    "corridor_per_dir": "на направление",
     "nav_more": "Ещё",
     "nav_menu": "Навигация",
     "case_cta_title": "Кейс: Кольцевая дорога — участок Аль-Салам ⇄ Кальюб",

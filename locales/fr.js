@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['fr'] = {
+    "corridor_total": "total deux sens",
+    "corridor_per_dir": "par sens",
     "nav_more": "Plus",
     "nav_menu": "Navigation",
     "case_cta_title": "Étude de cas : Ring Road — secteur Al-Salam ⇄ Qalyub",
