@@ -90,6 +90,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 1 — References tab raw i18n keys
 - **Before:** Parameter register rendered raw keys like `pref_title` / `pref_status_assumed` because inline EN translation table missed `pref_*` keys and `t()` did not fall back to `window.TRANSLATIONS`.
 - **After:** Added missing `pref_*` keys to inline EN and made `t()` / `ensureLang()` fall back to `window.TRANSLATIONS`; register labels/status render translated text.
+- **Commit:** `48a5783`
+
+### Fix 2 — Pin simulation snapshot for screen/PDF
+- **Before:** PDFs could mix slider MPR / stale `ssamData` and recomputed values, so capacity/conflicts could differ from the shown run after async engine updates.
+- **After:** Added `getSimSnapshot()` (MPR + cached engine run + capacity + SSAM) and used it in both PDF exports; PDFs now show the same MPR, run id/seed, measured window, capacity, and SSAM numbers/source.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

@@ -177,10 +177,14 @@
    * @returns {Array<{a:string,b:string,ttc:number,t:number,x:number,lane:number}>}
    */
   function sameLaneTTC(frames, roadLenM) {
-    var pairs = {};
+    /* Episode-based: count a conflict once per continuous TTC<threshold episode
+     * (not once per sampled frame), to avoid inflating by sample rate. */
+    var episodes = [];
+    var active = {}; // key -> episode
     for (var fi = 0; fi < frames.length; fi++) {
       var f = frames[fi];
       var vs = f.vehicles || [];
+      var seen = {};
       for (var i = 0; i < vs.length; i++) {
         for (var j = i + 1; j < vs.length; j++) {
           var A = vs[i], B = vs[j];
@@ -195,16 +199,36 @@
           var ttc = Math.max(gap, 0) / rel;
           if (!isFinite(ttc) || ttc > 60) continue;
           var key = A.id < B.id ? A.id + '|' + B.id : B.id + '|' + A.id;
-          if (!pairs[key] || ttc < pairs[key].ttc) {
-            pairs[key] = {
-              a: A.id, b: B.id, ttc: ttc, t: f.t,
-              x: (A.x + B.x) / 2, lane: (A.lane + B.lane) / 2
-            };
+          seen[key] = true;
+          if (ttc < TTC_THRESHOLD) {
+            if (!active[key]) {
+              active[key] = {
+                a: A.id, b: B.id, ttc: ttc, minTtc: ttc, t: f.t,
+                x: (A.x + B.x) / 2, lane: (A.lane + B.lane) / 2, frames: 1
+              };
+            } else {
+              active[key].frames += 1;
+              if (ttc < active[key].minTtc) {
+                active[key].minTtc = ttc;
+                active[key].ttc = ttc;
+                active[key].t = f.t;
+                active[key].x = (A.x + B.x) / 2;
+                active[key].lane = (A.lane + B.lane) / 2;
+              }
+            }
+          } else if (active[key]) {
+            episodes.push(active[key]);
+            delete active[key];
           }
         }
       }
+      // close episodes for pairs no longer present/conflicting
+      Object.keys(active).forEach(function (key) {
+        if (!seen[key]) { episodes.push(active[key]); delete active[key]; }
+      });
     }
-    return Object.keys(pairs).map(function (k) { return pairs[k]; });
+    Object.keys(active).forEach(function (key) { episodes.push(active[key]); });
+    return episodes;
   }
 
   function interpX(points, t) {

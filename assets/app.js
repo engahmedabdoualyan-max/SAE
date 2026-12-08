@@ -3095,34 +3095,54 @@ function exportVISSIM() {
   var csv = generateVISSIM(mpr);
   _dl('sae_vissim_wiedemann99_params_mpr' + Math.round(mpr*100) + '.csv', csv);
 }
+function getSimSnapshot() {
+  var mpr = (typeof mprValue !== 'undefined') ? mprValue : ((typeof rrMPR !== 'undefined') ? rrMPR : 0);
+  var run = (typeof engineRunFor === 'function') ? engineRunFor(mpr) : null;
+  var cap = (typeof capacityFor === 'function') ? capacityFor(mpr) : { C: 0 };
+  var ssam = (run && run.safety) ? {
+    ttcAvg: run.safety.ttcAvg, petAvg: run.safety.petAvg,
+    ttcMin: run.safety.ttcMin, petMin: run.safety.petMin,
+    rearEnd: run.safety.rearEndPerHour, laneChange: run.safety.laneChangePerHour,
+    conflictCount: run.safety.conflictCount,
+    thresholds: run.safety.thresholds || { ttcS: 1.5, petS: 3.0, source: 'assumed' },
+    source: 'engine', runId: run.runId, seed: run.seed, mpr: run.mpr,
+    measuredSeconds: run.safety.measuredSeconds
+  } : ((typeof ssamData !== 'undefined' && ssamData) ? ssamData : {});
+  return { mpr: mpr, run: run, capacity: cap.C, ssam: ssam };
+}
 function exportReport() {
   if (!window.jspdf || !jspdf.jsPDF) { showToast('PDF library not loaded'); return; }
   var doc = new jspdf.jsPDF();
   var y = 14;
   var meta = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:'unknown',license:'ISC',repo:''};
+  var snap = getSimSnapshot();
+  var ssam = snap.ssam || {};
+  var th = ssam.thresholds || {ttcS:1.5,petS:3.0,source:'assumed'};
   doc.setFontSize(8); doc.setTextColor(150); doc.text(a7Disclaimer(), 14, 9, { maxWidth: 182 });
   doc.setFontSize(16); doc.setTextColor(0); doc.text('SAE AutoSim Hub - Simulation Report', 14, y); y += 8;
   doc.setFontSize(9); doc.setTextColor(110);
   doc.text(meta.buildDate + ' | v' + meta.version + ' | commit ' + meta.commit + ' | ' + meta.repo, 14, y); y += 10; doc.setTextColor(0);
   doc.setFontSize(11);
-  var th = (ssamData && ssamData.thresholds) ? ssamData.thresholds : {ttcS:1.5,petS:3.0};
   var rows = [
-    ['Corridor', currentCorridor.toUpperCase()],
-    ['Scenario', (rrScenario === 'B') ? 'B - Managed AV Corridor' : 'A - Current Baseline'],
-    ['MPR', rrMPR + '%'],
-    ['Avg TTC', (ssamData.ttcAvg == null ? 'n/a' : ssamData.ttcAvg.toFixed(2) + ' s')],
-    ['Avg PET', (ssamData.petAvg == null ? 'n/a' : ssamData.petAvg.toFixed(2) + ' s')],
-    ['Rear-End conflicts', (ssamData.rearEnd == null ? 'n/a' : ssamData.rearEnd + ' /h (TTC < ' + th.ttcS + ' s)')],
-    ['Lane-Change conflicts', (ssamData.laneChange == null ? 'n/a' : ssamData.laneChange + ' /h (PET < ' + th.petS + ' s)')],
-    ['Capacity', capacityFor(rrMPR).C.toLocaleString() + ' veh/h/lane'],
-    ['Source', ssamData.source === 'engine' ? (ssamData.runId + ' seed ' + ssamData.seed) : 'illustrative formula (no engine run)']
+    ['Corridor', (typeof currentCorridor !== 'undefined' ? currentCorridor : 'egypt').toUpperCase()],
+    ['Scenario', ((typeof rrScenario !== 'undefined' ? rrScenario : 'A') === 'B') ? 'B - Managed AV Corridor' : 'A - Current Baseline'],
+    ['MPR (slider)', snap.mpr + '%'],
+    ['Engine run MPR', (ssam.mpr != null ? ssam.mpr + '%' : 'n/a')],
+    ['Run ID', (ssam.runId || 'n/a') + (ssam.seed != null ? ' (seed ' + ssam.seed + ')' : '')],
+    ['Measured window', (ssam.measuredSeconds != null ? ssam.measuredSeconds + ' s' : 'n/a')],
+    ['Avg TTC', (ssam.ttcAvg == null ? 'n/a' : Number(ssam.ttcAvg).toFixed(2) + ' s')],
+    ['Avg PET', (ssam.petAvg == null ? 'n/a' : Number(ssam.petAvg).toFixed(2) + ' s')],
+    ['Rear-End conflicts', (ssam.rearEnd == null ? 'n/a' : Number(ssam.rearEnd).toFixed(1) + ' /h (TTC < ' + th.ttcS + ' s)')],
+    ['Lane-Change conflicts', (ssam.laneChange == null ? 'n/a' : Number(ssam.laneChange).toFixed(1) + ' /h (PET < ' + th.petS + ' s)')],
+    ['Capacity (headway model)', Number(snap.capacity).toLocaleString() + ' veh/h/lane'],
+    ['Source', ssam.source === 'engine' ? (ssam.runId + ' seed ' + ssam.seed) : 'illustrative formula (no engine run)']
   ];
   rows.forEach(function(r){ doc.text(r[0]+':', 14, y); doc.text(String(r[1]), 70, y); y += 7; });
   y += 4;
   doc.setFontSize(8); doc.setTextColor(120);
   doc.text('SSAM thresholds (assumed): TTC < ' + th.ttcS + ' s, PET < ' + th.petS + ' s. ' + (th.source || ''), 14, y, { maxWidth: 182 }); y += 5;
   doc.text(a7MetaLine(), 14, y, { maxWidth: 182 });
-  doc.save('sae_report_mpr' + rrMPR + '_' + meta.commit + '.pdf');
+  doc.save('sae_report_mpr' + snap.mpr + '_' + (ssam.runId || meta.commit) + '.pdf');
 }
 var BASE_TITLE = document.title;
 function parseStateFromURL() {
@@ -3483,7 +3503,7 @@ function generatePDFReport() {
     doc.text('Reference (illustrative): SAE J3016, HCM 6th Ed., Wiedemann 99, FHWA Road Weather Mgmt / HCM weather factors, USDOT BCA (2022)', 20, y);
     var _m = (typeof a7Meta==='function') ? a7Meta() : {version:'1.0.0',buildDate:'2026-12-08',commit:'unknown',license:'ISC',repo:'https://github.com/engahmedabdoualyan-max/SAE'};
     doc.text('Open Research Platform. Code under ' + _m.license + ' licence. ' + _m.version + ' (' + _m.buildDate + ', ' + _m.commit + ') ' + _m.repo, pageWidth / 2, y + 5, { align: 'center' });
-    doc.save('SAE_AutoSim_Report_' + _m.buildDate + '_' + _m.commit + '.pdf');
+    doc.save('SAE_AutoSim_Report_mpr' + mpr + '_' + (ssam.runId || _m.commit) + '.pdf');
     showToast('PDF report downloaded successfully');
 }
 
