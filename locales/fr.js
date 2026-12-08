@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['fr'] = {
+    "engine_run": "Exécution moteur",
+    "engine_flow": "Débit",
+    "engine_density": "Densité",
+    "engine_speed": "Vitesse",
+    "engine_delay": "Retard",
+    "engine_source_engine": "Source : exécution IDM avec graine (profils FLEET supposés)",
+    "engine_source_formula": "Formule illustrative (pas encore d'exécution moteur)",
+    "engine_source_emissions": "CO₂/NOx à partir des vitesses moteur × coefficients COPERT (supposés)",
+    "engine_wait": "calcul de l'exécution…",
+    "ssam_thresholds": "Seuil de conflit",
+    "ssam_window": "Fenêtre de mesure",
     "t": "SAE AutoSim Hub",
     "m": "Assister les chercheurs en simulation du trafic dans le monde entier, avec un accent particulier sur les pays arabes.",
     "ls": "Langue",

@@ -317,6 +317,7 @@
                 <div id="advanced-chart-row" class="hidden mt-4">
                     <canvas id="adv-speed-chart" height="120" class="w-full"></canvas>
                 </div>
+                <div id="engine-provenance" class="mt-4 text-center text-[11px] text-slate-400 font-mono leading-relaxed"></div>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
                     <div class="bg-slate-800 rounded-xl p-5 border border-slate-700 text-center border border-slate-700">
                         <div class="text-2xl font-bold text-white" id="metric-tau">0.86</div>
@@ -392,6 +393,7 @@
                         <div class="bg-slate-900/60 rounded-lg p-3"><div class="text-xs text-slate-400" data-key="env_nox">NOx</div><div id="env-nox" class="text-lg font-bold text-red-300">--</div></div>
                     </div>
                     <div id="env-banner" class="mt-3 px-3 py-2 rounded-lg text-sm bg-red-500/20 border border-red-400 text-red-200"></div>
+                    <div id="env-source" class="mt-2 text-[10px] text-slate-400 font-mono"></div>
                 </div>
                 <div class="bg-slate-800 rounded-xl p-5">
                     <h3 class="font-bold text-slate-100 mb-3"><i class="fas fa-calculator mr-2 text-primary"></i><span data-key="phys_title">Advanced Traffic Physics</span></h3>
@@ -530,6 +532,7 @@
                     <p class="text-xs text-slate-500 mt-1" data-key="ca_per_hour">per hour</p>
                 </div>
             </div>
+            <div class="max-w-5xl mx-auto mb-4 text-center text-[11px] text-slate-400 font-mono leading-relaxed" id="ssam-provenance"></div>
             <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
                 <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <h4 class="font-bold text-slate-800 flex items-center gap-2"><i class="fas fa-map-marked-alt mr-2 text-primary"></i><span data-key="ca_hotspots">Conflict Hotspot Map Overlay</span></h4>
@@ -1788,6 +1791,7 @@
     <script src="/assets/app.js"></script>
     <!-- Advanced Simulation Engine -->
     <script src="/sim-engine/integration/fullIntegration.js"></script>
+    <script src="/sim-engine/integration/engineRuns.js"></script>
     <script src="/sim-engine/integration/newSections.js"></script>
     <script src="/sim-engine/integration/exportPanel.js"></script>
     <script src="/sim-engine/integration/comparisonPanel.js"></script>

@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ko'] = {
+    "engine_run": "엔진 실행",
+    "engine_flow": "교통량",
+    "engine_density": "밀도",
+    "engine_speed": "속도",
+    "engine_delay": "지연",
+    "engine_source_engine": "출처: 시드 IDM 엔진 실행 (FLEET 프로필 가정)",
+    "engine_source_formula": "예시 수식 (엔진 실행 전)",
+    "engine_source_emissions": "CO₂/NOx는 엔진 속도 × COPERT 계수 (가정)",
+    "engine_wait": "시드 실행 계산 중…",
+    "ssam_thresholds": "충돌 임계값",
+    "ssam_window": "측정 창",
     "t": "SAE AutoSim Hub",
     "m": "전 세계 교통 시뮬레이션 연구자를 지원하며, 특히 아랍 국가들에 중점을 둡니다.",
     "ls": "언어",

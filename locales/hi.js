@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['hi'] = {
+    "engine_run": "इंजन रन",
+    "engine_flow": "प्रवाह",
+    "engine_density": "घनत्व",
+    "engine_speed": "गति",
+    "engine_delay": "विलंब",
+    "engine_source_engine": "स्रोत: सीडेड IDM इंजन रन (FLEET प्रोफ़ाइल अनुमानित)",
+    "engine_source_formula": "उदाहरण सूत्र (अभी इंजन रन नहीं)",
+    "engine_source_emissions": "CO₂/NOx इंजन गति × COPERT गुणांक (अनुमानित)",
+    "engine_wait": "सीडेड रन की गणना…",
+    "ssam_thresholds": "टकराव सीमा",
+    "ssam_window": "मापन विंडो",
     "t": "SAE AutoSim Hub",
     "m": "वैश्विक ट्रैफ़िक सिमुलेशन अनुसंधानकों की सहायता करना, विशेष रूप से अरब देशों के लिए।",
     "ls": "भाषा",

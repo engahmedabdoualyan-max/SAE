@@ -151,6 +151,7 @@
     var dt = 0.045; /* ~60fps → real-time seconds per frame */
     var simSpeed = 1;
     var mpr = (mprValue || 30) / 100;
+    var saeMixOverride = null;   /* A10: { L1..L5 } shares, sum normalised */
     var trailsOn = true;
     var TRAIL_LEN = 12, TRAIL_ALPHA = 0.25;
 
@@ -224,7 +225,22 @@
       var typeKey;
       if (isAv) {
         var avKeys = ['av_l1', 'av_l2', 'av_l3', 'av_l4', 'av_l5'];
-        typeKey = avKeys[Math.floor(rng() * avKeys.length)];
+        if (saeMixOverride) {
+          var total = 0, weights = [];
+          for (var mi = 0; mi < avKeys.length; mi++) {
+            var share = Math.max(0, Number(saeMixOverride['L' + (mi + 1)]) || 0);
+            weights.push(share); total += share;
+          }
+          if (total <= 0) weights = [1, 1, 1, 1, 1], total = 5;
+          var pick = rng() * total, accMix = 0;
+          typeKey = avKeys[avKeys.length - 1];
+          for (var mj = 0; mj < avKeys.length; mj++) {
+            accMix += weights[mj];
+            if (pick <= accMix) { typeKey = avKeys[mj]; break; }
+          }
+        } else {
+          typeKey = avKeys[Math.floor(rng() * avKeys.length)];
+        }
       } else {
         typeKey = pickFleetType();
       }
@@ -669,6 +685,7 @@
           var last = d.hist[d.hist.length - 1] || { flow: stableFlow, hmean: 0 };
           return { id: i + 1, flow: stableFlow || last.flow,
                    hmean: last.hmean,
+                   total: d.total, time: d.time,
                    bins: d.hist.length,
                    hist: d.hist.map(function (h) {
                      return { flow: h.flow, hmean: h.hmean };
@@ -724,6 +741,17 @@
       },
       setSpeed: function (s) { simSpeed = s; },
       setMPR: function (m) { mpr = m / 100; },
+      setSaeMix: function (mix) {
+        saeMixOverride = null;
+        if (mix && typeof mix === 'object') {
+          var total = 0;
+          for (var i = 1; i <= 5; i++) total += Math.max(0, Number(mix['L' + i]) || 0);
+          if (total > 0) saeMixOverride = mix;
+        }
+        return saeMixOverride;
+      },
+      getScale: function () { return PX_M; },
+      getRoadLength: function () { return W * PX_M; },
       getVehicles: function () { return vehicles; },
       getKPIs: function () {
         var totalSpeed = 0;
@@ -756,6 +784,12 @@
         idmOverrides || window.__saeIdmOverrides || null);
       return simInstance;
     },
+    /* A8: detached instance for headless seeded runs. Does not replace the
+     * visible simulator instance. */
+    createInstance: function (canvas, fleet, corridors, mprValue, onKPI, idmOverrides) {
+      return createMainSim(canvas, fleet, corridors, mprValue, onKPI,
+        idmOverrides || null);
+    },
 
     start: function () { if (simInstance) simInstance.start(); },
     pause: function () { if (simInstance) simInstance.pause(); },
@@ -777,6 +811,9 @@
     reset: function () { if (simInstance) simInstance.reset(); },
     setSpeed: function (s) { if (simInstance) simInstance.setSpeed(s); },
     setMPR: function (m) { if (simInstance) simInstance.setMPR(m); },
+    setSaeMix: function (mix) { return simInstance ? simInstance.setSaeMix(mix) : null; },
+    getScale: function () { return simInstance ? simInstance.getScale() : PX_M; },
+    getRoadLength: function () { return simInstance ? simInstance.getRoadLength() : 400; },
     getVehicles: function () { return simInstance ? simInstance.getVehicles() : []; },
     getKPIs: function () { return simInstance ? simInstance.getKPIs() : {}; },
 

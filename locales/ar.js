@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ar'] = {
+    "engine_run": "تشغيل المحرك",
+    "engine_flow": "التدفق",
+    "engine_density": "الكثافة",
+    "engine_speed": "السرعة",
+    "engine_delay": "التأخير",
+    "engine_source_engine": "المصدر: تشغيل محرك IDM ببذرة عشوائية (ملفات أسطول مفترضة)",
+    "engine_source_formula": "معادلة توضيحية (لا يوجد تشغيل محرك بعد)",
+    "engine_source_emissions": "CO₂/NOx من سرعات المحرك × معاملات COPERT (مفترضة)",
+    "engine_wait": "جارٍ حساب التشغيل…",
+    "ssam_thresholds": "حد التعارض",
+    "ssam_window": "نافذة القياس",
     "t": "SAE AutoSim Hub",
     "meta_title": "SAE AutoSim Hub | أساطيل محاكاة مرور مُعايَرة مسبقاً لمصر والعالم العربي",
     "meta_title_case": "دراسة الحالة — الطريق الدائري • SAE AutoSim Hub",

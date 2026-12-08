@@ -23,6 +23,7 @@ const FILES = [
   'test-analysis.js',
   'test-capacity.js',
   'test-constants.js',
+  'test-engine-runs.js',
 ];
 
 async function main() {

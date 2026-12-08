@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ja'] = {
+    "engine_run": "エンジン実行",
+    "engine_flow": "流率",
+    "engine_density": "密度",
+    "engine_speed": "速度",
+    "engine_delay": "遅延",
+    "engine_source_engine": "出典: シード付き IDM エンジン実行（FLEET プロファイルは仮定）",
+    "engine_source_formula": "参考式（エンジン未実行）",
+    "engine_source_emissions": "CO₂/NOx はエンジン速度 × COPERT 係数（仮定）",
+    "engine_wait": "シード実行を計算中…",
+    "ssam_thresholds": "衝突閾値",
+    "ssam_window": "計測時間",
     "t": "SAE AutoSim Hub",
     "m": "世界中の交通シミュレーション研究者を支援し、特にアラブ諸国に注目しています。",
     "ls": "言語",

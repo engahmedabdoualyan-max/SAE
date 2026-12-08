@@ -697,13 +697,21 @@
         var G = countryGrade();
         var e = emissionsIndex(mpr, G);
         var el;
-        if (airQuality.co != null && airQuality.no2 != null) {
+        var engineRun = engineRunFor(mpr);
+        if (engineRun && engineRun.emissions && engineRun.emissions.co2GPerKm != null) {
+            el = document.getElementById('env-co2'); if (el) el.textContent = engineRun.emissions.co2GPerKm.toFixed(1) + ' g/km';
+            el = document.getElementById('env-nox'); if (el) el.textContent = (engineRun.emissions.noxGPerKm == null ? '—' : engineRun.emissions.noxGPerKm.toFixed(2) + ' g/km');
+            el = document.getElementById('env-source');
+            if (el) el.textContent = t('engine_run') + ' ' + engineRun.runId + ' · ' + t('engine_source_emissions');
+        } else if (airQuality.co != null && airQuality.no2 != null) {
             el = document.getElementById('env-co2'); if (el) el.textContent = (airQuality.co).toFixed(airQuality.cou === 'PARTS_PER_BILLION' ? 0 : 2) + ' ' + (airQuality.cou || '');
             el = document.getElementById('env-nox'); if (el) el.textContent = (airQuality.no2).toFixed(1) + ' ' + (airQuality.no2u || '');
+            el = document.getElementById('env-source'); if (el) el.textContent = t('engine_source_formula');
         } else {
             var ec = SAE_K ? SAE_K.emissionsIndex : { co2PerIndex:{value:0.18}, noxPerIndex:{value:0.9} };
             el = document.getElementById('env-co2'); if (el) el.textContent = (e * ec.co2PerIndex.value).toFixed(2) + ' g/km';
             el = document.getElementById('env-nox'); if (el) el.textContent = (e * ec.noxPerIndex.value).toFixed(2) + ' mg/km';
+            el = document.getElementById('env-source'); if (el) el.textContent = t('engine_source_formula');
         }
         var aqi;
         if (airQuality.aqi != null) aqi = Math.round(airQuality.aqi);
@@ -728,6 +736,38 @@
     function computeWeightedFleet(mpr) {
         var p = weightedFleetParams(mpr);
         return { weighted: p.weighted, capacity: capacityFor(mpr).C, humanPct: p.humanPct };
+    }
+
+    // ── A8: one seeded engine run per 10% MPR step (see engineRuns.js) ──
+    function engineStep(mpr) {
+        return Math.max(0, Math.min(100, Math.round((+mpr || 0) / 10) * 10));
+    }
+    function engineRunFor(mpr) {
+        if (typeof SAE_EngineRuns === 'undefined' || !SAE_EngineRuns) return null;
+        var run = SAE_EngineRuns.get(engineStep(mpr));
+        if (!run && typeof SAE_EngineRuns.ensure === 'function') SAE_EngineRuns.ensure(engineStep(mpr));
+        return run;
+    }
+    function fmtOrDash(v, d) {
+        return (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d == null ? 1 : d);
+    }
+    function updateEngineProvenance(mpr) {
+        var el = document.getElementById('engine-provenance');
+        if (!el) return;
+        var run = engineRunFor(mpr);
+        if (run) {
+            el.innerHTML = '<span class="text-emerald-400">' + t('engine_run') + '</span> '
+                + run.runId + ' · seed ' + run.seed + ' · MPR ' + run.mpr + '% · '
+                + t('engine_flow') + ' ' + fmtOrDash(run.flow, 0) + ' veh/h/lane · '
+                + t('engine_density') + ' ' + fmtOrDash(run.density, 2) + ' veh/km/lane · '
+                + t('engine_speed') + ' ' + fmtOrDash(run.speed, 1) + ' km/h · '
+                + t('engine_delay') + ' ' + fmtOrDash(run.delay, 1) + ' s · '
+                + 'CO₂ ' + fmtOrDash(run.emissions && run.emissions.co2GPerKm, 1) + ' g/km · '
+                + '<span class="text-slate-500">' + t('engine_source_engine') + '</span>';
+        } else {
+            el.innerHTML = '<span class="text-amber-400">' + t('engine_run') + '</span> '
+                + t('engine_source_formula') + ' — ' + t('engine_wait');
+        }
     }
 
     function updateFleetTable(mpr) {
@@ -756,6 +796,7 @@
         el = document.getElementById('sim-mpr-label'); if (el) el.textContent = 'MPR: ' + mpr + '%';
         updatePhysicsBox(mpr);
         updateEnvTracker(mpr);
+        updateEngineProvenance(mpr);
         updateMapPhysics();
     }
 
@@ -1049,6 +1090,15 @@
     "fc": "Copyright 2026 SAE AutoSim Hub. Built for the research community.",
     "mpr": "AV Market Penetration Rate (MPR)",
     "mprd": "Adjust the slider to set the proportion of autonomous vehicles in the traffic stream.",
+    "engine_run": "Engine run",
+    "engine_flow": "Flow",
+    "engine_density": "Density",
+    "engine_speed": "Speed",
+    "engine_delay": "Delay",
+    "engine_source_engine": "Source: seeded IDM engine run (assumed FLEET profiles)",
+    "engine_source_formula": "Illustrative formula (no engine run yet)",
+    "engine_source_emissions": "CO₂/NOx from engine speeds × COPERT coefficients (assumed)",
+    "engine_wait": "computing seeded run…",
     "sel": "Select Platform",
     "vis": "PTV VISSIM",
     "sum": "SUMO",
@@ -2532,75 +2582,109 @@ var ssamData = { ttcAvg: 0, petAvg: 0, rearEnd: 0, laneChange: 0, hotspots: [] }
 var ssamChart = null;
 var ssamHotspotMarkers = [];
 var ssamLastRenderTime = 0;
+function fmtSSAM(v, d) {
+    return (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d == null ? 1 : d);
+}
 function computeSSAMMetrics(mpr) {
+    // A8/A9: prefer the seeded engine run (sampled trajectories) and keep the
+    // closed-form estimate only as a clearly labelled fallback while the run
+    // is queued. The fallback is illustrative, not a field measurement.
+    var run = (typeof engineRunFor === 'function') ? engineRunFor(mpr) : null;
+    if (run && run.safety) {
+        ssamData = {
+            ttcAvg: run.safety.ttcAvg,
+            petAvg: run.safety.petAvg,
+            rearEnd: run.safety.rearEndPerHour,
+            laneChange: run.safety.laneChangePerHour,
+            conflictCount: run.safety.conflictCount,
+            measuredSeconds: run.safety.measuredSeconds,
+            thresholds: run.safety.thresholds,
+            source: 'engine',
+            runId: run.runId,
+            seed: run.seed,
+            mpr: run.mpr,
+            hotspots: (run.safety.hotspots || []).map(function (h, i) {
+                var ttc = h.ttc, pet = h.pet;
+                return {
+                    name: h.name,
+                    ttc: ttc,
+                    pet: pet,
+                    type: ['merge', 'bottleneck', 'weaving'][i] || 'segment',
+                    severity: ttc == null ? 'low' : ttc < 1.0 ? 'high' : ttc < 1.5 ? 'medium' : 'low'
+                };
+            })
+        };
+        updateSSAMDisplay();
+        renderSSAMChart();
+        renderSSAMHotspots();
+        updateSSAMProvenance();
+        return;
+    }
+
     var m = mpr / 100;
-    // Base rates at 0% MPR (hazardous conditions)
-    var baseTTC = 0.6; // seconds - minimal time-to-collision at low MPR
-    var basePET = 4.5; // seconds
-    var baseRearEnd = 18; // conflicts per hour
-    var baseLaneChange = 12; // conflicts per hour
-    // AV penetration reduces conflict rates
-    var ttcReduction = 1 - m * 0.8; // 80% max reduction at 100% MPR
-    var petIncrease = 1 + m * 0.8; // PET increases with AV penetration
-    var rearEndReduction = m * 0.9; // 90% max reduction
-    var laneChangeReduction = m * 0.7; // 70% max reduction
-    // Calculate metrics
+    // Illustrative closed-form fallback (not an engine run).
+    var baseTTC = 0.6;
+    var basePET = 4.5;
+    var baseRearEnd = 18;
+    var baseLaneChange = 12;
+    var ttcReduction = 1 - m * 0.8;
+    var petIncrease = 1 + m * 0.8;
+    var rearEndReduction = m * 0.9;
+    var laneChangeReduction = m * 0.7;
     var ttcAvg = Math.max(0.6, baseTTC * ttcReduction);
     var petAvg = Math.max(1.2, basePET * petIncrease);
     var rearEnd = Math.round(baseRearEnd * (1 - rearEndReduction));
     var laneChange = Math.round(baseLaneChange * (1 - laneChangeReduction));
-    // Hotspot TTC values (specific ramp locations)
     var hotspots = [
-        {
-            name: 'Qalyub Merge Inflow',
-            ttc: Math.max(0.6, 1.8 * ttcReduction),
-            pet: Math.max(1.2, 3.5 * petIncrease),
-            type: 'merge',
-            severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high'
-        },
-        {
-            name: 'Mostorod Bridge Bottleneck',
-            ttc: Math.max(0.7, 2.2 * ttcReduction),
-            pet: Math.max(1.5, 4.0 * petIncrease),
-            type: 'bottleneck',
-            severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high'
-        },
-        {
-            name: 'Al-Salam Interchange Weaving',
-            ttc: Math.max(0.5, 2.5 * ttcReduction),
-            pet: Math.max(1.3, 5.0 * petIncrease),
-            type: 'weaving',
-            severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high'
-        }
+        { name: 'Qalyub Merge Inflow', ttc: Math.max(0.6, 1.8 * ttcReduction), pet: Math.max(1.2, 3.5 * petIncrease), type: 'merge', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' },
+        { name: 'Mostorod Bridge Bottleneck', ttc: Math.max(0.7, 2.2 * ttcReduction), pet: Math.max(1.5, 4.0 * petIncrease), type: 'bottleneck', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' },
+        { name: 'Al-Salam Interchange Weaving', ttc: Math.max(0.5, 2.5 * ttcReduction), pet: Math.max(1.3, 5.0 * petIncrease), type: 'weaving', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' }
     ];
-    ssamData = { ttcAvg: ttcAvg, petAvg: petAvg, rearEnd: rearEnd, laneChange: laneChange, hotspots: hotspots };
+    ssamData = {
+        ttcAvg: ttcAvg, petAvg: petAvg, rearEnd: rearEnd, laneChange: laneChange,
+        conflictCount: rearEnd + laneChange, source: 'formula',
+        thresholds: (typeof SAE_K !== 'undefined' && SAE_K && SAE_K.safety) ? {
+            ttcS: SAE_K.safety.ttcConflict.value,
+            petS: SAE_K.safety.petConflict.value,
+            source: SAE_K.safety.ttcConflict.source
+        } : { ttcS: 1.5, petS: 3.0, source: 'assumed' },
+        hotspots: hotspots
+    };
     updateSSAMDisplay();
     renderSSAMChart();
     renderSSAMHotspots();
+    updateSSAMProvenance();
+}
+function updateSSAMProvenance() {
+    var el = document.getElementById('ssam-provenance');
+    if (!el) return;
+    var th = ssamData.thresholds || { ttcS: 1.5, petS: 3.0 };
+    var label = (ssamData.source === 'engine')
+        ? t('engine_run') + ' ' + ssamData.runId + ' · seed ' + ssamData.seed + ' · MPR ' + ssamData.mpr + '% · '
+        : t('engine_source_formula') + ' · ';
+    el.innerHTML = label
+        + t('ssam_thresholds') + ': TTC < ' + th.ttcS + ' s, PET < ' + th.petS + ' s · '
+        + (ssamData.measuredSeconds != null ? t('ssam_window') + ' ' + ssamData.measuredSeconds + ' s · ' : '')
+        + '<span class="text-slate-500">' + (th.source || 'assumed') + '</span>';
 }
 function updateSSAMDisplay() {
     var el;
-    // Update TTC
-    el = document.getElementById('ca-ttc-avg'); if (el) el.textContent = ssamData.ttcAvg.toFixed(1);
-    // Update PET
-    el = document.getElementById('ca-pet-avg'); if (el) el.textContent = ssamData.petAvg.toFixed(1);
-    // Update Rear-End counter
-    el = document.getElementById('ca-rear-end'); if (el) el.textContent = ssamData.rearEnd;
-    // Update Lane-Change counter
-    el = document.getElementById('ca-lane-change'); if (el) el.textContent = ssamData.laneChange;
-    // Update conflict resolution status
+    el = document.getElementById('ca-ttc-avg'); if (el) el.textContent = fmtSSAM(ssamData.ttcAvg, 1);
+    el = document.getElementById('ca-pet-avg'); if (el) el.textContent = fmtSSAM(ssamData.petAvg, 1);
+    el = document.getElementById('ca-rear-end'); if (el) el.textContent = fmtSSAM(ssamData.rearEnd, 1);
+    el = document.getElementById('ca-lane-change'); if (el) el.textContent = fmtSSAM(ssamData.laneChange, 1);
     var resolutionEl = document.getElementById('ca-resolution');
     if (resolutionEl) {
-        if (ssamData.ttcAvg >= 2.0) {
-            resolutionEl.innerHTML = '<span class="font-mono font-bold text-green-500" data-key="ca_resolved">Resolved</span>';
-        } else {
-            resolutionEl.innerHTML = '<span class="font-mono font-bold text-red-500" data-key="ca_unresolved">Unresolved</span>';
-        }
+        var resolved = (ssamData.source === 'engine')
+            ? !ssamData.conflictCount
+            : ssamData.ttcAvg >= 2.0;
+        resolutionEl.innerHTML = '<span class="font-mono font-bold ' + (resolved ? 'text-green-500' : 'text-red-500') + '">'
+            + t(resolved ? 'ca_resolved' : 'ca_unresolved') + '</span>';
     }
-    // Update incline TTC
-    el = document.getElementById('ca-ttc-incline'); if (el) el.textContent = ssamData.hotspots[0].ttc.toFixed(1) + 's';
-    // Update weaving PET
-    el = document.getElementById('ca-pet-weaving'); if (el) el.textContent = ssamData.hotspots[1].pet.toFixed(1) + 's';
+    var h0 = ssamData.hotspots && ssamData.hotspots[0];
+    var h1 = ssamData.hotspots && ssamData.hotspots[1];
+    el = document.getElementById('ca-ttc-incline'); if (el) el.textContent = fmtSSAM(h0 && h0.ttc, 1) + (h0 && h0.ttc != null ? 's' : '');
+    el = document.getElementById('ca-pet-weaving'); if (el) el.textContent = fmtSSAM(h1 && h1.pet, 1) + (h1 && h1.pet != null ? 's' : '');
 }
 function renderSSAMChart() {
     if (typeof Chart === 'undefined') return;
@@ -2618,15 +2702,17 @@ function renderSSAMChart() {
             labels: ssamData.hotspots.map(function(h) { return h.name; }),
             datasets: [{
                 label: 'TTC (seconds)',
-                data: ssamData.hotspots.map(function(h) { return h.ttc; }),
+                data: ssamData.hotspots.map(function(h) { return h.ttc == null ? 0 : h.ttc; }),
                 backgroundColor: ssamData.hotspots.map(function(h) {
-                    return h.ttc < 1.0 ? 'rgba(239,68,68,0.8)' :
+                    return h.ttc == null ? 'rgba(148,163,184,0.6)' :
+                           h.ttc < 1.0 ? 'rgba(239,68,68,0.8)' :
                            h.ttc < 1.5 ? 'rgba(234,179,8,0.8)' :
                            h.ttc < 2.0 ? 'rgba(245,158,11,0.8)' :
                            'rgba(34,197,94,0.8)';
                 }),
                 borderColor: ssamData.hotspots.map(function(h) {
-                    return h.ttc < 1.0 ? '#ef4444' :
+                    return h.ttc == null ? '#94a3b8' :
+                           h.ttc < 1.0 ? '#ef4444' :
                            h.ttc < 1.5 ? '#eab308' :
                            h.ttc < 2.0 ? '#f59e0b' :
                            '#22c55e';
@@ -2667,7 +2753,18 @@ function renderSSAMHotspots() {
         var radius = 12;
         var pulsePhase = (Date.now() / 200) % 1;
         // Color and pulse based on severity and MPR
-        if (ttc < 1.0) {
+        if (ttc == null) {
+            color = 'rgba(148,163,184,0.6)';
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(x, y, radius, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#fff';
+            c.font = 'bold 10px sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText('—', x, y);
+        } else if (ttc < 1.0) {
             color = 'rgba(239,68,68,' + (0.4 + 0.3 * Math.sin(pulsePhase)) + ')';
             // Draw red pulsing circle for high severity
             c.fillStyle = color;
@@ -2720,7 +2817,7 @@ function renderSSAMHotspots() {
         c.font = '9px bold sans-serif';
         c.textAlign = 'center';
         c.textBaseline = 'top';
-        c.fillText(ttc.toFixed(1) + 's', x, y - radius - 4);
+        c.fillText(ttc == null ? '—' : ttc.toFixed(1) + 's', x, y - radius - 4);
     });
     // Draw legend
     var legendEl = document.getElementById('ca-hotspot-legend');
@@ -2729,7 +2826,9 @@ function renderSSAMHotspots() {
         ssamData.hotspots.forEach(function(h, i) {
             var c = 'rgba(239,68,68,0.5)';
             var ttc = h.ttc;
-            if (ttc < 1.5 && ttc >= 1.0) {
+            if (ttc == null) {
+                c = 'rgba(148,163,184,0.5)';
+            } else if (ttc < 1.5 && ttc >= 1.0) {
                 c = 'rgba(234,179,8,0.5)';
             } else if (ttc >= 1.5) {
                 c = 'rgba(34,197,94,0.5)';
@@ -2845,8 +2944,29 @@ try {
   });
 } catch (e) {}
 
+// A8: when a seeded engine run finishes, refresh the panels that read it.
+window.addEventListener('sae-engine-run', function(ev) {
+    try {
+        var run = ev && ev.detail;
+        if (!run) return;
+        if (engineStep(mprValue) === run.mpr) {
+            updateEngineProvenance(mprValue);
+            updateEnvTracker(mprValue);
+            if (typeof computeSSAMMetrics === 'function') computeSSAMMetrics(mprValue);
+        }
+    } catch (e) {}
+});
+
 // Initialize SSAM metrics when page loads
 document.addEventListener('DOMContentLoaded', function() {
+    // A8: one seeded run for the current MPR, then cache the 0..100 grid.
+    try {
+        if (typeof SAE_EngineRuns !== 'undefined' && SAE_EngineRuns) {
+            /* Cache the current step on demand; other steps are queued when
+             * the slider reaches them. */
+            SAE_EngineRuns.ensure(mprValue);
+        }
+    } catch (e) {}
     // Set initial MPR from slider if exists
     var initialMPR = 10; // default
     var mprSlider = document.getElementById('mpr-slider');
@@ -3098,9 +3218,9 @@ function generatePDFReport() {
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
     var conflicts = [
-        ['Severe (TTC < 2s)', conflictData.severe.toString()],
-        ['Moderate (TTC 2-5s)', conflictData.moderate.toString()],
-        ['Safe (TTC > 5s)', conflictData.safe.toString()]
+        ['Rear-end conflicts (TTC < ' + (ssamData.thresholds ? ssamData.thresholds.ttcS : 1.5) + 's)', ssamData.rearEnd == null ? 'n/a' : String(ssamData.rearEnd)],
+        ['Lane-change conflicts (PET < ' + (ssamData.thresholds ? ssamData.thresholds.petS : 3.0) + 's)', ssamData.laneChange == null ? 'n/a' : String(ssamData.laneChange)],
+        ['Source', ssamData.source === 'engine' ? ssamData.runId + ' (seed ' + ssamData.seed + ')' : 'illustrative formula (no engine run)']
     ];
     conflicts.forEach(function(p) { doc.text(p[0] + ':', 25, y); doc.text(p[1], 100, y); y += 6; });
     y += 5;
@@ -3133,34 +3253,9 @@ function generatePDFReport() {
 //   TTC 0.6–1.8 s, PET 1.2–4.5 s; AV penetration reduces exposure.
 // ══════════════════════════════════════════════════════════
 function computeConflictAnalysis(mpr) {
-    var m = Math.max(0, Math.min(100, mpr || 0)) / 100;
-    var chaos = 1 - m;
-
-    // Baseline values at MPR=0 derived from Wiedemann-99 chaotic calibration;
-    // AVs raise effective time-headway → fewer & milder conflicts.
-    var ttcAvg = 0.6 + 1.2 * m;                       // 0.6s → 1.8s
-    var petAvg = 4.5 - 3.3 * m;                        // 4.5s → 1.2s
-    var rearEnd = Math.round(46 * chaos * chaos + 6);   // quadratic decay, floor 6/hr
-    var laneChange = Math.round(31 * chaos * chaos + 4);
-
-    // Incline (+3.5%) lengthens reaction distance ⇒ shorter TTC (~12% worse)
-    var ttcIncline = ttcAvg * 0.88;
-    // Weaving zone near Dar Al Salam merges ⇒ PET compressed ~18%
-    var petWeaving = petAvg * 0.82;
-
-    var el;
-    el = document.getElementById('ca-ttc-avg');   if (el) el.textContent = ttcAvg.toFixed(1);
-    el = document.getElementById('ca-pet-avg');   if (el) el.textContent = petAvg.toFixed(1);
-    el = document.getElementById('ca-rear-end');  if (el) el.textContent = rearEnd;
-    el = document.getElementById('ca-lane-change'); if (el) el.textContent = laneChange;
-    el = document.getElementById('ca-ttc-incline'); if (el) el.textContent = ttcIncline.toFixed(1) + 's';
-    el = document.getElementById('ca-pet-weaving'); if (el) el.textContent = petWeaving.toFixed(1) + 's';
-    el = document.getElementById('ca-resolution');
-    if (el) {
-        var resolved = m >= 0.5 && rearEnd <= 20 && laneChange <= 14;
-        el.textContent = resolved ? 'Resolved' : 'Unresolved';
-        el.className = 'font-mono font-bold ' + (resolved ? 'text-green-500' : 'text-red-500');
-    }
+    // Single SSAM source: the seeded engine run (A8/A9) or its labelled
+    // illustrative fallback. Kept as a named entry point for updateAllModules.
+    computeSSAMMetrics(mpr);
 }
 
 // ══════════════════════════════════════════════════════════

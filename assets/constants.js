@@ -42,6 +42,43 @@
       minSpeed: c(1, 'm/s', 'numeric guard against division by zero', 'assumed')
     },
 
+    /* A8/A9: engine-run and surrogate-safety settings. The COPERT tables are
+     * the same coefficients used by sim-engine/analysis/emissions.js. */
+    copert: {
+      referenceSpeed: c(50, 'km/h', 'COPERT reference speed', 'assumed'),
+      vMin: c(5, 'km/h', 'COPERT low-speed floor', 'assumed'),
+      idleFuelFloor: c(0.03, 'L/km', 'COPERT idle fuel floor', 'assumed'),
+      co2: {
+        'passenger car': { a: 0.0030, b: -0.250, c: 180, d: 500 },
+        bus: { a: 0.0200, b: -1.000, c: 1100, d: 3000 },
+        truck: { a: 0.0150, b: -0.800, c: 850, d: 2500 },
+        motorcycle: { a: 0.0020, b: -0.150, c: 95, d: 250 }
+      },
+      fuel: {
+        'passenger car': { f0: 0.100, f1: -0.0024, f2: 0.00002, NOx: 8.0, PM: 0.010, CO: 15.0, HC: 1.5 },
+        bus: { f0: 0.450, f1: -0.0090, f2: 0.00008, NOx: 28.0, PM: 1.20, CO: 9.0, HC: 3.0 },
+        truck: { f0: 0.380, f1: -0.0075, f2: 0.00007, NOx: 25.0, PM: 1.00, CO: 8.0, HC: 2.5 },
+        motorcycle: { f0: 0.045, f1: -0.0009, f2: 0.00001, NOx: 3.0, PM: 0.030, CO: 30.0, HC: 8.0 }
+      },
+      speedCorrections: { NOx: 0.60, PM: 0.80, CO: 1.20, HC: 1.00 }
+    },
+
+    safety: {
+      ttcConflict: c(1.5, 's', 'severe TTC band in sim-engine/analysis/safety.js; assumed SSAM threshold', 'assumed'),
+      petConflict: c(3.0, 's', 'assumed PET conflict threshold', 'assumed'),
+      minGapM: c(2.0, 'm', 'assumed combined vehicle envelope', 'assumed'),
+      laneTolerance: c(0.35, 'lane index', 'same-lane matching tolerance', 'assumed')
+    },
+
+    engineRuns: {
+      baseSeed: c(20260824, 'seed', 'fixed seed used by fullIntegration.js', 'derived'),
+      mprStep: c(10, '% MPR', 'cache and scenario grid step', 'derived'),
+      warmupSteps: c(900, 'ticks', 'engine warm-up before measurement (~40 s simulated)', 'assumed'),
+      measureSteps: c(1800, 'ticks', 'measurement window (~80 s simulated)', 'assumed'),
+      sampleEvery: c(4, 'ticks', 'trajectory sampling interval', 'assumed'),
+      scenarioSeeds: c(10, 'seeds', 'seeds per MPR in the scenario export', 'assumed')
+    },
+
     emissionsIndex: {
       gradeDivisor: c(10, '% grade', 'assumed linear grade term', 'assumed'),
       humanShareWeight: c(1.2, 'index units', 'assumed linear human-share term', 'assumed'),
@@ -140,6 +177,31 @@
     });
     Object.keys(K.simulatedTraffic).forEach(function (k) {
       add('simulatedTraffic', k, K.simulatedTraffic[k]);
+    });
+    Object.keys(K.safety).forEach(function (k) {
+      add('safety', k, K.safety[k]);
+    });
+    Object.keys(K.engineRuns).forEach(function (k) {
+      add('engineRuns', k, K.engineRuns[k]);
+    });
+    add('copert', 'referenceSpeed', K.copert.referenceSpeed);
+    add('copert', 'vMin', K.copert.vMin);
+    add('copert', 'idleFuelFloor', K.copert.idleFuelFloor);
+    ['passenger car', 'bus', 'truck', 'motorcycle'].forEach(function (cls) {
+      var cc = K.copert.co2[cls];
+      var ff = K.copert.fuel[cls];
+      rows.push({ group: 'copert', key: 'co2.a/' + cls, value: cc.a, unit: 'g/km per (km/h)^2',
+        source: 'COPERT 5 coefficients (same as analysis/emissions.js)', status: 'assumed' });
+      rows.push({ group: 'copert', key: 'co2.b/' + cls, value: cc.b, unit: 'g/km per km/h',
+        source: 'COPERT 5 coefficients (same as analysis/emissions.js)', status: 'assumed' });
+      rows.push({ group: 'copert', key: 'co2.c/' + cls, value: cc.c, unit: 'g/km',
+        source: 'COPERT 5 coefficients (same as analysis/emissions.js)', status: 'assumed' });
+      rows.push({ group: 'copert', key: 'co2.d/' + cls, value: cc.d, unit: 'g*km/h per km',
+        source: 'COPERT 5 coefficients (same as analysis/emissions.js)', status: 'assumed' });
+      rows.push({ group: 'copert', key: 'fuel.f0/' + cls, value: ff.f0, unit: 'L/km',
+        source: 'COPERT 5 coefficients (same as analysis/emissions.js)', status: 'assumed' });
+      rows.push({ group: 'copert', key: 'fuel.NOx/' + cls, value: ff.NOx, unit: 'g/L fuel',
+        source: 'COPERT 5 coefficients (same as analysis/emissions.js)', status: 'assumed' });
     });
     return rows;
   };

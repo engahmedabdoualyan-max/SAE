@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['de'] = {
+    "engine_run": "Engine-Lauf",
+    "engine_flow": "Fluss",
+    "engine_density": "Dichte",
+    "engine_speed": "Geschwindigkeit",
+    "engine_delay": "Verzögerung",
+    "engine_source_engine": "Quelle: geseedeter IDM-Engine-Lauf (angenommene FLEET-Profile)",
+    "engine_source_formula": "Illustrative Formel (noch kein Engine-Lauf)",
+    "engine_source_emissions": "CO₂/NOx aus Engine-Geschwindigkeiten × COPERT-Koeffizienten (angenommen)",
+    "engine_wait": "berechne geseedeten Lauf…",
+    "ssam_thresholds": "Konfliktschwelle",
+    "ssam_window": "Messfenster",
     "t": "SAE AutoSim Hub",
     "m": "Unterstutzung von Verkehrssimulationsforschern weltweit, mit besonderem Fokus auf arabische Lander.",
     "ls": "Sprache",

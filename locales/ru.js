@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ru'] = {
+    "engine_run": "Прогон движка",
+    "engine_flow": "Поток",
+    "engine_density": "Плотность",
+    "engine_speed": "Скорость",
+    "engine_delay": "Задержка",
+    "engine_source_engine": "Источник: прогон IDM с фиксированным seed (профили FLEET приняты условно)",
+    "engine_source_formula": "Иллюстративная формула (прогона ещё нет)",
+    "engine_source_emissions": "CO₂/NOx по скоростям движка × коэффициенты COPERT (условно)",
+    "engine_wait": "выполняется прогон…",
+    "ssam_thresholds": "Порог конфликта",
+    "ssam_window": "Окно измерения",
     "t": "SAE AutoSim Hub",
     "m": "Поддержка исследователей трафик-симуляций по всему миру, с особым вниманием к арабским странам.",
     "ls": "Язык",

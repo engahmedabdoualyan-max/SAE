@@ -1,5 +1,16 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['zh'] = {
+    "engine_run": "引擎运行",
+    "engine_flow": "流量",
+    "engine_density": "密度",
+    "engine_speed": "速度",
+    "engine_delay": "延误",
+    "engine_source_engine": "来源：带随机种子的 IDM 引擎运行（车队参数为假设值）",
+    "engine_source_formula": "示意公式（尚未运行引擎）",
+    "engine_source_emissions": "CO₂/NOx 由引擎速度 × COPERT 系数计算（假设）",
+    "engine_wait": "正在计算运行…",
+    "ssam_thresholds": "冲突阈值",
+    "ssam_window": "测量窗口",
     "t": "SAE AutoSim Hub",
     "m": "协助全球交通模拟研究人员，特别关注阿拉伯国家。",
     "ls": "语言",
