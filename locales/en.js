@@ -508,4 +508,10 @@ TRANSLATIONS['en'] = {
     "cmp_b": "Corridor B",
     "meta_title": "SAE AutoSim Hub | Scenario-Based Traffic Simulation Fleets (Assumed Parameters) for Egypt & Arab World",
     "meta_title_case": "Case Study — Cairo Ring Road • SAE AutoSim Hub",
+    "cal_title": "Calibration upload (optional)",
+    "cal_desc": "Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled \"user supplied, not verified by the platform\".",
+    "cal_upload_btn": "Upload calibration JSON",
+    "cal_reset": "Reset to built-in (assumed)",
+    "cal_schema": "Download schema",
+    "cal_example": "Download EXAMPLE ONLY",
 };

@@ -793,4 +793,10 @@ Object.assign(TRANSLATIONS["ar"], {
     "dp_baseline_tasks": "مهام",
     "dp_baseline_restore": "استعادة",
     "dp_baseline_none": "لا توجد خطوط أساس محفوظة",
+    "cal_title": "رفع معايرة (اختياري)",
+    "cal_desc": "ارفع ملف معايرة JSON. يتم التحليل داخل المتصفح فقط؛ لا يتم تنفيذ كود ولا تخزين على خادم. القيم المرفوعة مُعلّمة \"مقدمة من المستخدم، غير مُتحقق منها من المنصة\".",
+    "cal_upload_btn": "رفع ملف معايرة JSON",
+    "cal_reset": "إعادة إلى القيم المدمجة (افتراضية)",
+    "cal_schema": "تحميل المخطط (Schema)",
+    "cal_example": "تحميل مثال (EXAMPLE ONLY)",
 });

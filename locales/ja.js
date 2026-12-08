@@ -768,4 +768,10 @@ Object.assign(TRANSLATIONS["ja"], {
     "dp_baseline_tasks": "タスク",
     "dp_baseline_restore": "復元",
     "dp_baseline_none": "保存されたベースラインはありません",
+    "cal_title": "Calibration upload (optional)",
+    "cal_desc": "Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled \"user supplied, not verified by the platform\".",
+    "cal_upload_btn": "Upload calibration JSON",
+    "cal_reset": "Reset to built-in (assumed)",
+    "cal_schema": "Download schema",
+    "cal_example": "Download EXAMPLE ONLY",
 });

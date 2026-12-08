@@ -778,4 +778,10 @@ Object.assign(TRANSLATIONS["ru"], {
     "dp_baseline_tasks": "задач",
     "dp_baseline_restore": "Восстановить",
     "dp_baseline_none": "Нет сохраненных базовых планов",
+    "cal_title": "Calibration upload (optional)",
+    "cal_desc": "Upload a user calibration set (JSON). Parsed in browser only; no code is executed; no server storage. Uploaded values are labelled \"user supplied, not verified by the platform\".",
+    "cal_upload_btn": "Upload calibration JSON",
+    "cal_reset": "Reset to built-in (assumed)",
+    "cal_schema": "Download schema",
+    "cal_example": "Download EXAMPLE ONLY",
 });

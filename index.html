@@ -1878,13 +1878,13 @@
             <div class="grid lg:grid-cols-2 gap-6 mt-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <h3 id="rp-sec-scenarios" class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
-                    <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                      <div class="flex items-center justify-between gap-2 mb-2">
-                        <label class="text-xs font-semibold text-slate-700">AV share (MPR %) — main selector</label>
-                        <span id="rp-mpr-val" class="text-sm font-mono font-bold text-slate-800">30%</span>
+                    <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg min-w-0">
+                      <label class="text-xs font-semibold text-slate-700 block mb-1">AV share (MPR %) — main selector</label>
+                      <div class="text-sm font-mono font-bold text-slate-800 mb-2">Selected: <span id="rp-mpr-val">30%</span></div>
+                      <div class="min-w-0 w-full">
+                        <input id="rp-mpr" type="range" min="0" max="100" step="5" value="30" class="w-full max-w-full" style="width:100%;min-width:0" data-call-input="rpSetMpr" data-pass-value>
                       </div>
-                      <input id="rp-mpr" type="range" min="0" max="100" step="5" value="30" class="w-full" data-call-input="rpSetMpr" data-pass-value>
-                      <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%</span><span>50%</span><span>60%</span><span>70%</span><span>80%</span><span>90%</span><span>100%</span></div>
+                      <div class="flex justify-between text-[10px] text-slate-400 mt-1 gap-1 overflow-hidden"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
                       <div class="flex flex-wrap gap-1 mt-2">
                         <button type="button" data-call-click="rpSetMpr" data-args="[0]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">0</button>
                         <button type="button" data-call-click="rpSetMpr" data-args="[10]" class="px-2 py-1 text-[10px] rounded border border-slate-200 bg-white">10</button>

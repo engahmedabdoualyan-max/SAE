@@ -281,6 +281,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### H6 — Header redesign (product-grade)
 - **Before:** Header crowded/wrapping (tabs + How to Use/Code buttons + lang + theme + nav) and could overflow on smaller widths.
 - **After:** One clean row: logo+name left, main nav center, right group with highlighted Route Planner primary button, Tools dropdown (Reference, Case Study, How to Use, Code), language dropdown (flag+name), theme toggle. Nav collapses to mobile menu on <lg while language/theme remain visible. RTL/dark compatible; existing links/IDs preserved.
+- **Commit:** `c067930`
+
+### V1 — Live-check fixes (d3cffc3)
+- **Before:** (a) AV slider/% could overflow at 360px; (b) calibration buttons showed raw i18n keys; (c) PDF showed selected preset name even when slider MPR differed; (d) result/JSON did not clearly show requested vs engine-step MPR.
+- **After:** (a) slider is width:100% with min-width:0 and selected % on its own line; (b) added EN/AR (and fallback) strings for cal_* keys and kept button row wrapping; (c) when MPR differs from preset, run/report shows `Custom (MPR X%)`; (d) result box shows engine run MPR when stepped and JSON export includes `requestedMpr` and `engineRunMpr`.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

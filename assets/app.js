@@ -4731,8 +4731,9 @@ function _rpRunEngineOnCorridor(){
     runId: run ? run.runId : ('route-seed'+seed+'-mpr'+mpr),
     seed: seed,
     mpr: mpr,
+    requestedMpr: mpr,
     engineMpr: engineMpr,
-    preset:{id:preset.id,name:preset.name,mix:mix,note:preset.note},
+    preset:{id:preset.id,name:((+preset.mpr===+mpr)?preset.name:('Custom (MPR '+mpr+'%)')),mix:mix,note:preset.note,selectedPreset:preset.name},
     corridor:c,
     inputs:{ roadType:c.roadType, direction:c.direction, weather:c.weather, lanes:c.lanes, speedKmh:c.speedKmh, sourceLabels:{roadType:(c.assumptions[2]||{}).source, direction:(c.assumptions[3]||{}).source, weather:(c.assumptions[4]||{}).source, lanes:(c.assumptions[0]||{}).source, speed:(c.assumptions[1]||{}).source} },
     traffic: traffic,
@@ -4793,7 +4794,7 @@ function rpRenderResults(run){
   var reason = run.missingReason || 'engine value missing';
   el.innerHTML = '<div class="grid grid-cols-2 gap-2">'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Run / seed</div><div class="font-mono">'+_rpEsc(run.runId)+'</div></div>'
-    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">MPR (exact preset)</div><div class="font-mono">'+run.mpr+'%</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">MPR (selected)</div><div class="font-mono">'+run.mpr+'%'+((run.engineMpr!=null && +run.engineMpr!==+run.mpr)?' <span class="text-amber-700 text-[10px]">(engine run MPR '+run.engineMpr+'%, 10% step)</span>':'')+'</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Avg speed (engine)</div><div class="font-mono">'+fmt(r.avgSpeedKmh,2,reason)+' km/h</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Flow (engine)</div><div class="font-mono">'+fmt(r.flowVehH,1,reason)+' veh/h</div></div>'
     +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(fmtN(r.vehicleCount,1,reason))+'</div><div class="text-[10px] text-amber-700 mt-1">Short engine window, not a rate estimate</div></div>'
@@ -4946,10 +4947,12 @@ function rpRunAllPresets(){
     var st=document.getElementById('rp-run-status'); if(st) st.textContent='Running all presets...';
     setTimeout(function(){
       try{
+        var prevChosen = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : null;
         var rows = RP_PRESETS.map(function(preset){
           // run using this preset (temporarily select it)
           var prev = (document.getElementById('rp-preset')||{}).value;
           var sel=document.getElementById('rp-preset'); if(sel) sel.value=preset.id;
+          if(typeof rpSetMpr==='function') rpSetMpr(preset.mpr);
           var run = _rpRunEngineOnCorridor();
           // restore selection
           if(sel && prev) sel.value=prev;
@@ -4969,6 +4972,7 @@ function rpRunAllPresets(){
             source: {speed:'engine',flow:'engine',vehicles:'engine',rearEnd:'engine',minTTC:'engine',capacity:'model (A1)',emissions:'model (assumed)'}
           };
         });
+        if(prevChosen!=null && typeof rpSetMpr==='function') rpSetMpr(prevChosen);
         _rpState.compare = { rows: rows, baselineId: (RP_PRESETS[0]&&RP_PRESETS[0].id)||null, ts: new Date().toISOString() };
         rpRenderComparison();
         var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='All 9 presets done.';
@@ -5012,7 +5016,8 @@ function rpExportResult(){
   var meta=(typeof a7Meta==='function')?a7Meta():{};
   var routeInfo = _rpState.route ? { start:_rpState.route.start, end:_rpState.route.end, waypoints:_rpState.route.waypoints||[], origin:{lat:_rpState.route.start.lat,lng:_rpState.route.start.lon,display:_rpState.route.start.display}, destination:{lat:_rpState.route.end.lat,lng:_rpState.route.end.lon,display:_rpState.route.end.display} } : null;
   var cal = _calActive ? {status:'calibrated (user file)', file:_calActive.name, tool:_calActive.tool, toolVersion:_calActive.toolVersion, date:_calActive.date, note:'user supplied, not verified by the platform'} : {status:'not calibrated', warning:'Results are not fully valid (100%) without calibrated driver behavior from your own data. You can take the behavior parameters from Vissim, SUMO or field data.'};
-  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', calibration: cal, route: routeInfo, run:run, comparison: _rpState.compare||null};
+  var requestedMpr = run && run.requestedMpr != null ? run.requestedMpr : (run?run.mpr:null);
+  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), simulationLimit:'Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.', calibration: cal, requestedMpr: requestedMpr, engineRunMpr: run?run.engineMpr:null, route: routeInfo, run:run, comparison: _rpState.compare||null};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
