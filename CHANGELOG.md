@@ -226,6 +226,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### E1 — MPR 0 defaulted to 30% (identical outputs)
 - **Before:** `createMainSim` used `(mprValue || 30)` so MPR 0 became 30, making MPR 0 and 30 identical.
 - **After:** Treat numeric 0 as 0 (`(mprValue === 0 || mprValue === '0') ? 0 : (Number(mprValue) || 30)`). Added test: 0/30/70 not all identical and MPR 0 is preserved.
+- **Commit:** `bb9686a`
+
+### R3 fix — manual baseline recompute + road type default
+- **Before:** Manual baseline summary relied on labels only; road type defaulted to urban.
+- **After:** Baseline summary recomputes from typed fields (`_rpTrafficData()` reads inputs, `rpRenderBaselineSummary()` on change). Road type default inferred from OSM highway tag, else from OSRM avg speed (assumed), not always urban.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

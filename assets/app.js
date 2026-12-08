@@ -4255,6 +4255,25 @@ function rpBuildCorridor(){
   var weather=((document.getElementById('rp-weather')||{}).value)||'clear';
   var lenKm=rt.geomDistanceM/1000;
   var tags = rt.osmTags || null;
+  // R3 fix: default road type from OSM highway tag, else infer from OSRM avg speed (assumed), not always urban.
+  if(!tags || !tags.highway){
+    var inferred = null;
+    var osrmAvg = (rt.osrmDurationS>0) ? (rt.osrmDistanceM/1000) / (rt.osrmDurationS/3600) : null; // km/h
+    if(osrmAvg!=null && isFinite(osrmAvg)){
+      if(osrmAvg >= 80) inferred = 'highway';
+      else if(osrmAvg >= 55) inferred = 'rural';
+      else inferred = 'urban';
+    }
+    if(inferred && !((tags && tags.highway))){
+      // only set if user hasn't explicitly changed from previous auto? keep simple: set when building corridor and no OSM tag
+      var sel=document.getElementById('rp-roadtype');
+      if(sel && (sel.dataset.autoSet!=='user')){
+        roadType = inferred;
+        sel.value = inferred;
+        sel.dataset.autoSet = 'auto';
+      }
+    }
+  }
   var lanesSrc = (tags && tags.lanes!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
   var lanesStatus = (tags && tags.lanes!=null) ? 'from OSM tag (best-effort; verify)' : 'assumed (user fallback; OSM tag not available)';
   var speedSrc = (tags && tags.maxspeed!=null) ? 'OSM tag (Overpass, best-effort)' : 'fallback/default';
@@ -4268,8 +4287,9 @@ function rpBuildCorridor(){
     if(ringEdge.lanes!=null && isFinite(+ringEdge.lanes)){ lanes = +ringEdge.lanes; lanesSrc='SUMO ring network (ring.json)'; lanesStatus='from ring network (SUMO export)'; var le=document.getElementById('rp-lanes'); if(le) le.value=String(lanes); }
     if(ringEdge.speed_kmh!=null && isFinite(+ringEdge.speed_kmh)){ speedKmh = +ringEdge.speed_kmh; speedSrc='SUMO ring network (ring.json)'; speedStatus='from ring network (SUMO export)'; var se=document.getElementById('rp-speed'); if(se) se.value=String(speedKmh); }
   }
-  var roadTypeSrc = (tags && tags.highway) ? 'derived from OSM highway tag ('+tags.highway+')' : 'assumed (user/default)';
-  var roadTypeStatus = (tags && tags.highway) ? 'derived (OSM)' : 'assumed';
+  var osrmAvg = (rt && rt.osrmDurationS>0) ? (rt.osrmDistanceM/1000) / (rt.osrmDurationS/3600) : null;
+  var roadTypeSrc = (tags && tags.highway) ? 'derived from OSM highway tag ('+tags.highway+')' : (osrmAvg!=null ? 'derived from OSRM avg speed ('+osrmAvg.toFixed(1)+' km/h, assumed)' : 'assumed (user/default)');
+  var roadTypeStatus = (tags && tags.highway) ? 'derived (OSM)' : (osrmAvg!=null ? 'derived (OSRM speed, assumed)' : 'assumed');
   var assumptions=[
     {field:'lanes', value:lanes, unit:'lanes/dir', status:lanesStatus, source:lanesSrc},
     {field:'speed_limit', value:speedKmh, unit:'km/h', status:speedStatus, source:speedSrc},
