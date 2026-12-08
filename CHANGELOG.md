@@ -241,6 +241,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R5 — Compare scenarios (run all 9 presets)
 - **Before:** No multi-preset comparison.
 - **After:** Added "Run all 9 presets" + comparison table (speed, flow, vehicles, rear-end rate, min TTC, capacity, emissions index) with % difference vs baseline and baseline show/hide toggle. Engine values only (or missing); capacity/emissions labeled model-derived. Included in JSON export and printable report.
+- **Commit:** `689d182`
+
+### R6 — Route PDF report download
+- **Before:** Printable report only.
+- **After:** Added Download PDF (jsPDF) with header (route/coords/length/lanes/date/commit), inputs table with source labels, comparison table, speed+rear-end chart by MPR, summary cards (best/largest change computed from table), assumptions and references. Numbers come from same run/comparison objects. No p-values/CI.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

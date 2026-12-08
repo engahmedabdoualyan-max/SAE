@@ -4994,6 +4994,133 @@ function rpExportResult(){
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
 }
+
+function _rpSummaryCards(){
+  var cmp=_rpState.compare; if(!cmp||!cmp.rows||!cmp.rows.length) return [];
+  var base=cmp.rows[0];
+  var metrics=[
+    {k:'speedKmh',label:'Speed',better:'higher'},
+    {k:'flowVehH',label:'Flow',better:'higher'},
+    {k:'rearEndPerHour',label:'Rear-end rate',better:'lower'},
+    {k:'minTTCs',label:'Min TTC',better:'higher'},
+    {k:'capacityVehHPerLane',label:'Capacity',better:'higher'},
+    {k:'emissionsIndex',label:'Emissions index',better:'lower'}
+  ];
+  function val(r,k){ var v=r[k]; return (v==null||!isFinite(+v))?null:+v; }
+  var best=null;
+  // best preset: highest speed, fallback first
+  cmp.rows.forEach(function(r){ var v=val(r,'speedKmh'); if(v==null) return; if(!best||v>val(best,'speedKmh')) best=r; });
+  var cards=[];
+  cards.push({label:'Best preset (by speed)', value: best ? (best.name+' ('+best.mpr+'%)') : 'missing'});
+  metrics.forEach(function(m){
+    var bv=val(base,m.k); if(bv==null||bv===0) { cards.push({label:'Largest change '+m.label, value:'missing baseline'}); return; }
+    var bestRow=null, bestPct=null;
+    cmp.rows.forEach(function(r){
+      var v=val(r,m.k); if(v==null) return;
+      var pct=((v-bv)/Math.abs(bv))*100;
+      if(bestPct==null || Math.abs(pct)>Math.abs(bestPct)){ bestPct=pct; bestRow=r; }
+    });
+    cards.push({label:'Largest change '+m.label, value: bestRow? (bestRow.name+': '+(bestPct>=0?'+':'')+bestPct.toFixed(1)+'% vs baseline') : 'missing'});
+  });
+  return cards;
+}
+
+function rpDownloadPDF(){
+  try{
+    var run=_rpState.result; var c=_rpState.corridor; var rt=_rpState.route;
+    if(!run||!c){ rpSetStatus('Run the engine on a route first.', true); return; }
+    if(!window.jspdf || !window.jspdf.jsPDF){ rpSetStatus('PDF library not loaded.', true); return; }
+    var doc = new window.jspdf.jsPDF({unit:'pt', format:'a4'});
+    var meta=(typeof a7Meta==='function')?a7Meta():{};
+    var disc=(typeof a7Disclaimer==='function')?a7Disclaimer():'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
+    var y=40;
+    doc.setFontSize(14); doc.text('SAE AutoSim Hub — Route Planner Report', 40, y); y+=18;
+    doc.setFontSize(9);
+    doc.text('Version '+(meta.version||'')+' | Build '+(meta.buildDate||'')+' | Commit '+((typeof getCommitId==='function')?getCommitId():(meta.commit||'unknown')), 40, y); y+=12;
+    doc.text('Date: '+new Date().toISOString().slice(0,10)+' | Repo: '+(meta.repo||''), 40, y); y+=14;
+    doc.setFontSize(8); var discLines=doc.splitTextToSize('DISCLAIMER: '+disc, 515); doc.text(discLines,40,y); y+=discLines.length*10+6;
+    doc.setFontSize(9);
+    doc.text('Route: '+(rt.start.display)+' -> '+(rt.end.display), 40, y); y+=12;
+    doc.text('Origin: '+rt.start.lat+', '+rt.start.lon+' | Destination: '+rt.end.lat+', '+rt.end.lon, 40, y); y+=12;
+    doc.text('Length: '+c.lengthKm.toFixed(3)+' km | Lanes: '+c.lanes+' | Speed: '+c.speedKmh+' km/h | Road: '+(c.roadType||'')+' | Dir: '+(c.direction||'')+' | Weather: '+(c.weather||''), 40, y); y+=12;
+    doc.text('Simulation limit: Engine run is the standard Ring Road scenario. Route supplies length, lanes and speed limit only.', 40, y); y+=14;
+
+    // Inputs table
+    var rows = [
+      ['Run ID', run.runId],['MPR (exact)', run.mpr+'%'],['Preset', run.preset.name],
+      ['Lanes', c.lanes+' ('+((c.assumptions&&c.assumptions[0]&&c.assumptions[0].source)||'assumed')+')'],
+      ['Speed limit', c.speedKmh+' km/h ('+((c.assumptions&&c.assumptions[1]&&c.assumptions[1].source)||'assumed')+')'],
+      ['Road type', (c.roadType||'')+' ('+((c.assumptions&&c.assumptions[2]&&c.assumptions[2].source)||'assumed')+')'],
+      ['Weather', (c.weather||'')+' (user input; engine scenario unchanged)'],
+      ['Avg speed (engine)', run.results.avgSpeedKmh==null?'MISSING':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
+      ['Flow (engine)', run.results.flowVehH==null?'MISSING':(+run.results.flowVehH).toFixed(3)+' veh/h'],
+      ['Vehicles (engine)', run.results.vehicleCount==null?'MISSING':(+run.results.vehicleCount).toFixed(1)],
+      ['Rear-end/h (engine)', (run.results.rearEndPerHour!=null? (+run.results.rearEndPerHour).toFixed(2) : (run.results.conflictRatePerHour==null?'MISSING':(+run.results.conflictRatePerHour).toFixed(2)))+' (short window)'],
+      ['Min TTC (engine)', run.results.ttcMinS==null?'MISSING':(+run.results.ttcMinS).toFixed(3)+' s'],
+      ['Capacity (model)', run.results.capacityVehHPerLane==null?'MISSING':(+run.results.capacityVehHPerLane).toFixed(2)+' veh/h/lane'],
+      ['Emissions idx (model)', run.results.emissionsIndex==null?'MISSING':(+run.results.emissionsIndex).toFixed(4)]
+    ];
+    if(doc.autoTable){ doc.autoTable({startY:y, head:[['Field','Value']], body:rows, styles:{fontSize:8}, headStyles:{fillColor:[15,23,42]}}); y = doc.lastAutoTable.finalY + 10; }
+    else { rows.forEach(function(rw){ doc.text(rw[0]+': '+rw[1], 40, y); y+=10; }); }
+
+    // Summary cards
+    var cards=_rpSummaryCards();
+    if(cards.length){
+      doc.setFontSize(10); doc.text('Summary cards (computed from comparison)', 40, y); y+=12; doc.setFontSize(8);
+      cards.slice(0,6).forEach(function(ca){ var t='- '+ca.label+': '+ca.value; var lines=doc.splitTextToSize(t,515); doc.text(lines,40,y); y+=lines.length*9; });
+      y+=4;
+    }
+
+    // Comparison table
+    var cmp=_rpState.compare;
+    if(cmp && cmp.rows && cmp.rows.length && doc.autoTable){
+      if(y>700){ doc.addPage(); y=40; }
+      doc.setFontSize(10); doc.text('Scenario comparison (R5)',40,y); y+=10;
+      var base=cmp.rows[0];
+      function fmt(v,d){ return (v==null||!isFinite(+v)) ? 'missing' : (+v).toFixed(d==null?2:d); }
+      function diff(v,b){ if(v==null||!isFinite(+v)||b==null||!isFinite(+b)||b===0) return '—'; var pct=((+v - +b)/Math.abs(+b))*100; return (pct>=0?'+':'')+pct.toFixed(1)+'%'; }
+      var head=[['MPR','Speed','Flow','Vehicles','Rear-end/h','Min TTC','Capacity','Emiss idx']];
+      var body=cmp.rows.map(function(r){ return [r.mpr+'%', fmt(r.speedKmh,2), fmt(r.flowVehH,1), fmt(r.vehicles,1), fmt(r.rearEndPerHour,1), fmt(r.minTTCs,2), fmt(r.capacityVehHPerLane,1), fmt(r.emissionsIndex,4)]; });
+      doc.autoTable({startY:y, head:head, body:body, styles:{fontSize:7}, headStyles:{fillColor:[30,41,59]}});
+      y = doc.lastAutoTable.finalY + 8;
+      doc.setFontSize(7); doc.text('Capacity/emissions are model-derived (labeled). Engine values: speed/flow/vehicles/rear-end/min TTC.',40,y); y+=12;
+      // simple chart: speed & rear-end by MPR
+      if(y>620){ doc.addPage(); y=40; }
+      doc.setFontSize(10); doc.text('Chart: speed and rear-end rate by MPR (from table)',40,y); y+=10;
+      var chartX=50, chartY=y+110, chartW=480, chartH=100;
+      doc.setDrawColor(150); doc.rect(chartX, chartY-chartH, chartW, chartH);
+      var maxSpeed=0, maxRE=0;
+      cmp.rows.forEach(function(r){ if(isFinite(+r.speedKmh)) maxSpeed=Math.max(maxSpeed,+r.speedKmh); if(isFinite(+r.rearEndPerHour)) maxRE=Math.max(maxRE,+r.rearEndPerHour); });
+      maxSpeed=maxSpeed||1; maxRE=maxRE||1;
+      cmp.rows.forEach(function(r,i){
+        var x=chartX + 10 + i*(chartW-20)/Math.max(1,cmp.rows.length-1);
+        if(isFinite(+r.speedKmh)){
+          var ys=chartY - ((+r.speedKmh)/maxSpeed)*chartH;
+          doc.setFillColor(14,165,233); doc.circle(x, ys, 2, 'F');
+          if(i>0){ var pr=cmp.rows[i-1]; if(isFinite(+pr.speedKmh)){ var x0=chartX+10+(i-1)*(chartW-20)/Math.max(1,cmp.rows.length-1); var y0=chartY-((+pr.speedKmh)/maxSpeed)*chartH; doc.setDrawColor(14,165,233); doc.line(x0,y0,x,ys);} }
+        }
+        if(isFinite(+r.rearEndPerHour)){
+          var yr=chartY - ((+r.rearEndPerHour)/maxRE)*chartH;
+          doc.setFillColor(239,68,68); doc.rect(x-1.5, yr-1.5, 3, 3, 'F');
+          if(i>0){ var pr2=cmp.rows[i-1]; if(isFinite(+pr2.rearEndPerHour)){ var x02=chartX+10+(i-1)*(chartW-20)/Math.max(1,cmp.rows.length-1); var y02=chartY-((+pr2.rearEndPerHour)/maxRE)*chartH; doc.setDrawColor(239,68,68); doc.line(x02,y02,x,yr);} }
+        }
+        doc.setFontSize(6); doc.setTextColor(80); doc.text(String(r.mpr), x-4, chartY+10);
+      });
+      doc.setTextColor(0); doc.setFontSize(7); doc.text('Blue=speed (km/h), Red=rear-end/h (engine). Values match table.',40, chartY+24);
+      y = chartY + 36;
+    }
+
+    if(y>700){ doc.addPage(); y=40; }
+    doc.setFontSize(10); doc.text('Assumptions / References',40,y); y+=12; doc.setFontSize(7);
+    (c.assumptions||[]).forEach(function(a){ var line='- '+a.field+': '+a.value+' '+(a.unit||'')+' ['+a.status+'] source='+a.source; var lines=doc.splitTextToSize(line,515); doc.text(lines,40,y); y+=lines.length*9; if(y>760){doc.addPage(); y=40;} });
+    y+=4;
+    var refs=['OSRM routing/geometry','Nominatim/OSM geocoding','SAE_EngineRuns (IDM/MOBIL, seeded) - engine values','A1 headway capacity model (assumed constants)','Emissions index (assumed model)'];
+    refs.forEach(function(rf){ doc.text('- '+rf,40,y); y+=9; if(y>760){doc.addPage(); y=40;} });
+    doc.save((run.runId||'route_report')+'.pdf');
+    rpSetStatus('PDF downloaded.');
+  }catch(e){ console.warn(e); rpSetStatus('PDF failed: '+(e&&e.message?e.message:e), true); }
+}
+
 function rpPrintReport(){
   var run=_rpState.result; var c=_rpState.corridor; var rt=_rpState.route;
   if(!run||!c){ rpSetStatus('Run the engine on a route first.', true); return; }
