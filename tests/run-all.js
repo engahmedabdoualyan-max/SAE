@@ -44,6 +44,7 @@ const FILES = [
   'test-v70a-step-views.js',
   'test-v71a-run-buttons-visible.js',
   'test-no-raw-locale-keys.js',
+  'test-v73a-standard-ring-run.js',
 ];
 
 async function main() {

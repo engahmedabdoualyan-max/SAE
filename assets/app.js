@@ -1995,6 +1995,9 @@ function _syncLangUI(lang){
     document.querySelectorAll('.rp-report-tab[data-rp-tab]').forEach(function(btn){ var k=btn.getAttribute('data-rp-tab'); if(tabLabels[k]) btn.textContent = isAr ? tabLabels[k][1] : tabLabels[k][0]; });
     var rt=document.querySelector('[data-key="rp_report_title"]'); if(rt) rt.textContent = isAr ? 'تقرير المسار' : 'Route Report';
     var rs=document.getElementById('rp-report-sub'); if(rs) rs.textContent = isAr ? 'تُعرض فقط القيم القادمة من مخرجات المحرك/النموذج. لا يوجد تقييم كلي. لا يوجد ترتيب للسيناريوهات.' : 'Values shown only from engine/model outputs. No aggregate score. No recommended scenario.';
+    var stepNames = isAr ? {route:'1. المسار', scenarios:'2. السيناريوهات', run:'3. التشغيل', report:'4. التقرير'} : {route:'1. Route', scenarios:'2. Scenarios', run:'3. Run', report:'4. Report'};
+    Object.keys(stepNames).forEach(function(k){ var b=document.getElementById('rp-step-'+k); if(b) b.textContent = stepNames[k]; });
+    try{ _rpSetStepProgress(); }catch(e){}
     document.querySelectorAll('.rp-caveat-text').forEach(function(el){ el.textContent = isAr ? 'بذرة واحدة، نافذة 81 ثانية. الفروق ليست ذات دلالة إحصائية.' : 'Single seed, 81 s window. Differences are not statistically meaningful.'; });
     document.querySelectorAll('.rp-pdf-label').forEach(function(el){ el.textContent = isAr ? 'تحميل PDF' : 'Download PDF'; });
     document.querySelectorAll('.rp-new-sim-label').forEach(function(el){ el.textContent = isAr ? 'بدء محاكاة جديدة' : 'Start new simulation'; });
@@ -4754,8 +4757,13 @@ function _rpRunEngineOnCorridor(){
   var net=_rpGetEngineNetworkFromRoute();
   var usedOsmImport=!!(net && net.edges && net.edges.length);
   if(!usedOsmImport){
-    net={nodes:[{id:'n0',lat:rt.latlngs[0][0],lng:rt.latlngs[0][1],type:'intersection'},{id:'n1',lat:rt.latlngs[rt.latlngs.length-1][0],lng:rt.latlngs[rt.latlngs.length-1][1],type:'intersection'}],
-         edges:[{id:'e0',from:'n0',to:'n1',length:Math.max(50,rt.geomDistanceM),lanes:Math.max(1,Math.round(c.lanes)),speed:Math.max(5,c.speedKmh/3.6),name:'Route corridor (fallback, assumed)'}]};
+    var pts = (rt && Array.isArray(rt.latlngs) && rt.latlngs.length>=2) ? rt.latlngs
+      : (_rpState && _rpState.routeGeometry && Array.isArray(_rpState.routeGeometry.latlngs) && _rpState.routeGeometry.latlngs.length>=2 ? _rpState.routeGeometry.latlngs
+      : [[30.05,31.25],[30.06,31.26]]);
+    var distM = (rt && isFinite(+rt.geomDistanceM) && +rt.geomDistanceM>0) ? +rt.geomDistanceM
+      : (c && isFinite(+c.lengthKm) && +c.lengthKm>0 ? +c.lengthKm*1000 : 1000);
+    net={nodes:[{id:'n0',lat:pts[0][0],lng:pts[0][1],type:'intersection'},{id:'n1',lat:pts[pts.length-1][0],lng:pts[pts.length-1][1],type:'intersection'}],
+         edges:[{id:'e0',from:'n0',to:'n1',length:Math.max(50,distM),lanes:Math.max(1,Math.round((c&&c.lanes)||2)),speed:Math.max(5,(((c&&c.speedKmh)||60)/3.6)),name:'Route corridor (fallback, assumed)'}]};
   }
 
   // Run real engine via SAE_EngineRuns (same engine as Part A). Use preset MPR+mix.
@@ -5627,7 +5635,8 @@ function _rpSetStepProgress(){
   var bar = document.getElementById('rp-step-progress-bar');
   if(bar) bar.style.width = pct + '%';
   var txt = document.getElementById('rp-step-progress-text');
-  if(txt) txt.textContent = 'Step ' + (i+1) + ' / ' + _rpStepOrder.length;
+  var isAr = (typeof currentLang!=='undefined' && currentLang==='ar');
+  if(txt) txt.textContent = (isAr ? ('الخطوة ' + (i+1) + ' / ' + _rpStepOrder.length) : ('Step ' + (i+1) + ' / ' + _rpStepOrder.length));
 }
 function _rpApplyStepView(){
   var step = _rpCurrentStep || 'route';

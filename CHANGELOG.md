@@ -346,6 +346,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V72a — Raw keys / report table sticky / test
 - **Before:** `rp_title` still "Simulation Replay" in app/locale dicts; reported raw keys risk; comparison table first column not sticky.
 - **After:** Fixed `rp_title` to Route Planner in EN/AR app dict + locales; added missing keys to app dict; made comparison-table MPR column sticky; added test scanning visible text for raw locale-like keys (excluding intentional file-name tokens).
+- **Commit:** `6689a2e`
+
+### V73a — Standard Ring Road batch-run crash + AR step bar
+- **Before:** "Run all 9 presets" on standard Ring Road scenario could crash when route latlngs were missing (undefined.length) and leave spinner stuck; step bar labels/progress stayed English in AR.
+- **After:** Guarded route geometry fallback (uses routeGeometry/default points and corridor length) so standard scenario runs without OSRM geometry; batch run keeps error reporting and stops spinner on failure. Step bar labels and "Step X/4" now localize in Arabic.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening
