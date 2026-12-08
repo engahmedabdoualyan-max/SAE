@@ -1990,6 +1990,7 @@ function _syncLangUI(lang){
     var tabLabels = {overview:['Overview','نظرة عامة'], charts:['Charts','الرسوم البيانية'], compare:['Comparison table','جدول المقارنة'], details:['Scenario details','تفاصيل السيناريو'], method:['Method and assumptions','المنهج والافتراضات'], refs:['References and value status','المراجع وحالة القيم']};
     document.querySelectorAll('.rp-report-tab[data-rp-tab]').forEach(function(btn){ var k=btn.getAttribute('data-rp-tab'); if(tabLabels[k]) btn.textContent = isAr ? tabLabels[k][1] : tabLabels[k][0]; });
     var rt=document.querySelector('[data-key="rp_report_title"]'); if(rt) rt.textContent = isAr ? 'تقرير المسار' : 'Route Report';
+    document.querySelectorAll('.rp-caveat-text').forEach(function(el){ el.textContent = isAr ? 'بذرة واحدة، نافذة 81 ثانية. الفروق ليست ذات دلالة إحصائية.' : 'Single seed, 81 s window. Differences are not statistically meaningful.'; });
 }
 function setLanguage(lang) {
     currentLang = lang;
@@ -4829,10 +4830,19 @@ function _rpRunEngineOnCorridor(){
   return result;
 }
 
+function _rpRunIndicator(on, text){
+  var ind=document.getElementById('rp-run-indicator');
+  var prog=document.getElementById('rp-run-progress');
+  var txt=document.getElementById('rp-run-indicator-text');
+  if(ind){ ind.classList.toggle('hidden', !on); ind.classList.toggle('inline-flex', !!on); }
+  if(prog){ prog.classList.toggle('hidden', !on); }
+  if(txt && text) txt.textContent = text;
+}
 function rpRunEngine(){
   try{
     rpBuildCorridor();
     var st=document.getElementById('rp-run-status'); if(st) st.textContent='Running...';
+    _rpRunIndicator(true, 'Running engine (single fixed seed, 81 s window)...');
     // small timeout to let UI update
     setTimeout(function(){
       try{
@@ -4841,16 +4851,20 @@ function rpRunEngine(){
         rpRenderResults(run);
         rpRenderTrace(run);
         rpRenderRefs(run);
-        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId + (run.missingReason ? ' ('+run.missingReason+')' : '');
+        var vc = (run && run.results && run.results.vehicleCount!=null && isFinite(+run.results.vehicleCount)) ? (' Vehicles: '+(+run.results.vehicleCount).toFixed(1)+'.') : '';
+        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId + vc + (run.missingReason ? ' ('+run.missingReason+')' : '');
         rpSetStatus('Engine run complete (deterministic).');
         try{ rpRenderReportPage(); }catch(e){}
         try{ rpUpdateStepNav(); }catch(e){}
+        _rpRunIndicator(false);
       }catch(e){
+        _rpRunIndicator(false);
         var st3=document.getElementById('rp-run-status'); if(st3) st3.textContent='';
         rpSetStatus('Engine run failed: '+(e&&e.message?e.message:e), true);
+        _rpStepMsg('Engine run failed: '+(e&&e.message?e.message:e), true);
       }
     }, 30);
-  }catch(e){ rpSetStatus('Engine run failed: '+(e&&e.message?e.message:e), true); }
+  }catch(e){ _rpRunIndicator(false); rpSetStatus('Engine run failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Engine run failed: '+(e&&e.message?e.message:e), true); }
 }
 function rpRenderResults(run){
   var el=document.getElementById('rp-results'); if(!el||!run) return;
@@ -5011,6 +5025,7 @@ function rpRunAllPresets(){
   try{
     rpBuildCorridor();
     var st=document.getElementById('rp-run-status'); if(st) st.textContent='Running all presets...';
+    _rpRunIndicator(true, 'Running all 9 presets...');
     setTimeout(function(){
       try{
         var prevChosen = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : null;
@@ -5043,15 +5058,20 @@ function rpRunAllPresets(){
         // Mark run complete for N2 gating (use selected/current preset result when available).
         var selM = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : null;
         var chosenRow = rows.filter(function(r){ return selM!=null && +r.mpr===+selM; })[0] || rows[rows.length-1] || rows[0];
-        _rpState.lastRun = _rpState.lastRun || { runId: '9-preset-batch', mpr: chosenRow?chosenRow.mpr:null, engineMpr: chosenRow?chosenRow.mpr:null, results: chosenRow || {}, corridor: (_rpState.corridor||{}), missingReason:null, calibration:null };
+        var batchSeed = (window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.baseSeed) ? +SAE_CONSTANTS.engine.baseSeed.value : 20260824;
+        var mixSig = rows.map(function(r){ return r.mpr+':'+(r.mix||''); }).join('|');
+        var batchHash = (typeof hashString==='function') ? hashString(mixSig).slice(0,6) : String(Math.abs(mixSig.split('').reduce(function(a,c){a=((a<<5)-a)+c.charCodeAt(0);return a|0;},0)).toString(16)).slice(0,6);
+        var batchRunId = 'IDM-BATCH-' + batchHash;
+        _rpState.lastRun = _rpState.lastRun || { runId: batchRunId, seed: batchSeed, mpr: chosenRow?chosenRow.mpr:null, engineMpr: chosenRow?chosenRow.mpr:null, results: chosenRow || {}, corridor: (_rpState.corridor||{}), missingReason:null, calibration:null, isBatch:true };
         rpRenderComparison();
         try{ rpRenderReportPage(); }catch(e){}
         var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='All 9 presets done.';
         rpSetStatus('Comparison ready (9 presets).');
         try{ rpUpdateStepNav(); }catch(e){}
-      }catch(e){ rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+        _rpRunIndicator(false);
+      }catch(e){ _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
     }, 30);
-  }catch(e){ rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+  }catch(e){ _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
 }
 function rpReportTab(tab){
   tab = tab || 'overview';
@@ -5091,18 +5111,20 @@ function rpRenderReportPage(){
   if(!header || !kpis) return;
   var c = (_rpState.corridor) || (run && run.corridor) || {};
   var cal = (run && run.calibration) ? run.calibration : (typeof _rpCalibrationActive!=='undefined' && _rpCalibrationActive ? {status:'calibrated (user file)'} : {status:'not calibrated'});
-  var seed = (run && run.seed!=null) ? run.seed : ((window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.seed) ? SAE_CONSTANTS.engine.seed.value : 'n/a');
+  var seed = (run && run.seed!=null) ? run.seed : ((window.SAE_CONSTANTS && SAE_CONSTANTS.engineRuns && SAE_CONSTANTS.engineRuns.baseSeed) ? SAE_CONSTANTS.engineRuns.baseSeed.value : ((window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.seed) ? SAE_CONSTANTS.engine.seed.value : null));
+  var seedLabel = (seed!=null && seed!=='') ? (_rpEsc(String(seed)) + ' (single fixed seed)') : 'single fixed seed (see constants)';
   var mprStep = (window.SAE_CONSTANTS && SAE_CONSTANTS.engine && SAE_CONSTANTS.engine.mprStep) ? SAE_CONSTANTS.engine.mprStep.value : 10;
+  var runIdLabel = (run && run.runId && String(run.runId)!=='9-preset-batch') ? _rpEsc(run.runId) : ((run && run.runId) ? _rpEsc(run.runId) : 'missing');
   header.innerHTML = [
     ['Route length', (c.lengthKm!=null? (+c.lengthKm).toFixed(3)+' km':'missing')],
     ['Lanes', (c.lanes!=null? c.lanes+' / dir':'missing')],
     ['Speed limit', (c.speedKmh!=null? c.speedKmh+' km/h':'missing')],
-    ['Run ID', (run && run.runId) ? _rpEsc(run.runId) : 'missing'],
-    ['Seed', _rpEsc(String(seed))],
+    ['Run ID', runIdLabel],
+    ['Seed', seedLabel],
     ['MPR step', _rpEsc(String(mprStep)) + '%'],
     ['Calibration', _rpEsc(cal.status || (cal.active?'calibrated (user file)':'not calibrated'))],
     ['Report note', 'single seed, 81 s window']
-  ].map(function(p){ return '<div class="p-2 bg-slate-50 border border-slate-200 rounded"><div class="text-slate-500">'+p[0]+'</div><div class="font-semibold text-slate-800">'+p[1]+'</div></div>'; }).join('');
+  ].map(function(p){ return '<div class="p-2 bg-slate-50 border border-slate-200 rounded min-w-0"><div class="text-slate-500">'+p[0]+'</div><div class="font-semibold text-slate-800 break-words">'+p[1]+'</div></div>'; }).join('');
 
   var base = cmp && cmp.rows && cmp.rows.length ? cmp.rows[0] : null;
   var selMpr = (typeof rpGetChosenMpr==='function') ? rpGetChosenMpr() : (run?run.mpr:null);
@@ -5122,11 +5144,12 @@ function rpRenderReportPage(){
       +'</div>';
   }
   if(sel && base){
+    var selLabel = (sel && (sel.name || sel.presetId)) ? (String(sel.name || sel.presetId) + ' ('+sel.mpr+'%)') : ('MPR '+(sel?sel.mpr:'')+'%');
     kpis.innerHTML = ''
-      + kpi('Avg speed (selected MPR)', sel.speedKmh, base.speedKmh, 'km/h', 2, 'higher')
-      + kpi('Flow', sel.flowVehH, base.flowVehH, 'veh/h', 1, 'higher')
-      + kpi('Capacity per lane', sel.capacityVehHPerLane, base.capacityVehHPerLane, 'veh/h/lane', 0, 'higher')
-      + kpi('Min TTC', sel.minTTCs, base.minTTCs, 's', 2, 'higher');
+      + kpi('Avg speed ('+_rpEsc(selLabel)+')', sel.speedKmh, base.speedKmh, 'km/h', 2, 'higher')
+      + kpi('Flow ('+_rpEsc(selLabel)+')', sel.flowVehH, base.flowVehH, 'veh/h', 1, 'higher')
+      + kpi('Capacity per lane ('+_rpEsc(selLabel)+')', sel.capacityVehHPerLane, base.capacityVehHPerLane, 'veh/h/lane', 0, 'higher')
+      + kpi('Min TTC ('+_rpEsc(selLabel)+')', sel.minTTCs, base.minTTCs, 's', 2, 'higher');
   } else {
     kpis.innerHTML = '<div class="text-sm text-slate-500">Run "Run all 9 presets" to populate KPI cards.</div>';
   }
@@ -5183,23 +5206,25 @@ function rpRenderReportCharts(){
   if(!cmp || !cmp.rows || !cmp.rows.length){ box.innerHTML='<div class="text-sm text-slate-500">Run "Run all 9 presets" to render charts.</div>'; return; }
   if(typeof Chart === 'undefined'){ box.innerHTML='<div class="text-sm text-slate-500">Chart library not available.</div>'; return; }
   _rpDestroyReportCharts();
+  var isAr = (typeof currentLang!=='undefined' && currentLang==='ar');
   var labels = cmp.rows.map(function(r){ return String(r.mpr)+'%'; });
   var colors = ['#94a3b8','#86b7a6','#6bb89f','#4fb78f','#36b37e','#22a06a','#1a8d5a','#147a4a','#0f663d'];
   var defs = [
-    {key:'speedKmh', label:'Avg speed (km/h)', unit:'km/h', better:'higher'},
-    {key:'flowVehH', label:'Flow (veh/h)', unit:'veh/h', better:'higher'},
-    {key:'vehicles', label:'Vehicles (count)', unit:'count', better:'higher'},
-    {key:'capacityVehHPerLane', label:'Capacity (veh/h/lane)', unit:'veh/h/lane', better:'higher'},
-    {key:'minTTCs', label:'Min TTC (s)', unit:'s', better:'higher'},
-    {key:'emissionsIndex', label:'Emissions index', unit:'index', better:'lower'}
+    {key:'speedKmh', label: isAr?'متوسط السرعة (كم/س)':'Avg speed (km/h)', unit:isAr?'كم/س':'km/h', better:'higher'},
+    {key:'flowVehH', label: isAr?'التدفق (مركبة/ساعة)':'Flow (veh/h)', unit:isAr?'مركبة/ساعة':'veh/h', better:'higher'},
+    {key:'vehicles', label: isAr?'عدد المركبات':'Vehicles (count)', unit:isAr?'عدد':'count', better:'higher'},
+    {key:'capacityVehHPerLane', label: isAr?'السعة (مركبة/ساعة/حارة)':'Capacity (veh/h/lane)', unit:isAr?'مركبة/ساعة/حارة':'veh/h/lane', better:'higher'},
+    {key:'minTTCs', label: isAr?'أقل TTC (ثانية)':'Min TTC (s)', unit:isAr?'ثانية':'s', better:'higher'},
+    {key:'emissionsIndex', label: isAr?'مؤشر الانبعاثات':'Emissions index', unit:isAr?'مؤشر':'index', better:'lower'}
   ];
+  var caveat = isAr ? 'بذرة واحدة، نافذة 81 ثانية. الفروق ليست ذات دلالة إحصائية.' : 'Single seed, 81 s window. Differences are not statistically meaningful.';
   box.innerHTML = '';
   defs.forEach(function(def, idx){
     var wrap=document.createElement('div');
     wrap.className='border border-slate-200 rounded-xl p-3 bg-white min-w-0';
     wrap.innerHTML='<div class="flex items-center justify-between gap-2 mb-2"><div class="text-sm font-semibold text-slate-700">'+def.label+'</div><button type="button" class="text-[11px] px-2 py-1 border border-slate-200 rounded hover:bg-slate-50" data-rp-chart-dl="'+idx+'">PNG</button></div>'
       +'<div class="relative" style="height:220px"><canvas id="rp-chart-'+idx+'"></canvas></div>'
-      +'<div class="text-[10px] text-slate-400 mt-2">Single seed, 81 s window. Differences are not statistically meaningful.</div>';
+      +'<div class="text-[10px] text-slate-400 mt-2">'+caveat+'</div>';
     box.appendChild(wrap);
     var ctx = wrap.querySelector('canvas').getContext('2d');
     var data = cmp.rows.map(function(r){ var v=r[def.key]; return (v==null||!isFinite(+v))?null:+v; });
@@ -5207,7 +5232,7 @@ function rpRenderReportCharts(){
       type:'bar',
       data:{ labels:labels, datasets:[{ label:def.label, data:data, backgroundColor: colors, borderColor: colors, borderWidth:1 }] },
       options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:function(c){ return (c.parsed.y==null?'missing':c.parsed.y+' '+def.unit); }}} },
-        scales:{ x:{ title:{display:true,text:'MPR (%)'} }, y:{ title:{display:true,text:def.unit}, beginAtZero:true } }
+        scales:{ x:{ title:{display:true,text:(isAr?'نسبة AV (MPR %)':'MPR (%)')} }, y:{ title:{display:true,text:def.unit}, beginAtZero:true } }
       }
     });
     _rpReportCharts.push(ch);
@@ -5219,9 +5244,9 @@ function rpRenderReportCharts(){
   var base = cmp.rows[0];
   var wrap2=document.createElement('div');
   wrap2.className='border border-slate-200 rounded-xl p-3 bg-white min-w-0 md:col-span-2';
-  wrap2.innerHTML='<div class="flex items-center justify-between gap-2 mb-2"><div class="text-sm font-semibold text-slate-700">Change versus 0% (selected metrics)</div><button type="button" class="text-[11px] px-2 py-1 border border-slate-200 rounded hover:bg-slate-50" id="rp-chart-dl-delta">PNG</button></div>'
+  wrap2.innerHTML='<div class="flex items-center justify-between gap-2 mb-2"><div class="text-sm font-semibold text-slate-700">'+(isAr?'التغير مقابل 0% (مؤشرات مختارة)':'Change versus 0% (selected metrics)')+'</div><button type="button" class="text-[11px] px-2 py-1 border border-slate-200 rounded hover:bg-slate-50" id="rp-chart-dl-delta">PNG</button></div>'
     +'<div class="relative" style="height:260px"><canvas id="rp-chart-delta"></canvas></div>'
-    +'<div class="text-[10px] text-slate-400 mt-2">Single seed, 81 s window. Differences are not statistically meaningful.</div>';
+    +'<div class="text-[10px] text-slate-400 mt-2">'+caveat+'</div>';
   box.appendChild(wrap2);
   var ctx2 = wrap2.querySelector('canvas').getContext('2d');
   var metrics = [defs[0], defs[1], defs[4]]; // speed, flow, minTTC
@@ -5230,7 +5255,7 @@ function rpRenderReportCharts(){
     var c = ['#0f766e','#2563eb','#d97706'][mi] || '#64748b';
     return {label:def.label+' (delta)', data:d, backgroundColor:c, borderColor:c, borderWidth:1};
   });
-  var ch2 = new Chart(ctx2,{type:'bar', data:{labels:labels,datasets:datasets}, options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:true}}, scales:{x:{title:{display:true,text:'MPR (%)'}}, y:{title:{display:true,text:'Delta vs 0% (native units)'}}}}});
+  var ch2 = new Chart(ctx2,{type:'bar', data:{labels:labels,datasets:datasets}, options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:true}}, scales:{x:{title:{display:true,text:(isAr?'نسبة AV (MPR %)':'MPR (%)')}}, y:{title:{display:true,text:(isAr?'التغير مقابل 0% (بالوحدات الأصلية)':'Delta vs 0% (native units)')}}}}});
   _rpReportCharts.push(ch2);
   var bdl=wrap2.querySelector('#rp-chart-dl-delta'); if(bdl) bdl.addEventListener('click', function(){ try{ var a=document.createElement('a'); a.href=ch2.toBase64Image(); a.download='sae-report-delta-vs-0.png'; a.click(); }catch(e){} });
 }
@@ -5516,27 +5541,84 @@ function rpUpdateStepNav(){
     }
   });
 }
-function rpGoStep(step){
-  _rpCurrentStep = step || 'route';
-  var map = {route:'rp-stepbar', scenarios:'rp-sec-scenarios', run:'rp-sec-run', report:'rp-sec-report'};
-  _rpStepOrder.forEach(function(s){
-    var b=document.getElementById('rp-step-'+s);
-    if(b) b.className = 'px-3 py-1.5 rounded-full border ' + (s===_rpCurrentStep ? 'bg-cyan-50 border-cyan-300 font-bold' : 'bg-white border-slate-200');
+function _rpStepMsg(msg, isErr){
+  var el=document.getElementById('rp-step-msg');
+  if(el){ el.textContent = msg||''; el.className = 'text-xs mt-2 min-h-[1rem] ' + (isErr?'text-red-600':'text-slate-500'); }
+  if(msg && isErr){ try{ console.error('[RP step]', msg); }catch(e){} }
+}
+function _rpSetStepProgress(){
+  var i = _rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
+  var pct = ((i+1) / _rpStepOrder.length) * 100;
+  var bar = document.getElementById('rp-step-progress-bar');
+  if(bar) bar.style.width = pct + '%';
+  var txt = document.getElementById('rp-step-progress-text');
+  if(txt) txt.textContent = 'Step ' + (i+1) + ' / ' + _rpStepOrder.length;
+}
+function _rpApplyStepView(){
+  var step = _rpCurrentStep || 'route';
+  // views
+  var viewMap = {route:['rp-view-route'], scenarios:['rp-view-scenarios'], run:['rp-view-run'], report:['rp-sec-report']};
+  ['route','scenarios','run','report'].forEach(function(s){
+    var ids = viewMap[s] || [];
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if(el) el.classList.toggle('hidden', s!==step);
+    });
   });
-  var target = document.getElementById(map[_rpCurrentStep] || 'rp-stepbar');
-  if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
-  if(_rpCurrentStep==='report'){ try{ rpRenderReportPage(); }catch(e){} }
-  rpUpdateStepNav();
+  // nav bars
+  document.querySelectorAll('[data-rp-stage-nav]').forEach(function(el){
+    var s = el.getAttribute('data-rp-stage-nav');
+    el.classList.toggle('hidden', s!==step);
+  });
+}
+function rpGoStep(step){
+  try{
+    _rpCurrentStep = step || 'route';
+    var map = {route:'rp-stepbar', scenarios:'rp-sec-scenarios', run:'rp-sec-run', report:'rp-sec-report'};
+    _rpStepOrder.forEach(function(s){
+      var b=document.getElementById('rp-step-'+s);
+      if(b) b.className = 'px-3 py-1.5 rounded-full border ' + (s===_rpCurrentStep ? 'bg-cyan-50 border-cyan-300 font-bold' : 'bg-white border-slate-200');
+    });
+    _rpApplyStepView();
+    var target = document.getElementById('rp-stepbar');
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    if(_rpCurrentStep==='report'){ try{ rpRenderReportPage(); }catch(e){} }
+    _rpSetStepProgress();
+    _rpStepMsg('', false);
+    rpUpdateStepNav();
+  }catch(e){
+    var msg = 'Navigation failed: ' + (e && e.message ? e.message : e);
+    _rpStepMsg(msg, true);
+    try{ console.error(msg, e); }catch(_){}
+  }
 }
 function rpStepNext(){
-  var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
-  var cur = _rpStepOrder[i];
-  if(cur && !_rpStepComplete(cur)) { rpUpdateStepNav(); return; }
-  rpGoStep(_rpStepOrder[Math.min(_rpStepOrder.length-1, i+1)]);
+  try{
+    var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
+    var cur = _rpStepOrder[i];
+    if(cur && !_rpStepComplete(cur)) {
+      rpUpdateStepNav();
+      var reason = _rpStepHint(cur) || 'Complete this step first.';
+      _rpStepMsg(reason, true);
+      return;
+    }
+    var next = _rpStepOrder[Math.min(_rpStepOrder.length-1, i+1)];
+    rpGoStep(next);
+  }catch(e){
+    var msg = 'Next failed: ' + (e && e.message ? e.message : e);
+    _rpStepMsg(msg, true);
+    try{ console.error(msg, e); }catch(_){}
+  }
 }
 function rpStepBack(){
-  var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
-  rpGoStep(_rpStepOrder[Math.max(0, i-1)]);
+  try{
+    var i=_rpStepOrder.indexOf(_rpCurrentStep); if(i<0) i=0;
+    rpGoStep(_rpStepOrder[Math.max(0, i-1)]);
+  }catch(e){
+    var msg = 'Back failed: ' + (e && e.message ? e.message : e);
+    _rpStepMsg(msg, true);
+    try{ console.error(msg, e); }catch(_){}
+  }
 }
 function rpStartNewSimulation(){
   try{ rpClear(); }catch(e){}
@@ -6397,3 +6479,5 @@ function exportFleetCSV() {
     }
     _dl('sae_fleet_' + currentCountry + '_mpr' + rrMPR + '.csv', rows.join('\n'));
 }
+
+document.addEventListener('DOMContentLoaded', function(){ try{ _syncLangUI((typeof currentLang!=='undefined'&&currentLang)?currentLang:(document.documentElement.lang||'en')); }catch(e){} try{ rpUpdateStepNav(); _rpApplyStepView(); _rpSetStepProgress(); }catch(e){} });

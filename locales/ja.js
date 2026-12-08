@@ -775,4 +775,9 @@ Object.assign(TRANSLATIONS["ja"], {
     "cal_schema": "Download schema",
     "cal_example": "Download EXAMPLE ONLY",
     "tools_menu": "Tools",
+    "rp_report_title": "Route Report",
+    "rp_new_sim": "Start New Simulation",
+    "noss_naql": "Half-Truck",
+    "rob_naql": "Quarter-Truck",
+    "naql_taqeel": "Heavy Truck",
 });

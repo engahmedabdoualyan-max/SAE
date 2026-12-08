@@ -316,6 +316,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V3b — Page sideways overflow fixes (fleet/scenarios/map)
 - **Before:** Page still scrolled sideways at 360/768 (fleet selects row, post-fleet cards, rp-sec-scenarios/map search min-width).
 - **After:** Fleet select row/cards made `flex-wrap + min-w-0 + w-full max-w-full` (selects and chart cards); Route Planner grids/cards/map search given `min-w-0/overflow-x-auto` and removed fixed min-width on map search; added `#page-main` wrapper with `overflow-x: clip` (not on `html`) as safety net.
+- **Commit:** `d7022ae`
+
+### N3 + V4b — No-silent Next, step views, report fixes
+- **Before:** Next could fail silently in edge cases; steps were long-scroll sections; report had English-only chart labels/caveat and batch run used "9-preset-batch"/n/a seed.
+- **After:** Next/Back wrapped with visible error messages + console logging; blocked Next shows exact reason; step progress bar + running indicator (animated) added; steps act as real views (active step shown, step bar clickable, Back returns). Report/charts localized (AR titles/axes/caveat), selected-MPR KPIs labeled with preset name, batch run uses real hash run ID and fixed-seed label. Added missing locale keys (rp_report_title, rp_new_sim, noss_naql, rob_naql, naql_taqeel, meth_s4_l5).
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

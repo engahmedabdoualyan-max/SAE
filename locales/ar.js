@@ -800,4 +800,9 @@ Object.assign(TRANSLATIONS["ar"], {
     "cal_schema": "تحميل المخطط (Schema)",
     "cal_example": "تحميل مثال (EXAMPLE ONLY)",
     "tools_menu": "الأدوات",
+    "rp_report_title": "تقرير المسار",
+    "rp_new_sim": "بدء محاكاة جديدة",
+    "noss_naql": "نص نقل",
+    "rob_naql": "ربع نقل",
+    "naql_taqeel": "نقل ثقيل",
 });

@@ -40,7 +40,9 @@ async function run(){
   });
 
   await test('rpStepNext blocks when current stage incomplete', () => {
-    assert.match(app, /if\(cur && !_rpStepComplete\(cur\)\)\s*\{\s*rpUpdateStepNav\(\);\s*return;\s*\}/);
+    assert.match(app, /if\(cur && !_rpStepComplete\(cur\)\)\s*\{/);
+    assert.match(app, /_rpStepMsg\(reason, true\)/);
+    assert.match(app, /function rpStepNext\([\s\S]*?_rpStepComplete\([\s\S]*?rpGoStep\(/);
   });
 
   await test('Calibration remains optional (no calibration gate in step completion)', () => {
