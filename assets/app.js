@@ -3882,6 +3882,8 @@ function renderOpenDataMeta() {
         + t('od_license') + ' ' + m.license + ' · '
         + t('od_repo') + ': <a class="underline text-cyan-300" href="' + m.repo + '" target="_blank" rel="noopener">'
         + m.repo.replace(/^https?:\/\//, '') + '</a>';
+    var footer = document.getElementById('footer-build-meta');
+    if (footer) footer.textContent = 'v' + m.version + ' · ' + m.buildDate + ' · ' + commit + ' · ' + m.license;
 }
 
 // ─── 4b. PARAMETER REGISTER (A2, generated from assets/constants.js) ───

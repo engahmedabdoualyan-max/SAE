@@ -120,6 +120,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 7 — Honest "scenario/assumed parameters" wording
 - **Before:** Title/hero/meta/guide text claimed "Pre-Calibrated" fleets/configurations.
 - **After:** Reworded to scenario-based fleet profiles/configurations with assumed parameters (not field-validated) in index metadata/hero and EN/AR locale keys; removed "Pre-Calibrated" from key UI/meta files.
+- **Commit:** `0da1012`
+
+### Fix 8 — Version/commit in footer too
+- **Before:** Version/build/commit were shown in open-data notice and exports, but the bottom footer did not show build metadata.
+- **After:** Added `#footer-build-meta` and `renderOpenDataMeta()` fills both the notice and footer with version/build date/commit/licence.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified
