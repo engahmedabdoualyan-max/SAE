@@ -347,11 +347,11 @@ TRANSLATIONS['de'] = {
     "ca_ref": "Referenz: FHWA-HRT-11-034",
     "ca_ttc_avg": "Ø TTC (s)",
 
-    "ca_ttc_range": "Bereich: 0,6–1,8 s",
+    "ca_ttc_range": "Gezählt bei TTC < 1,5 s",
 
     "ca_pet_avg": "Ø PET (s)",
 
-    "ca_pet_range": "Bereich: 1,2–4,5 s",
+    "ca_pet_range": "Gezählt bei PET < 3,0 s",
 
     "ca_rear_end": "Auffahrkonflikte",
 

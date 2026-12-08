@@ -352,11 +352,11 @@ TRANSLATIONS['ar'] = {
     "ca_ref": "مرجع: FHWA-HRT-11-034",
     "ca_ttc_avg": "متوسط زمن التصادم (ث)",
 
-    "ca_ttc_range": "النطاق: 0.6 – 1.8 ثانية",
+    "ca_ttc_range": "يُحتسب عندما TTC < 1.5 ثانية",
 
     "ca_pet_avg": "متوسط PET (ث)",
 
-    "ca_pet_range": "النطاق: 1.2 – 4.5 ثانية",
+    "ca_pet_range": "يُحتسب عندما PET < 3.0 ثانية",
 
     "ca_rear_end": "تصادمات خلفية",
 

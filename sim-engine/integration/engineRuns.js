@@ -330,9 +330,13 @@
       delete z._ttc; delete z._pet;
     });
 
+    var ttcVals = ttcConf.map(function (p) { return p.ttc; });
+    var petVals = petConf.map(function (e) { return e.pet; });
     return {
-      ttcAvg: ttcConf.length ? round(mean(ttcConf.map(function (p) { return p.ttc; })), 2) : null,
-      petAvg: petConf.length ? round(mean(petConf.map(function (e) { return e.pet; })), 2) : null,
+      ttcAvg: ttcConf.length ? round(mean(ttcVals), 2) : null,
+      ttcMin: ttcConf.length ? round(Math.min.apply(Math, ttcVals), 2) : null,
+      petAvg: petConf.length ? round(mean(petVals), 2) : null,
+      petMin: petConf.length ? round(Math.min.apply(Math, petVals), 2) : null,
       rearEndPerHour: round(ttcConf.length / durationH, 1),
       laneChangePerHour: round(petConf.length / durationH, 1),
       conflictCount: ttcConf.length + petConf.length,

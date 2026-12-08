@@ -347,11 +347,11 @@ TRANSLATIONS['zh'] = {
     "ca_ref": "参考：FHWA-HRT-11-034",
     "ca_ttc_avg": "平均TTC（秒）",
 
-    "ca_ttc_range": "范围：0.6–1.8秒",
+    "ca_ttc_range": "TTC < 1.5 秒时计入",
 
     "ca_pet_avg": "平均PET（秒）",
 
-    "ca_pet_range": "范围：1.2–4.5秒",
+    "ca_pet_range": "PET < 3.0 秒时计入",
 
     "ca_rear_end": "追尾冲突",
 

@@ -75,6 +75,39 @@ async function run() {
 
   const { R, canvas } = loadEngine();
 
+  await test('A9: trajectory TTC below 0.6 s is counted, no fixed floor', () => {
+    const frames = [0, 1].map((t) => ({
+      t,
+      vehicles: [
+        { id: 1, x: 0, lane: 0, speed: 20, len: 4.5, type: 'mlaijy' },
+        { id: 2, x: 10, lane: 0, speed: 10, len: 4.5, type: 'mlaijy' },
+      ],
+    }));
+    const m = R._test.conflictMetrics(frames, { roadLenM: 400 });
+    assert.ok(m.ttcAvg != null && m.ttcAvg < 0.6, `expected TTC < 0.6, got ${m.ttcAvg}`);
+    assert.ok(m.ttcAvg > 0.5, `expected TTC around 0.55, got ${m.ttcAvg}`);
+    assert.ok(m.ttcMin != null && m.ttcMin <= m.ttcAvg);
+    assert.equal(m.thresholds.ttcS, 1.5);
+    assert.equal(m.thresholds.petS, 3.0);
+    assert.ok(/assumed/i.test(m.thresholds.source));
+  });
+
+  await test('A9: PET is computed from lane-change crossing times', () => {
+    const tracks = [
+      { id: 1, points: [
+        { t: 0, x: 5, lane: 0, speed: 10, len: 4.5 },
+        { t: 10, x: 20, lane: 1, speed: 10, len: 4.5 },
+      ] },
+      { id: 2, points: [
+        { t: 0, x: 100, lane: 1, speed: 10, len: 4.5 },
+        { t: 10.5, x: 20, lane: 1, speed: 10, len: 4.5 },
+      ] },
+    ];
+    const events = R._test.laneChangePET(tracks);
+    assert.equal(events.length, 1);
+    assert.ok(Math.abs(events[0].pet - 0.5) < 1e-6, `PET ${events[0].pet}`);
+  });
+
   await test('A8: COPERT CO2 factor matches analysis/emissions.js at 50 km/h', () => {
     const ef = R._test.emissionFactors('passenger car', 50);
     assert.ok(Math.abs(ef.CO2 - 185) < 1e-6, `CO2 ${ef.CO2}`);
@@ -136,6 +169,10 @@ async function run() {
     assert.ok(/SAE_EngineRuns\.get\(/.test(app));
     assert.ok(/engine_source_formula/.test(app));
     assert.ok(/engineStep\(/.test(app));
+    assert.ok(!/Math\.max\(0\.6,\s*baseTTC/.test(app), 'no 0.6 s TTC floor');
+    assert.ok(idx.includes('Counted when TTC &lt; 1.5 s'));
+    assert.ok(idx.includes('Counted when PET &lt; 3.0 s'));
+    assert.ok(!/ca_ttc_range"[^>]*>Range: 0\.6s/.test(idx));
   });
 
   return results;

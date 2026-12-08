@@ -323,11 +323,11 @@ TRANSLATIONS['ko'] = {
     "ca_ref": "참고: FHWA-HRT-11-034",
     "ca_ttc_avg": "평균 TTC(초)",
 
-    "ca_ttc_range": "범위: 0.6~1.8초",
+    "ca_ttc_range": "TTC < 1.5초일 때 집계",
 
     "ca_pet_avg": "평균 PET(초)",
 
-    "ca_pet_range": "범위: 1.2~4.5초",
+    "ca_pet_range": "PET < 3.0초일 때 집계",
 
     "ca_rear_end": "추돌 충돌",
 

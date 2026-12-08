@@ -323,11 +323,11 @@ TRANSLATIONS['hi'] = {
     "ca_ref": "Sandarbh: FHWA-HRT-11-034",
     "ca_ttc_avg": "औसत TTC (से)",
 
-    "ca_ttc_range": "सीमा: 0.6–1.8 सेकंड",
+    "ca_ttc_range": "TTC < 1.5 सेकंड पर गिना जाता है",
 
     "ca_pet_avg": "औसत PET (से)",
 
-    "ca_pet_range": "सीमा: 1.2–4.5 सेकंड",
+    "ca_pet_range": "PET < 3.0 सेकंड पर गिना जाता है",
 
     "ca_rear_end": "पिछे की टक्कर",
 

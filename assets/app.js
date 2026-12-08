@@ -1654,11 +1654,11 @@
     "ca_ref": "Reference: FHWA-HRT-11-034 — Safety Effectiveness of Pedestrian Countermeasures",
     "ca_ttc_avg": "Avg TTC (s)",
 
-    "ca_ttc_range": "Range: 0.6s – 1.8s",
+    "ca_ttc_range": "Counted when TTC < 1.5 s",
 
     "ca_pet_avg": "Avg PET (s)",
 
-    "ca_pet_range": "Range: 1.2s – 4.5s",
+    "ca_pet_range": "Counted when PET < 3.0 s",
 
     "ca_rear_end": "Rear-End Conflicts",
 
@@ -2597,6 +2597,8 @@ function computeSSAMMetrics(mpr) {
             rearEnd: run.safety.rearEndPerHour,
             laneChange: run.safety.laneChangePerHour,
             conflictCount: run.safety.conflictCount,
+            ttcMin: run.safety.ttcMin,
+            petMin: run.safety.petMin,
             measuredSeconds: run.safety.measuredSeconds,
             thresholds: run.safety.thresholds,
             source: 'engine',
@@ -2631,14 +2633,14 @@ function computeSSAMMetrics(mpr) {
     var petIncrease = 1 + m * 0.8;
     var rearEndReduction = m * 0.9;
     var laneChangeReduction = m * 0.7;
-    var ttcAvg = Math.max(0.6, baseTTC * ttcReduction);
-    var petAvg = Math.max(1.2, basePET * petIncrease);
+    var ttcAvg = baseTTC * ttcReduction;
+    var petAvg = basePET * petIncrease;
     var rearEnd = Math.round(baseRearEnd * (1 - rearEndReduction));
     var laneChange = Math.round(baseLaneChange * (1 - laneChangeReduction));
     var hotspots = [
-        { name: 'Qalyub Merge Inflow', ttc: Math.max(0.6, 1.8 * ttcReduction), pet: Math.max(1.2, 3.5 * petIncrease), type: 'merge', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' },
-        { name: 'Mostorod Bridge Bottleneck', ttc: Math.max(0.7, 2.2 * ttcReduction), pet: Math.max(1.5, 4.0 * petIncrease), type: 'bottleneck', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' },
-        { name: 'Al-Salam Interchange Weaving', ttc: Math.max(0.5, 2.5 * ttcReduction), pet: Math.max(1.3, 5.0 * petIncrease), type: 'weaving', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' }
+        { name: 'Qalyub Merge Inflow', ttc: 1.8 * ttcReduction, pet: 3.5 * petIncrease, type: 'merge', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' },
+        { name: 'Mostorod Bridge Bottleneck', ttc: 2.2 * ttcReduction, pet: 4.0 * petIncrease, type: 'bottleneck', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' },
+        { name: 'Al-Salam Interchange Weaving', ttc: 2.5 * ttcReduction, pet: 5.0 * petIncrease, type: 'weaving', severity: ttcReduction > 0.5 ? 'low' : ttcReduction > 0.2 ? 'medium' : 'high' }
     ];
     ssamData = {
         ttcAvg: ttcAvg, petAvg: petAvg, rearEnd: rearEnd, laneChange: laneChange,
@@ -2662,8 +2664,13 @@ function updateSSAMProvenance() {
     var label = (ssamData.source === 'engine')
         ? t('engine_run') + ' ' + ssamData.runId + ' · seed ' + ssamData.seed + ' · MPR ' + ssamData.mpr + '% · '
         : t('engine_source_formula') + ' · ';
+    var mins = '';
+    if (ssamData.source === 'engine') {
+        mins = 'min TTC ' + fmtSSAM(ssamData.ttcMin, 2) + ' s · min PET ' + fmtSSAM(ssamData.petMin, 2) + ' s · ';
+    }
     el.innerHTML = label
         + t('ssam_thresholds') + ': TTC < ' + th.ttcS + ' s, PET < ' + th.petS + ' s · '
+        + mins
         + (ssamData.measuredSeconds != null ? t('ssam_window') + ' ' + ssamData.measuredSeconds + ' s · ' : '')
         + '<span class="text-slate-500">' + (th.source || 'assumed') + '</span>';
 }
@@ -3249,8 +3256,8 @@ function generatePDFReport() {
 
 // ══════════════════════════════════════════════════════════
 // CONFLICT ANALYSIS (SSAM SURROGATES) — TTC / PET ESTIMATION
-// Heuristics calibrated to observed Ring Road ranges:
-//   TTC 0.6–1.8 s, PET 1.2–4.5 s; AV penetration reduces exposure.
+// Primary source: trajectory sampling in the seeded engine run (A8/A9).
+// The closed-form branch is only a labelled fallback while a run is queued.
 // ══════════════════════════════════════════════════════════
 function computeConflictAnalysis(mpr) {
     // Single SSAM source: the seeded engine run (A8/A9) or its labelled

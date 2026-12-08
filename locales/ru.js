@@ -347,11 +347,11 @@ TRANSLATIONS['ru'] = {
     "ca_ref": "Literatura: FHWA-HRT-11-034",
     "ca_ttc_avg": "Ср. TTC (с)",
 
-    "ca_ttc_range": "Диапазон: 0,6–1,8 с",
+    "ca_ttc_range": "Учитывается при TTC < 1,5 с",
 
     "ca_pet_avg": "Ср. PET (с)",
 
-    "ca_pet_range": "Диапазон: 1,2–4,5 с",
+    "ca_pet_range": "Учитывается при PET < 3,0 с",
 
     "ca_rear_end": "Задние столкновения",
 

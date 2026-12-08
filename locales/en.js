@@ -343,11 +343,11 @@ TRANSLATIONS['en'] = {
     "ca_ref": "Reference: FHWA-HRT-11-034 — Safety Effectiveness of Pedestrian Countermeasures",
     "ca_ttc_avg": "Avg TTC (s)",
 
-    "ca_ttc_range": "Range: 0.6s – 1.8s",
+    "ca_ttc_range": "Counted when TTC < 1.5 s",
 
     "ca_pet_avg": "Avg PET (s)",
 
-    "ca_pet_range": "Range: 1.2s – 4.5s",
+    "ca_pet_range": "Counted when PET < 3.0 s",
 
     "ca_rear_end": "Rear-End Conflicts",
 

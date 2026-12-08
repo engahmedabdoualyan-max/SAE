@@ -323,11 +323,11 @@ TRANSLATIONS['ja'] = {
     "ca_ref": "参考：FHWA-HRT-11-034",
     "ca_ttc_avg": "平均TTC（秒）",
 
-    "ca_ttc_range": "範囲：0.6〜1.8秒",
+    "ca_ttc_range": "TTC < 1.5 秒で計上",
 
     "ca_pet_avg": "平均PET（秒）",
 
-    "ca_pet_range": "範囲：1.2〜4.5秒",
+    "ca_pet_range": "PET < 3.0 秒で計上",
 
     "ca_rear_end": "追突コンフリクト",
 

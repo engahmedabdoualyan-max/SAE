@@ -347,11 +347,11 @@ TRANSLATIONS['fr'] = {
     "ca_ref": "Reference: FHWA-HRT-11-034",
     "ca_ttc_avg": "TTC moyen (s)",
 
-    "ca_ttc_range": "Plage : 0,6–1,8 s",
+    "ca_ttc_range": "Compté si TTC < 1,5 s",
 
     "ca_pet_avg": "PET moyen (s)",
 
-    "ca_pet_range": "Plage : 1,2–4,5 s",
+    "ca_pet_range": "Compté si PET < 3,0 s",
 
     "ca_rear_end": "Conflits de collision arrière",
 
