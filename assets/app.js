@@ -4180,7 +4180,7 @@ function rpRunEngine(){
         rpRenderResults(run);
         rpRenderTrace(run);
         rpRenderRefs(run);
-        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId;
+        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId + (run.missingReason ? ' ('+run.missingReason+')' : '');
         rpSetStatus('Engine run complete (deterministic).');
       }catch(e){
         var st3=document.getElementById('rp-run-status'); if(st3) st3.textContent='';

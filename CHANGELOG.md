@@ -191,6 +191,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### H1 — Commit showed "unknown" in footer/PDF/JSON/print
 - **Before:** Commit could show `unknown` (runtime GitHub fetch) and some code paths read `_saeCommitId`/`R.getCommitId()` inconsistently.
 - **After:** One `getCommitId()` returns baked `SAE_K.meta.commit` (no runtime fetch). Used by a7Meta/footer/PDF/report/print and scenario export meta.
+- **Commit:** `03d473b`
+
+### H2 — Route run showed n/a for engine numbers
+- **Before:** Route run could show `n/a` for speed/flow/vehicles and trace had null steps/dt.
+- **After:** Route run reads speed/flow/vehicle count/conflict rate/min TTC from SAE_EngineRuns result (same engine source as Ring Road), falls back to cached run if needed, and shows explicit missing reason instead of `n/a`.
 - **Commit:** (this commit)
 
 ## Live review v38 fixes (2026-12-08)
