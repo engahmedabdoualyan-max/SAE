@@ -3815,7 +3815,7 @@ var _rpState = {
   draw:{points:[], markers:[], lines:[], current:null},
   selected:null
 };
-var RP_PRESETS = [
+var RP_PRESETS_DEFAULT = [
   { id:'p0',  name:'P0  (MPR 0%)',  mpr:0,  l1:20,l2:20,l3:20,l4:20,l5:20, note:'assumed scenario input' },
   { id:'p10', name:'P10 (MPR 10%)', mpr:10, l1:40,l2:30,l3:20,l4:10,l5:0,  note:'assumed scenario input' },
   { id:'p20', name:'P20 (MPR 20%)', mpr:20, l1:30,l2:30,l3:20,l4:15,l5:5,  note:'assumed scenario input' },
@@ -3826,6 +3826,7 @@ var RP_PRESETS = [
   { id:'p80', name:'P80 (MPR 80%)', mpr:80, l1:0, l2:10,l3:20,l4:35,l5:35, note:'assumed scenario input' },
   { id:'p95', name:'P95 (MPR 95%)', mpr:95, l1:0, l2:5, l3:10,l4:35,l5:50, note:'assumed scenario input' }
 ];
+var RP_PRESETS = JSON.parse(JSON.stringify(RP_PRESETS_DEFAULT));
 function _rpEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rpSetStatus(msg, isErr){ var el=document.getElementById('rp-status'); if(el){ el.textContent=msg||''; el.className='text-xs min-h-[1.25rem] '+(isErr?'text-red-600':'text-slate-500'); } }
 
@@ -4534,16 +4535,24 @@ function rpSelectedPreset(){
   var id=((document.getElementById('rp-preset')||{}).value)||RP_PRESETS[0].id;
   return RP_PRESETS.find(function(p){return p.id===id;}) || RP_PRESETS[0];
 }
+function _rpPresetSum(p){ return (+p.l1||0)+(+p.l2||0)+(+p.l3||0)+(+p.l4||0)+(+p.l5||0); }
 function rpRenderPresetTable(){
   var body=document.getElementById('rp-preset-body'); if(!body) return;
   body.innerHTML = RP_PRESETS.map(function(p, idx){
+    var sum=_rpPresetSum(p);
+    var ok=Math.abs(sum-100) < 0.01;
     function n(k){ return '<input data-rp-idx="'+idx+'" data-rp-k="'+k+'" type="number" step="1" min="0" max="100" value="'+p[k]+'" class="w-14 border border-slate-200 rounded px-1 py-0.5 text-xs">'; }
     return '<tr class="border-b border-slate-100">'
       +'<td class="py-1">'+n('mpr')+'</td>'
       +'<td>'+n('l1')+'</td><td>'+n('l2')+'</td><td>'+n('l3')+'</td><td>'+n('l4')+'</td><td>'+n('l5')+'</td>'
-      +'<td class="text-slate-400">'+_rpEsc(p.note||'assumed')+'</td>'
+      +'<td class="text-[10px] '+(ok?'text-emerald-700':'text-amber-700')+'">sum '+sum.toFixed(1)+'% '+(ok?'✓':'(not 100)')+' <button type="button" data-rp-fix="'+idx+'" class="ml-1 underline">Auto-adjust</button></td>'
       +'</tr>';
   }).join('');
+  var sumEl=document.getElementById('rp-preset-sum');
+  if(sumEl){
+    var bad = RP_PRESETS.filter(function(p){ return Math.abs(_rpPresetSum(p)-100)>=0.01; }).length;
+    sumEl.innerHTML = bad?('<span class="text-amber-700">'+bad+' preset(s) have split sum != 100%. Use Auto-adjust.</span>'):'<span class="text-emerald-700">All preset splits sum to 100%.</span>';
+  }
   body.querySelectorAll('input[data-rp-idx]').forEach(function(inp){
     inp.addEventListener('change', function(){
       var i=+inp.getAttribute('data-rp-idx'); var k=inp.getAttribute('data-rp-k');
@@ -4551,14 +4560,35 @@ function rpRenderPresetTable(){
       var v=+inp.value; if(!isFinite(v)) return;
       if(k==='mpr'){ v=Math.max(0,Math.min(100,v)); RP_PRESETS[i].mpr=v; RP_PRESETS[i].name='P'+v+' (MPR '+v+'%)'; RP_PRESETS[i].id='p'+v+'_'+i; }
       else { v=Math.max(0,Math.min(100,v)); RP_PRESETS[i][k]=v; }
-      // normalize split to 100
-      var sum=RP_PRESETS[i].l1+RP_PRESETS[i].l2+RP_PRESETS[i].l3+RP_PRESETS[i].l4+RP_PRESETS[i].l5;
-      if(sum>0){ ['l1','l2','l3','l4','l5'].forEach(function(kk){ RP_PRESETS[i][kk]= +(RP_PRESETS[i][kk]/sum*100).toFixed(2); }); }
       RP_PRESETS[i].note='assumed scenario input (edited)';
-      rpInitPresets(); // refresh select+table
-      document.getElementById('rp-preset').value=RP_PRESETS[i].id;
+      rpInitPresets();
+      var sel=document.getElementById('rp-preset'); if(sel) sel.value=RP_PRESETS[i].id;
     });
   });
+  body.querySelectorAll('button[data-rp-fix]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var i=+btn.getAttribute('data-rp-fix'); if(!RP_PRESETS[i]) return;
+      var p=RP_PRESETS[i]; var sum=_rpPresetSum(p);
+      if(sum>0){ ['l1','l2','l3','l4','l5'].forEach(function(kk){ p[kk]= +(p[kk]/sum*100).toFixed(2); }); }
+      else { p.l1=20;p.l2=20;p.l3=20;p.l4=20;p.l5=20; }
+      p.note='assumed scenario input (auto-adjusted)';
+      rpInitPresets();
+      var sel=document.getElementById('rp-preset'); if(sel) sel.value=p.id;
+    });
+  });
+}
+function rpResetPresets(){
+  RP_PRESETS = JSON.parse(JSON.stringify(RP_PRESETS_DEFAULT));
+  rpInitPresets();
+  rpSetStatus('Presets reset to defaults (assumed scenario inputs).');
+}
+function rpQuickApplyMpr(mpr){
+  mpr = Math.max(0, Math.min(100, +mpr||0));
+  // find closest preset by mpr
+  var best=RP_PRESETS[0], bestD=Infinity;
+  RP_PRESETS.forEach(function(p){ var d=Math.abs((+p.mpr)-mpr); if(d<bestD){bestD=d; best=p;} });
+  var sel=document.getElementById('rp-preset'); if(sel) sel.value=best.id;
+  rpApplyPreset(best.id);
 }
 function rpApplyPreset(id){
   var p=RP_PRESETS.find(function(x){return x.id===id;}) || RP_PRESETS[0];

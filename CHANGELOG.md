@@ -231,6 +231,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R3 fix — manual baseline recompute + road type default
 - **Before:** Manual baseline summary relied on labels only; road type defaulted to urban.
 - **After:** Baseline summary recomputes from typed fields (`_rpTrafficData()` reads inputs, `rpRenderBaselineSummary()` on change). Road type default inferred from OSM highway tag, else from OSRM avg speed (assumed), not always urban.
+- **Commit:** `31fc72d`
+
+### R4 — Presets editor
+- **Before:** Preset table edited values but lacked explicit sum check/reset/quick apply controls.
+- **After:** Editable presets (AV% + L1-L5) with live sum check, per-row Auto-adjust to 100%, Reset presets, Quick Apply (0/30/65). Edited presets feed run/export.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

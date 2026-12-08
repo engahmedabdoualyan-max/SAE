@@ -2,7 +2,7 @@
  * v21: clearer/bolder Reference/Case Study tab labels.
  * Bump the cache name on every deploy so returning clients get fresh assets.
  */
-const CACHE = 'sae-autosim-v51';
+const CACHE = 'sae-autosim-v52';
 const PRECACHE = [
   '/',
   '/index.html',
