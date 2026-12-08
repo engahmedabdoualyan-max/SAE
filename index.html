@@ -165,6 +165,7 @@
                     <div id="view-tabs" class="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
                         <button data-call-click="setView" data-args='["main"]' id="tab-main" title="Main reference" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-cyan-100 text-slate-900 border border-cyan-500 shadow-sm transition">📚 <span data-key="tab_main">Reference</span></button>
                         <button data-call-click="setView" data-args='["case"]' id="tab-case" title="Ring Road case study" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🛣️ <span data-key="tab_case">Case Study</span></button>
+                        <button data-call-click="setView" data-args='["route"]' id="tab-route" title="Route Planner" class="px-3 py-1.5 rounded-lg text-sm font-extrabold inline-flex items-center gap-1 bg-white text-slate-900 border border-slate-400 hover:bg-slate-100 transition">🗺️ <span data-key="tab_route">Route Planner</span></button>
                     </div>
                     
                     <button id="theme-toggle" data-call-click="toggleTheme" aria-label="Toggle dark mode" title="Dark / Light" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-100 transition"><span id="theme-icon">🌙</span></button>
@@ -1718,6 +1719,106 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Route Planner (Part B) -->
+    <section id="route-planner" class="route-view py-16 bg-slate-50 border-t border-slate-200">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-10">
+                <div class="section-badge"><i class="fas fa-route mr-1"></i><span data-key="rp_badge">Route Planner</span></div>
+                <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-3" data-key="rp_title">Route Planner (New Tab)</h2>
+                <p class="text-slate-600 max-w-3xl mx-auto text-sm" data-key="rp_desc">Search a start/end place, build a route (OpenStreetMap/Nominatim + OSRM), convert it to a corridor, and run the same SAE engine on it. Values without a source are labelled “assumed”.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-search-location text-primary mr-2"></i><span data-key="rp_search">Place search & routing (Estimated)</span></h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1" data-key="rp_start">Start (place name)</label>
+                            <input id="rp-start" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Cairo University" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1" data-key="rp_end">End (place name)</label>
+                            <input id="rp-end" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Al Salam City, Cairo" />
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="rp-route-btn" data-call-click="rpPlanRoute" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primaryDark transition"><i class="fas fa-route mr-1"></i><span data-key="rp_route_btn">Find route</span></button>
+                            <button id="rp-clear-btn" data-call-click="rpClear" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-bold border border-slate-200 hover:bg-slate-200 transition" data-key="rp_clear">Clear</button>
+                        </div>
+                        <div id="rp-status" class="text-xs text-slate-500 min-h-[1.25rem]" aria-live="polite"></div>
+                        <div class="text-[11px] text-slate-400 leading-relaxed">
+                            <span data-key="rp_attr">Search: Nominatim (OpenStreetMap). Routing: OSRM public demo. Max 1 geocode request/second. © OpenStreetMap contributors. Public servers may be slow/fail.</span>
+                        </div>
+                    </div>
+
+                    <hr class="my-4 border-slate-100">
+                    <h4 class="font-bold text-slate-700 text-sm mb-2" data-key="rp_corridor">Corridor builder (from route)</h4>
+                    <div id="rp-corridor" class="text-sm text-slate-600 space-y-1">
+                        <div class="text-slate-400 text-xs" data-key="rp_no_route">No route yet.</div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                        <label class="block"><span class="text-slate-500" data-key="rp_lanes">Lanes (fallback assumed)</span><input id="rp-lanes" type="number" min="1" max="6" value="2" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500" data-key="rp_speed">Speed limit km/h (fallback assumed)</span><input id="rp-speed" type="number" min="20" max="130" value="60" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button data-call-click="rpRunEngine" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition"><i class="fas fa-play mr-1"></i><span data-key="rp_run">Run engine on route</span></button>
+                        <span id="rp-run-status" class="text-xs text-slate-500 self-center"></span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+                    <div id="rp-map" style="height:420px;border-radius:12px;" class="bg-slate-100"></div>
+                    <div class="mt-2 text-[11px] text-slate-400" data-key="rp_map_attr">Map: © OpenStreetMap contributors (Leaflet). Route geometry: OSRM (when available).</div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6 mt-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-sliders-h text-primary mr-2"></i><span data-key="rp_presets">Scenario presets (assumed scenario inputs)</span></h3>
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <select id="rp-preset" data-call-change="rpApplyPreset" data-pass-value class="border border-slate-200 rounded-lg px-2 py-2 text-sm bg-white">
+                        </select>
+                        <button data-call-click="rpExportPresets" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200">Export JSON</button>
+                        <label class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200 cursor-pointer">Import JSON<input id="rp-import" type="file" accept="application/json" class="hidden" data-call-change="rpImportPresets"></label>
+                    </div>
+                    <div class="text-xs text-slate-500 mb-2" data-key="rp_preset_note">Editable presets. AV share is used exactly (no rounding). SAE split must sum to 100%. All preset values are assumed scenario inputs unless sourced.</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs">
+                            <thead><tr class="text-slate-500 border-b"><th class="text-left py-1">MPR %</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>L5</th><th></th></tr></thead>
+                            <tbody id="rp-preset-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-chart-line text-primary mr-2"></i><span data-key="rp_results">Route run results</span></h3>
+                    <div id="rp-results" class="text-sm text-slate-600">
+                        <div class="text-slate-400 text-xs" data-key="rp_no_results">No route run yet. Run the engine on a route to see traced results.</div>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button data-call-click="rpPrintReport" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900"><i class="fas fa-print mr-1"></i><span data-key="rp_print">Printable report</span></button>
+                        <button data-call-click="rpExportResult" class="px-3 py-2 rounded-lg bg-slate-100 text-sm border border-slate-200 hover:bg-slate-200"><i class="fas fa-download mr-1"></i><span data-key="rp_export_json">Export JSON</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6 mt-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-list-ol text-primary mr-2"></i><span data-key="rp_trace">Calculation trace (from real run)</span></h3>
+                    <div id="rp-trace" class="text-xs text-slate-600 space-y-1 font-mono whitespace-pre-wrap"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-800 mb-3"><i class="fas fa-book text-primary mr-2"></i><span data-key="rp_refs">References / value status</span></h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs">
+                            <thead><tr class="text-slate-500 border-b"><th class="text-left py-1">Value</th><th class="text-left py-1">Source</th><th class="text-left py-1">Status</th></tr></thead>
+                            <tbody id="rp-refs-body"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>

@@ -130,6 +130,38 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### Fix 9 — Remove old google.maps-named function
 - **Before:** A leftover alias `loadGoogleMaps()` (name referenced old Google Maps) still existed after A14.
 - **After:** Alias removed; only `loadRingRoadMap()`/`initRingRoadMap()` remain (Leaflet/OSM).
+- **Commit:** `f381b7d`
+
+## Part B — Route Planner (new tab/section, no Cairo Ring Road screen changed)
+
+### B1 — Place search & routing (Estimated)
+- **Before:** No route planner; no Nominatim/OSRM route search.
+- **After:** New "Route Planner" tab/section (`#route-planner`) with Nominatim place search (1 req/sec client-side limit, OSM attribution shown) + OSRM routing (GeoJSON geometry). Route drawn on Leaflet/OSM map. Clear error/status messages. Mode named "Estimated"; no "Google"/"live" wording.
+- **Commit:** (this commit)
+
+### B2 — Corridor builder
+- **Before:** No route-to-corridor flow.
+- **After:** Corridor built from route geometry (length computed by haversine). Lanes/speed/grade shown as assumed fallback values (editable) when OSM tags not available from OSRM; assumptions shown on screen. Corridor fed to existing OSM import (`sim-engine/imports/osm.js` `parseOSM`) to build network; engine run uses SAE_Sim on that network (fallback synthetic edge if import unavailable).
+- **Commit:** (this commit)
+
+### B3 — Scenario presets
+- **Before:** No route scenario presets.
+- **After:** 9 editable presets (MPR 0/10/20/30/40/50/65/80/95) with SAE split, export/import JSON. Labelled "assumed scenario inputs". AV share used exactly (no rounding 65→70/95→100). SAE split normalized to 100%.
+- **Commit:** (this commit)
+
+### B4 — Calculation trace
+- **Before:** No route calculation trace.
+- **After:** Trace panel shows real run values (runId/seed/MPR/mix/corridor/engine settings/results) produced from the actual run object; no unused emission-factor formula printed.
+- **Commit:** (this commit)
+
+### B5 — Report & print
+- **Before:** No route-specific printable report.
+- **After:** Printable report includes inputs, assumptions list, results table, run id, version/commit, and A7 disclaimer. Existing export panel unchanged.
+- **Commit:** (this commit)
+
+### B6 — References panel
+- **Before:** No route value-source status panel.
+- **After:** References/value-status table lists each value, source, and status (computed/external/assumed/model/run-derived). No "used in" claim without code use.
 - **Commit:** (this commit)
 
 ## Assumptions / placeholders / unverified

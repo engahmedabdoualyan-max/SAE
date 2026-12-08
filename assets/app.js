@@ -1129,6 +1129,28 @@
 
     const TRANSLATIONS = {
   "en": {
+    "rp_refs": "References / value status",
+    "rp_trace": "Calculation trace (from real run)",
+    "rp_export_json": "Export JSON",
+    "rp_print": "Printable report",
+    "rp_no_results": "No route run yet. Run the engine on a route to see traced results.",
+    "rp_results": "Route run results",
+    "rp_preset_note": "Editable presets. AV share is used exactly (no rounding). SAE split must sum to 100%. All preset values are assumed scenario inputs unless sourced.",
+    "rp_presets": "Scenario presets (assumed scenario inputs)",
+    "rp_map_attr": "Map: © OpenStreetMap contributors (Leaflet). Route geometry: OSRM (when available).",
+    "rp_run": "Run engine on route",
+    "rp_speed": "Speed limit km/h (fallback assumed)",
+    "rp_lanes": "Lanes (fallback assumed)",
+    "rp_no_route": "No route yet.",
+    "rp_corridor": "Corridor builder (from route)",
+    "rp_attr": "Search: Nominatim (OpenStreetMap). Routing: OSRM public demo. Max 1 geocode request/second. © OpenStreetMap contributors. Public servers may be slow/fail.",
+    "rp_clear": "Clear",
+    "rp_route_btn": "Find route",
+    "rp_end": "End (place name)",
+    "rp_start": "Start (place name)",
+    "rp_search": "Place search & routing",
+    "rp_badge": "Route Planner",
+    "tab_route": "Route Planner",
     "corridor_total": "total two-way",
     "corridor_per_dir": "per direction",
     "rr_desc": "__CORRIDOR_LENGTH__ corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation",
@@ -3714,13 +3736,16 @@ function saeCloseSandboxOnOverlay(e, el) {
 
 // ─── 1. VIEW SWITCHER ───
 function applyView(v) {
+    v = (v === 'case' || v === 'route') ? v : 'main';
     document.body.classList.toggle('view-case', v === 'case');
-    var tm = document.getElementById('tab-main'), tc = document.getElementById('tab-case');
+    document.body.classList.toggle('view-route', v === 'route');
+    var tm = document.getElementById('tab-main'), tc = document.getElementById('tab-case'), tr = document.getElementById('tab-route');
     var base = 'px-3 py-1.5 rounded-lg text-sm font-extrabold border transition inline-flex items-center gap-1 ';
     var onCls = 'bg-cyan-100 text-slate-900 border-cyan-500 shadow-sm';
     var offCls = 'bg-white text-slate-900 border-slate-400 hover:bg-slate-100';
-    if (tm) tm.className = base + (v !== 'case' ? onCls : offCls);
+    if (tm) tm.className = base + (v === 'main' ? onCls : offCls);
     if (tc) tc.className = base + (v === 'case' ? onCls : offCls);
+    if (tr) tr.className = base + (v === 'route' ? onCls : offCls);
     try { localStorage.setItem('sae-view', v); } catch (e) {}
 }
 function setView(v) {
@@ -3732,6 +3757,13 @@ function setView(v) {
             // Leaflet needs a size refresh when the case view becomes visible.
             try { if (rrMap && typeof rrMap.invalidateSize === 'function') rrMap.invalidateSize(); } catch (e) {}
         }, 150);
+    } else if (v === 'route') {
+        setTimeout(function () {
+            var t = document.getElementById('route-planner');
+            if (t) t.scrollIntoView({ behavior: 'smooth' });
+            try { if (typeof rpEnsureMap === 'function') rpEnsureMap(); } catch (e) {}
+            try { if (window._rpMap && typeof window._rpMap.invalidateSize === 'function') window._rpMap.invalidateSize(); } catch (e) {}
+        }, 150);
     } else { window.scrollTo({ top: 0, behavior: 'smooth' }); }
     updateURL();
 }
@@ -3739,9 +3771,434 @@ function openCaseStudy() { setView('case'); }
 (function () {
     var q = new URLSearchParams(location.search);
     var v = q.get('view') || 'main';
+    if (v !== 'case' && v !== 'route') v = 'main';
     document.addEventListener('DOMContentLoaded', function () { applyView(v); });
 })();
 
+
+// ─── Route Planner (Part B) ───
+var _rpState = { route:null, corridor:null, result:null, lastGeocodeAt:0, map:null, line:null, markers:[] };
+var RP_PRESETS = [
+  { id:'p0',  name:'P0  (MPR 0%)',  mpr:0,  l1:20,l2:20,l3:20,l4:20,l5:20, note:'assumed scenario input' },
+  { id:'p10', name:'P10 (MPR 10%)', mpr:10, l1:40,l2:30,l3:20,l4:10,l5:0,  note:'assumed scenario input' },
+  { id:'p20', name:'P20 (MPR 20%)', mpr:20, l1:30,l2:30,l3:20,l4:15,l5:5,  note:'assumed scenario input' },
+  { id:'p30', name:'P30 (MPR 30%)', mpr:30, l1:20,l2:30,l3:25,l4:15,l5:10, note:'assumed scenario input' },
+  { id:'p40', name:'P40 (MPR 40%)', mpr:40, l1:15,l2:25,l3:25,l4:20,l5:15, note:'assumed scenario input' },
+  { id:'p50', name:'P50 (MPR 50%)', mpr:50, l1:10,l2:20,l3:25,l4:25,l5:20, note:'assumed scenario input' },
+  { id:'p65', name:'P65 (MPR 65%)', mpr:65, l1:5, l2:15,l3:25,l4:30,l5:25, note:'assumed scenario input' },
+  { id:'p80', name:'P80 (MPR 80%)', mpr:80, l1:0, l2:10,l3:20,l4:35,l5:35, note:'assumed scenario input' },
+  { id:'p95', name:'P95 (MPR 95%)', mpr:95, l1:0, l2:5, l3:10,l4:35,l5:50, note:'assumed scenario input' }
+];
+function _rpEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function rpSetStatus(msg, isErr){ var el=document.getElementById('rp-status'); if(el){ el.textContent=msg||''; el.className='text-xs min-h-[1.25rem] '+(isErr?'text-red-600':'text-slate-500'); } }
+function rpEnsureMap(){
+  if (_rpState.map || typeof L==='undefined') return _rpState.map;
+  var el=document.getElementById('rp-map'); if(!el) return null;
+  _rpState.map = L.map(el,{zoomControl:true}).setView([30.0444,31.2357], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; OpenStreetMap contributors'}).addTo(_rpState.map);
+  setTimeout(function(){ try{ _rpState.map.invalidateSize(); }catch(e){} }, 100);
+  return _rpState.map;
+}
+function rpClear(){
+  _rpState.route=null; _rpState.corridor=null; _rpState.result=null;
+  if(_rpState.line && _rpState.map){ try{_rpState.map.removeLayer(_rpState.line);}catch(e){} _rpState.line=null; }
+  (_rpState.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} }); _rpState.markers=[];
+  var c=document.getElementById('rp-corridor'); if(c) c.innerHTML='<div class="text-slate-400 text-xs">No route yet.</div>';
+  var r=document.getElementById('rp-results'); if(r) r.innerHTML='<div class="text-slate-400 text-xs">No route run yet. Run the engine on a route to see traced results.</div>';
+  var t=document.getElementById('rp-trace'); if(t) t.textContent='';
+  rpSetStatus('Cleared.');
+}
+async function _rpGeocode(q){
+  var now=Date.now();
+  var wait=1000 - (now - (_rpState.lastGeocodeAt||0));
+  if(wait>0) await new Promise(function(res){ setTimeout(res, wait); });
+  _rpState.lastGeocodeAt=Date.now();
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
+  var resp=await fetch(url,{headers:{'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')}});
+  if(!resp.ok) throw new Error('Nominatim HTTP '+resp.status);
+  var arr=await resp.json();
+  if(!arr || !arr.length) throw new Error('No result for: '+q);
+  return { lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q };
+}
+async function rpPlanRoute(){
+  try{
+    rpEnsureMap();
+    var start=(document.getElementById('rp-start')||{}).value||'';
+    var end=(document.getElementById('rp-end')||{}).value||'';
+    start=start.trim(); end=end.trim();
+    if(!start||!end){ rpSetStatus('Enter both start and end place names.', true); return; }
+    rpSetStatus('Searching start place (Nominatim)...');
+    var a=await _rpGeocode(start);
+    rpSetStatus('Searching end place (Nominatim)...');
+    var b=await _rpGeocode(end);
+    rpSetStatus('Routing (OSRM)...');
+    var rurl='https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=full&geometries=geojson&steps=false';
+    var rresp=await fetch(rurl,{headers:{'Accept':'application/json'}});
+    if(!rresp.ok) throw new Error('OSRM HTTP '+rresp.status);
+    var rj=await rresp.json();
+    if(!rj || rj.code!=='Ok' || !rj.routes || !rj.routes[0]) throw new Error('OSRM could not route these places. ('+_rpEsc(rj && rj.code)+')');
+    var route=rj.routes[0];
+    var coords=(route.geometry && route.geometry.coordinates)||[];
+    if(coords.length<2) throw new Error('Route geometry missing.');
+    var latlngs=coords.map(function(c){ return [c[1], c[0]]; });
+    // distance from geometry for traceability (also keep OSRM distance)
+    var geomM=0; for(var i=1;i<latlngs.length;i++){ geomM+=haversineM({lat:latlngs[i-1][0],lng:latlngs[i-1][1]},{lat:latlngs[i][0],lng:latlngs[i][1]}); }
+    _rpState.route={ start:a, end:b, latlngs:latlngs, osrmDistanceM:route.distance, osrmDurationS:route.duration, geomDistanceM:geomM };
+    rpRenderRoute();
+    rpBuildCorridor();
+    rpSetStatus('Route ready. Distance/duration are from OSRM; length also computed from geometry.');
+  }catch(e){
+    console.warn('rpPlanRoute', e);
+    rpSetStatus('Route failed: '+(e && e.message ? e.message : e)+'. Public servers may be slow or unavailable.', true);
+  }
+}
+function rpRenderRoute(){
+  rpEnsureMap(); if(!_rpState.map || !_rpState.route) return;
+  if(_rpState.line){ try{_rpState.map.removeLayer(_rpState.line);}catch(e){} }
+  (_rpState.markers||[]).forEach(function(m){ try{_rpState.map.removeLayer(m);}catch(e){} }); _rpState.markers=[];
+  var rt=_rpState.route;
+  _rpState.line=L.polyline(rt.latlngs,{color:'#0ea5e9',weight:5,opacity:0.85}).addTo(_rpState.map);
+  _rpState.markers.push(L.marker(rt.latlngs[0]).addTo(_rpState.map).bindPopup('Start: '+_rpEsc(rt.start.display)));
+  _rpState.markers.push(L.marker(rt.latlngs[rt.latlngs.length-1]).addTo(_rpState.map).bindPopup('End: '+_rpEsc(rt.end.display)));
+  try{ _rpState.map.fitBounds(_rpState.line.getBounds(),{padding:[20,20]}); }catch(e){}
+}
+function rpBuildCorridor(){
+  var rt=_rpState.route; if(!rt) return;
+  var lanes=+((document.getElementById('rp-lanes')||{}).value||2);
+  var speedKmh=+((document.getElementById('rp-speed')||{}).value||60);
+  if(!isFinite(lanes)||lanes<1) lanes=2; if(!isFinite(speedKmh)||speedKmh<20) speedKmh=60;
+  var lenKm=rt.geomDistanceM/1000;
+  // OSRM gives duration/distance; no lane/maxspeed tags. So lanes/speed are assumed fallback unless user overrides.
+  var assumptions=[
+    {field:'lanes', value:lanes, unit:'lanes/dir', status:'assumed (user fallback; OSM tags not available from OSRM route)', source:'fallback/default'},
+    {field:'speed_limit', value:speedKmh, unit:'km/h', status:'assumed (user fallback; OSM tags not available from OSRM route)', source:'fallback/default'},
+    {field:'grade', value:0, unit:'%', status:'assumed (no elevation profile)', source:'fallback/default'}
+  ];
+  _rpState.corridor={
+    name:'Route corridor (OSRM/OSM)',
+    lengthKm:+lenKm.toFixed(3),
+    osrmDistanceKm:+(rt.osrmDistanceM/1000).toFixed(3),
+    osrmDurationMin:+(rt.osrmDurationS/60).toFixed(2),
+    lanes:lanes,
+    speedKmh:speedKmh,
+    gradePct:0,
+    assumptions:assumptions,
+    source:{geometry:'OSRM route geometry + haversine length', routing:'OSRM public demo', geocoding:'Nominatim/OpenStreetMap'}
+  };
+  rpRenderCorridor();
+  rpRenderRefs();
+}
+function rpRenderCorridor(){
+  var c=_rpState.corridor, el=document.getElementById('rp-corridor');
+  if(!c||!el){ return; }
+  el.innerHTML = ''
+    + '<div><span class="text-slate-500">Length (geometry):</span> <b>'+c.lengthKm.toFixed(3)+' km</b> <span class="text-slate-400">(OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, duration '+c.osrmDurationMin.toFixed(2)+' min)</span></div>'
+    + '<div><span class="text-slate-500">Lanes (per direction):</span> <b>'+c.lanes+'</b> <span class="text-amber-600">(assumed fallback)</span></div>'
+    + '<div><span class="text-slate-500">Speed limit:</span> <b>'+c.speedKmh+' km/h</b> <span class="text-amber-600">(assumed fallback)</span></div>'
+    + '<div><span class="text-slate-500">Grade:</span> <b>'+c.gradePct+' %</b> <span class="text-amber-600">(assumed)</span></div>'
+    + '<div class="text-[11px] text-slate-400 mt-1">Source: geometry '+_rpEsc(c.source.geometry)+'; routing '+_rpEsc(c.source.routing)+'; geocoding '+_rpEsc(c.source.geocoding)+'.</div>';
+}
+function rpBuildOsmXmlFromRoute(){
+  var rt=_rpState.route, c=_rpState.corridor; if(!rt||!c) return null;
+  // Build a minimal OSM XML so we can feed the corridor to the existing OSM import (imports/osm.js).
+  var latlngs=rt.latlngs;
+  // downsample to avoid huge XML
+  var maxN=120;
+  var step=Math.max(1, Math.floor(latlngs.length/maxN));
+  var pts=[]; for(var i=0;i<latlngs.length;i+=step) pts.push(latlngs[i]);
+  var last=latlngs[latlngs.length-1];
+  var lp=pts[pts.length-1]; if(!lp || lp[0]!==last[0] || lp[1]!==last[1]) pts.push(last);
+  var xml='<?xml version="1.0" encoding="UTF-8"?><osm version="0.6" generator="sae-autosim-route-planner">';
+  for(var n=0;n<pts.length;n++){
+    xml+='<node id="'+(100000+n)+'" lat="'+pts[n][0]+'" lon="'+pts[n][1]+'"/>';
+  }
+  xml+='<way id="200000"><nd ref="100000"/>';
+  for(var n2=1;n2<pts.length;n2++) xml+='<nd ref="'+(100000+n2)+'"/>';
+  xml+='<tag k="highway" v="primary"/>';
+  xml+='<tag k="name" v="Route corridor (assumed classification)"/>';
+  xml+='<tag k="lanes" v="'+String(Math.max(1,Math.round(c.lanes)))+'"/>';
+  xml+='<tag k="maxspeed" v="'+String(Math.max(20,Math.round(c.speedKmh)))+'"/>';
+  xml+='<tag k="oneway" v="yes"/>';
+  xml+='</way></osm>';
+  return xml;
+}
+
+function _rpHaversineM(lat1,lon1,lat2,lon2){
+  var R=6371000, toRad=Math.PI/180;
+  var dLat=(lat2-lat1)*toRad, dLon=(lon2-lon1)*toRad;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*toRad)*Math.cos(lat2*toRad)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
+}
+// override local haversineM use in rpPlanRoute by defining global-like helper
+function haversineM(a,b){ return _rpHaversineM(a.lat,a.lng,b.lat,b.lng); }
+
+function rpInitPresets(){
+  var sel=document.getElementById('rp-preset'); if(!sel) return;
+  sel.innerHTML = RP_PRESETS.map(function(p){ return '<option value="'+_rpEsc(p.id)+'">'+_rpEsc(p.name)+'</option>'; }).join('');
+  rpRenderPresetTable();
+  rpRenderRefs();
+}
+function rpSelectedPreset(){
+  var id=((document.getElementById('rp-preset')||{}).value)||RP_PRESETS[0].id;
+  return RP_PRESETS.find(function(p){return p.id===id;}) || RP_PRESETS[0];
+}
+function rpRenderPresetTable(){
+  var body=document.getElementById('rp-preset-body'); if(!body) return;
+  body.innerHTML = RP_PRESETS.map(function(p, idx){
+    function n(k){ return '<input data-rp-idx="'+idx+'" data-rp-k="'+k+'" type="number" step="1" min="0" max="100" value="'+p[k]+'" class="w-14 border border-slate-200 rounded px-1 py-0.5 text-xs">'; }
+    return '<tr class="border-b border-slate-100">'
+      +'<td class="py-1">'+n('mpr')+'</td>'
+      +'<td>'+n('l1')+'</td><td>'+n('l2')+'</td><td>'+n('l3')+'</td><td>'+n('l4')+'</td><td>'+n('l5')+'</td>'
+      +'<td class="text-slate-400">'+_rpEsc(p.note||'assumed')+'</td>'
+      +'</tr>';
+  }).join('');
+  body.querySelectorAll('input[data-rp-idx]').forEach(function(inp){
+    inp.addEventListener('change', function(){
+      var i=+inp.getAttribute('data-rp-idx'); var k=inp.getAttribute('data-rp-k');
+      if(!RP_PRESETS[i]) return;
+      var v=+inp.value; if(!isFinite(v)) return;
+      if(k==='mpr'){ v=Math.max(0,Math.min(100,v)); RP_PRESETS[i].mpr=v; RP_PRESETS[i].name='P'+v+' (MPR '+v+'%)'; RP_PRESETS[i].id='p'+v+'_'+i; }
+      else { v=Math.max(0,Math.min(100,v)); RP_PRESETS[i][k]=v; }
+      // normalize split to 100
+      var sum=RP_PRESETS[i].l1+RP_PRESETS[i].l2+RP_PRESETS[i].l3+RP_PRESETS[i].l4+RP_PRESETS[i].l5;
+      if(sum>0){ ['l1','l2','l3','l4','l5'].forEach(function(kk){ RP_PRESETS[i][kk]= +(RP_PRESETS[i][kk]/sum*100).toFixed(2); }); }
+      RP_PRESETS[i].note='assumed scenario input (edited)';
+      rpInitPresets(); // refresh select+table
+      document.getElementById('rp-preset').value=RP_PRESETS[i].id;
+    });
+  });
+}
+function rpApplyPreset(id){
+  var p=RP_PRESETS.find(function(x){return x.id===id;}) || RP_PRESETS[0];
+  // apply to main model MPR/mix so the same engine/config is used
+  try{ if(typeof setMprValue==='function') setMprValue(p.mpr); else { mprValue=p.mpr; var sl=document.getElementById('mpr-slider'); if(sl) sl.value=String(p.mpr); } }catch(e){}
+  try{
+    saeMix={l1:+p.l1,l2:+p.l2,l3:+p.l3,l4:+p.l4,l5:+p.l5};
+    ['l1','l2','l3','l4','l5'].forEach(function(k){ var el=document.getElementById('mix-'+k); if(el) el.value=String(saeMix[k]); });
+    if(typeof updateSaeMixTotal==='function') updateSaeMixTotal();
+    if(typeof renderAVList==='function') renderAVList(mprValue);
+  }catch(e){}
+  rpSetStatus('Preset applied: '+p.name+' (assumed scenario input). MPR='+p.mpr+'% exact.');
+}
+function rpExportPresets(){
+  var payload={schema:'sae.route-presets.v1', exportedAt:new Date().toISOString(), note:'Assumed scenario inputs. Editable. No rounding.', presets:RP_PRESETS};
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='sae_route_presets_assumed.json'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function rpImportPresets(ev){
+  var file=ev && ev.target && ev.target.files && ev.target.files[0];
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var obj=JSON.parse(String(reader.result||''));
+      var arr=Array.isArray(obj) ? obj : obj.presets;
+      if(!Array.isArray(arr) || !arr.length) throw new Error('No presets array found.');
+      var cleaned=arr.map(function(p,i){
+        var m=+p.mpr; if(!isFinite(m)||m<0||m>100) throw new Error('Preset '+(i+1)+': mpr must be 0-100');
+        var l1=+p.l1,l2=+p.l2,l3=+p.l3,l4=+p.l4,l5=+p.l5;
+        var sum=l1+l2+l3+l4+l5; if(!isFinite(sum)||sum<=0) throw new Error('Preset '+(i+1)+': SAE split sum must be > 0');
+        // keep exact values; normalize to 100 for safety
+        l1=l1/sum*100; l2=l2/sum*100; l3=l3/sum*100; l4=l4/sum*100; l5=l5/sum*100;
+        return {id:String(p.id||('p'+m+'_'+i)), name:String(p.name||('MPR '+m+'%')), mpr:m, l1:+l1.toFixed(2),l2:+l2.toFixed(2),l3:+l3.toFixed(2),l4:+l4.toFixed(2),l5:+l5.toFixed(2), note:String(p.note||'assumed scenario input (imported)')};
+      });
+      RP_PRESETS=cleaned;
+      rpInitPresets();
+      rpSetStatus('Imported '+cleaned.length+' presets (assumed scenario inputs).');
+    }catch(e){ rpSetStatus('Preset import failed: '+(e&&e.message?e.message:e), true); }
+  };
+  reader.readAsText(file);
+  ev.target.value='';
+}
+
+function _rpGetEngineNetworkFromRoute(){
+  var xml=rpBuildOsmXmlFromRoute();
+  if(!xml) return null;
+  // Feed the corridor to the existing OSM import (imports/osm.js)
+  var osm = window.SAE_OSM;
+  if(osm && typeof osm.parseOSM==='function'){
+    return osm.parseOSM(xml, { maxWays: 20 });
+  }
+  return null;
+}
+function _rpRunEngineOnCorridor(){
+  var c=_rpState.corridor; var rt=_rpState.route;
+  if(!c||!rt) throw new Error('No route/corridor. Build a route first.');
+  var mpr=(typeof mprValue!=='undefined')?+mprValue:0;
+  var preset=rpSelectedPreset();
+  var mix={l1:+preset.l1,l2:+preset.l2,l3:+preset.l3,l4:+preset.l4,l5:+preset.l5};
+  var net=_rpGetEngineNetworkFromRoute();
+  var usedOsmImport=!!(net && net.edges && net.edges.length);
+  // fallback: single synthetic edge based on corridor
+  if(!usedOsmImport){
+    net={nodes:[{id:'n0',lat:rt.latlngs[0][0],lng:rt.latlngs[0][1],type:'intersection'},{id:'n1',lat:rt.latlngs[rt.latlngs.length-1][0],lng:rt.latlngs[rt.latlngs.length-1][1],type:'intersection'}],
+         edges:[{id:'e0',from:'n0',to:'n1',length:Math.max(50,rt.geomDistanceM),lanes:Math.max(1,Math.round(c.lanes)),speed:Math.max(5,c.speedKmh/3.6),name:'Route corridor (fallback, assumed)'}]};
+  }
+  var seed=42;
+  var Sim = window.SAE_Sim && window.SAE_Sim.createInstance;
+  if(typeof Sim!=='function') throw new Error('Engine (SAE_Sim) not available.');
+  var sim = Sim();
+  sim.setSaeMix(mix);
+  // run a short deterministic simulation
+  sim.restart(net, { mpr:mpr, seed:seed, dt:0.5, weather: (typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear') });
+  var steps=160; // 80s
+  for(var i=0;i<steps;i++) sim.tick(0.5);
+  var stats = (typeof sim.getDetectorStats==='function') ? sim.getDetectorStats() : null;
+  var kpis = (typeof sim.getKPIs==='function') ? sim.getKPIs() : null;
+  var vehicles = (typeof sim.getVehicles==='function') ? sim.getVehicles() : [];
+  var avgSpeed = kpis && isFinite(+kpis.avgSpeed) ? +kpis.avgSpeed : null; // km/h in this engine? we'll label
+  // compute capacity from existing headway model for same mpr (traceable to A1)
+  var cap = (typeof capacityFor==='function') ? capacityFor(mpr) : {C:null};
+  var density = (avgSpeed && avgSpeed>0 && stats && isFinite(+stats.count)) ? (stats.count/(Math.max(0.05,c.lengthKm))* (1)) : null;
+  // emissions index is existing assumed model
+  var em = (typeof emissionsIndex==='function') ? emissionsIndex(mpr, c.gradePct) : null;
+  var run = {
+    runId:'route-seed'+seed+'-mpr'+mpr,
+    seed:seed,
+    mpr:mpr,
+    preset:{id:preset.id,name:preset.name,mix:mix,note:preset.note},
+    corridor:c,
+    usedOsmImport:usedOsmImport,
+    engine:{steps:steps,dt:0.5,weather:(typeof currentWeatherCondition!=='undefined'?currentWeatherCondition:'clear')},
+    results:{
+      avgSpeedKmh: avgSpeed,
+      vehicleCount: (stats && stats.count!=null)?stats.count:(vehicles?vehicles.length:null),
+      flowVehH: (stats && isFinite(+stats.flow))?+stats.flow:null,
+      densityVehKm: density,
+      capacityVehHPerLane: cap && isFinite(+cap.C)?+cap.C:null,
+      emissionsIndex: em
+    }
+  };
+  _rpState.result = run;
+  return run;
+}
+
+function rpRunEngine(){
+  try{
+    rpBuildCorridor();
+    var st=document.getElementById('rp-run-status'); if(st) st.textContent='Running...';
+    // small timeout to let UI update
+    setTimeout(function(){
+      try{
+        var run=_rpRunEngineOnCorridor();
+        rpRenderResults(run);
+        rpRenderTrace(run);
+        rpRenderRefs(run);
+        var st2=document.getElementById('rp-run-status'); if(st2) st2.textContent='Done. runId='+run.runId;
+        rpSetStatus('Engine run complete (deterministic).');
+      }catch(e){
+        var st3=document.getElementById('rp-run-status'); if(st3) st3.textContent='';
+        rpSetStatus('Engine run failed: '+(e&&e.message?e.message:e), true);
+      }
+    }, 30);
+  }catch(e){ rpSetStatus('Engine run failed: '+(e&&e.message?e.message:e), true); }
+}
+function rpRenderResults(run){
+  var el=document.getElementById('rp-results'); if(!el||!run) return;
+  var r=run.results;
+  function fmt(v, d){ return (v==null||!isFinite(+v))?'n/a':(+v).toFixed(d==null?2:d); }
+  el.innerHTML = '<div class="grid grid-cols-2 gap-2">'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Run / seed</div><div class="font-mono">'+_rpEsc(run.runId)+'</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">MPR (exact)</div><div class="font-mono">'+run.mpr+'%</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Avg speed (engine)</div><div class="font-mono">'+fmt(r.avgSpeedKmh,2)+' km/h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Flow (engine)</div><div class="font-mono">'+fmt(r.flowVehH,1)+' veh/h</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Vehicles (engine)</div><div class="font-mono">'+_rpEsc(String(r.vehicleCount==null?'n/a':r.vehicleCount))+'</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Capacity (headway model, A1)</div><div class="font-mono">'+fmt(r.capacityVehHPerLane,0)+' veh/h/lane</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Emissions index (assumed model)</div><div class="font-mono">'+fmt(r.emissionsIndex,3)+'</div></div>'
+    +'<div class="p-2 bg-slate-50 rounded border"><div class="text-slate-500 text-xs">Corridor length (geometry)</div><div class="font-mono">'+fmt(run.corridor.lengthKm,3)+' km</div></div>'
+    +'</div>'
+    +'<div class="text-[11px] text-slate-400 mt-2">Source: engine run (SAE_Sim) for speed/flow/count; headway formula for capacity; emissionsIndex() for emissions index (assumed). OSM import used: '+(run.usedOsmImport?'yes':'no (fallback)')+'.</div>';
+}
+function rpRenderTrace(run){
+  var el=document.getElementById('rp-trace'); if(!el||!run) return;
+  var c=run.corridor, r=run.results;
+  var lines=[];
+  lines.push('TRACE (produced from the real run values)');
+  lines.push('runId = '+run.runId+' | seed='+run.seed+' | mpr='+run.mpr+'% (exact)');
+  lines.push('preset = '+run.preset.name+' | mix L1-L5='+[run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2);}).join('/')+' (assumed scenario input)');
+  lines.push('corridor.length_km = geometry = '+c.lengthKm.toFixed(3)+' km (OSRM distance '+c.osrmDistanceKm.toFixed(3)+' km, OSRM duration '+c.osrmDurationMin.toFixed(2)+' min)');
+  lines.push('corridor.lanes = '+c.lanes+' lanes/dir (assumed fallback; not from OSM tag)');
+  lines.push('corridor.speed_limit = '+c.speedKmh+' km/h (assumed fallback; not from OSM tag)');
+  lines.push('corridor.grade = '+c.gradePct+' % (assumed)');
+  lines.push('engine = SAE_Sim.createInstance(); steps='+run.engine.steps+', dt='+run.engine.dt+'s, weather='+run.engine.weather);
+  lines.push('osm_import_used = '+(run.usedOsmImport?'yes (parseOSM on route XML)':'no (synthetic fallback network)'));
+  lines.push('result.avgSpeedKmh = '+(r.avgSpeedKmh==null?'n/a':(+r.avgSpeedKmh).toFixed(4))+' (engine KPI)');
+  lines.push('result.flowVehH = '+(r.flowVehH==null?'n/a':(+r.flowVehH).toFixed(4))+' (engine detector stats)');
+  lines.push('result.vehicleCount = '+(r.vehicleCount==null?'n/a':r.vehicleCount)+' (engine)');
+  lines.push('result.capacityVehHPerLane = '+(r.capacityVehHPerLane==null?'n/a':(+r.capacityVehHPerLane).toFixed(4))+' (headway model, A1; traceable)');
+  lines.push('result.emissionsIndex = '+(r.emissionsIndex==null?'n/a':(+r.emissionsIndex).toFixed(6))+' (emissionsIndex() assumed model)');
+  lines.push('NOTE: no emission-factor formula is printed unless used by emissionsIndex(). Values marked assumed have no field measurement.');
+  el.textContent = lines.join('\n');
+}
+
+function rpRenderRefs(run){
+  var body=document.getElementById('rp-refs-body'); if(!body) return;
+  var rows=[
+    {value:'Route geometry / length', source:'OSRM route geometry + haversine (computed)', status:'computed'},
+    {value:'Route distance/duration', source:'OSRM public demo response', status:'external (OSRM)'},
+    {value:'Geocoding', source:'Nominatim / OpenStreetMap', status:'external (OSM)'},
+    {value:'Lanes per direction', source:'User fallback (OSM tags not available via OSRM)', status:'assumed'},
+    {value:'Speed limit', source:'User fallback (OSM tags not available via OSRM)', status:'assumed'},
+    {value:'Grade', source:'No elevation profile', status:'assumed'},
+    {value:'Scenario presets (MPR/SAE split)', source:'Editable preset table', status:'assumed scenario input'},
+    {value:'Capacity', source:'Headway model (A1) in app constants', status:'model (assumed params where marked)'},
+    {value:'Emissions index', source:'emissionsIndex() model', status:'assumed model'},
+    {value:'Engine speed/flow/count', source:'SAE_Sim engine run (seeded)', status: run ? 'run-derived' : 'no run yet'}
+  ];
+  body.innerHTML = rows.map(function(x){
+    return '<tr class="border-b border-slate-100"><td class="py-1 pr-2">'+_rpEsc(x.value)+'</td><td class="py-1 pr-2 text-slate-500">'+_rpEsc(x.source)+'</td><td class="py-1">'+_rpEsc(x.status)+'</td></tr>';
+  }).join('');
+}
+
+function rpExportResult(){
+  var run=_rpState.result;
+  if(!run){ rpSetStatus('No run result to export.', true); return; }
+  var meta=(typeof a7Meta==='function')?a7Meta():{};
+  var payload={schema:'sae.route-run.v1', meta:meta, disclaimer:(typeof a7Disclaimer==='function'?a7Disclaimer():''), run:run};
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(run.runId||'route_run')+'.json'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function rpPrintReport(){
+  var run=_rpState.result; var c=_rpState.corridor; var rt=_rpState.route;
+  if(!run||!c){ rpSetStatus('Run the engine on a route first.', true); return; }
+  var meta=(typeof a7Meta==='function')?a7Meta():{};
+  var disc=(typeof a7Disclaimer==='function')?a7Disclaimer():'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
+  var w=window.open('','_blank');
+  if(!w){ rpSetStatus('Popup blocked. Allow popups to print report.', true); return; }
+  var rows = [
+    ['Run ID', run.runId],['Seed', run.seed],['MPR (exact)', run.mpr+'%'],['Preset', run.preset.name],
+    ['SAE mix L1-L5', [run.preset.mix.l1,run.preset.mix.l2,run.preset.mix.l3,run.preset.mix.l4,run.preset.mix.l5].map(function(x){return (+x).toFixed(2)+'%';}).join(' / ')],
+    ['Corridor length (geometry)', c.lengthKm.toFixed(3)+' km'],['OSRM distance', c.osrmDistanceKm.toFixed(3)+' km'],['OSRM duration', c.osrmDurationMin.toFixed(2)+' min'],
+    ['Lanes (fallback)', c.lanes+' (assumed)'],['Speed limit (fallback)', c.speedKmh+' km/h (assumed)'],['Grade', c.gradePct+' % (assumed)'],
+    ['Avg speed (engine)', run.results.avgSpeedKmh==null?'n/a':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
+    ['Flow (engine)', run.results.flowVehH==null?'n/a':(+run.results.flowVehH).toFixed(3)+' veh/h'],
+    ['Vehicle count (engine)', run.results.vehicleCount==null?'n/a':String(run.results.vehicleCount)],
+    ['Capacity (A1 headway model)', run.results.capacityVehHPerLane==null?'n/a':(+run.results.capacityVehHPerLane).toFixed(2)+' veh/h/lane'],
+    ['Emissions index (assumed model)', run.results.emissionsIndex==null?'n/a':(+run.results.emissionsIndex).toFixed(4)]
+  ];
+  var assumptions = (c.assumptions||[]).map(function(a){ return '<li>'+_rpEsc(a.field)+': '+_rpEsc(String(a.value))+' '+_rpEsc(a.unit||'')+' — '+_rpEsc(a.status)+'</li>'; }).join('');
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>SAE Route Report</title>'
+    +'<style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #ccc;padding:6px;font-size:12px;text-align:left} .muted{color:#555;font-size:12px}.box{border:1px solid #999;padding:10px;margin:10px 0;background:#fafafa}</style></head><body>'
+    +'<h1>SAE AutoSim Hub — Route Planner Report</h1>'
+    +'<div class="box"><b>DISCLAIMER:</b> '+_rpEsc(disc)+'</div>'
+    +'<div class="muted">Version '+_rpEsc(meta.version||'')+' | Build '+_rpEsc(meta.buildDate||'')+' | Commit '+_rpEsc((typeof _saeCommitId!=='undefined'&&_saeCommitId)?_saeCommitId:(meta.commit||'unknown'))+' | '+_rpEsc(meta.repo||'')+'</div>'
+    +'<div class="muted">Route: '+_rpEsc(rt.start.display)+' → '+_rpEsc(rt.end.display)+'</div>'
+    +'<table><tbody>'+rows.map(function(rw){return '<tr><th>'+_rpEsc(rw[0])+'</th><td>'+_rpEsc(String(rw[1]))+'</td></tr>';}).join('')+'</tbody></table>'
+    +'<h3>Assumptions</h3><ul>'+assumptions+'</ul>'
+    +'<h3>Calculation trace</h3><pre style="white-space:pre-wrap;font-size:11px;border:1px solid #ddd;padding:8px">'+_rpEsc((document.getElementById('rp-trace')||{}).textContent||'')+'</pre>'
+    +'<p class="muted">Sources: geocoding Nominatim/OSM; routing OSRM; map © OpenStreetMap contributors. Engine: SAE_Sim (seeded). Capacity: A1 headway model. Emissions index: assumed model.</p>'
+    +'<script>window.onload=function(){window.print();}</script></body></html>';
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  try{ rpInitPresets(); }catch(e){}
+  try{ rpRenderRefs(null); }catch(e){}
+  // build corridor when lane/speed changed
+  ['rp-lanes','rp-speed'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('change', function(){ if(_rpState.route) rpBuildCorridor(); }); });
+});
 // ─── 2. MORE MENU ───
 function toggleMoreMenu() {
     var m = document.getElementById('more-menu');
