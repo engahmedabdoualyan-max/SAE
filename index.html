@@ -960,7 +960,7 @@
     <section id="replay" class="py-12 bg-slate-50 border-t border-slate-200">
         <div class="container mx-auto px-4">
             <div class="max-w-3xl mx-auto text-center">
-                <h2 class="text-2xl font-bold text-slate-800 mb-3"><i class="fas fa-redo mr-2 text-primary"></i><span data-key="rp_title">Simulation Replay</span></h2>
+                <h2 class="text-2xl font-bold text-slate-800 mb-3"><i class="fas fa-redo mr-2 text-primary"></i><span data-key="rp_title">Route Planner</span></h2>
                 <p class="text-slate-600 text-sm mb-4" data-key="rp_desc">Record and replay simulation scenarios for analysis and comparison</p>
                 <div class="flex justify-center gap-3">
                     <button data-call-click="startRecording" id="rec-btn" class="px-5 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition"><i class="fas fa-circle mr-1"></i><span data-key="rp_record">Record</span></button>
@@ -1023,7 +1023,7 @@
                 <div class="bg-white rounded-xl shadow-md p-5 border border-slate-200 card-hover">
                     <div class="flex items-center gap-2 mb-3">
                         <div class="w-9 h-9 bg-amber-100 rounded-lg flex items-center justify-center"><i class="fas fa-truck text-lg text-amber-600"></i></div>
-                        <div><h3 class="font-bold text-sm" data-key="nn">Noss-Naql (Half-Truck)</h3><span class="text-[9px] text-slate-400 font-mono ml-1">6.5&times;2.2m</span><span class="text-xs text-slate-400">8%</span></div>
+                        <div><h3 class="font-bold text-sm" data-key="nn">Noss-Naql (Half-Truck)</h3><div class="flex flex-wrap items-center gap-1 mt-0.5"><span class="text-[9px] text-slate-400 font-mono">6.5&times;2.2m</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">8%</span></div></div>
                     </div>
                     <p class="text-xs text-slate-600 mb-2" data-key="nnd">Medium commercial distribution vans, moderate braking distances, moderate lane discipline.</p>
                     <div class="bg-slate-50 rounded-lg p-2 text-xs font-mono text-slate-600"><span data-key="nnp">a:1.8 d:5.2 t:0.9 s:0.40</span></div>
@@ -1989,7 +1989,7 @@
               <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
                 <div>
                   <h3 class="font-bold text-slate-800 text-lg"><i class="fas fa-file-alt text-primary mr-2"></i><span data-key="rp_report_title">Route Report</span></h3>
-                  <p class="text-xs text-slate-500 mt-1">Values shown only from engine/model outputs. No overall score. No "best scenario".</p>
+                  <p id="rp-report-sub" class="text-xs text-slate-500 mt-1">Values shown only from engine/model outputs. No aggregate score. No recommended scenario.</p>
                 </div>
                 <div class="text-[11px] px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800"><span class="rp-caveat-text">Single seed, 81 s window. Differences are not statistically meaningful.</span></div>
               </div>
@@ -2041,7 +2041,11 @@
             <div class="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-3 hidden" data-rp-stage-nav="report">
               <div><button data-call-click="rpStepBack" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50"><span class="rp-back-arrow" aria-hidden="true">←</span> <span class="rp-back-label">Back</span></button></div>
               <div class="flex flex-col items-end gap-1">
-                <button id="rp-next-report" data-call-click="rpStepNext" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed"><span class="rp-next-label">Next</span> <span class="rp-next-arrow" aria-hidden="true">→</span></button>
+                <div class="flex flex-wrap gap-2 justify-end">
+                  <button data-call-click="rpDownloadPDF" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900"><i class="fas fa-file-pdf mr-1"></i><span class="rp-pdf-label">Download PDF</span></button>
+                  <button data-call-click="rpStartNewSimulation" class="px-4 py-2 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm font-bold hover:bg-red-100"><span class="rp-new-sim-label">Start new simulation</span></button>
+                </div>
+                <button id="rp-next-report" data-call-click="rpStepNext" class="hidden" aria-hidden="true" tabindex="-1">Next</button>
                 <div id="rp-next-hint-report" class="text-[11px] text-amber-700"></div>
               </div>
             </div>

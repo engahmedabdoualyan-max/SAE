@@ -326,6 +326,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V4c — Report empty state + AR labels
 - **Before:** Report showed 8 "missing" boxes before any run.
 - **After:** Before run, report shows one empty-state line ("Run all 9 presets to see the report" / Arabic) and hides header/KPI/tabs until a run exists. Report labels and overview sentence translated in Arabic.
+- **Commit:** `85cb875`
+
+### V4 FINAL (P0/P1 partial) — report/export/nav fixes
+- **Before:** Report last-step Next did nothing; PDF/print had no chart images; KPI labels repeated MPR text; report heading said "Simulation Replay"; Noss-Naql share jammed.
+- **After:** Report step hides Next and shows Download PDF / Start new simulation; empty-report reason "Run all 9 presets first". PDF/print export includes chart images (toDataURL), run ID/seed/date/calibration state, and single-seed caveat. KPI labels simplified to "Avg speed at 30% MPR (P30)". Route Planner heading fixed; Noss-Naql share shown as badge. Arabic report labels/caveat synced further.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

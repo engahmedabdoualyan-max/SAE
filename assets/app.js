@@ -1990,7 +1990,10 @@ function _syncLangUI(lang){
     var tabLabels = {overview:['Overview','نظرة عامة'], charts:['Charts','الرسوم البيانية'], compare:['Comparison table','جدول المقارنة'], details:['Scenario details','تفاصيل السيناريو'], method:['Method and assumptions','المنهج والافتراضات'], refs:['References and value status','المراجع وحالة القيم']};
     document.querySelectorAll('.rp-report-tab[data-rp-tab]').forEach(function(btn){ var k=btn.getAttribute('data-rp-tab'); if(tabLabels[k]) btn.textContent = isAr ? tabLabels[k][1] : tabLabels[k][0]; });
     var rt=document.querySelector('[data-key="rp_report_title"]'); if(rt) rt.textContent = isAr ? 'تقرير المسار' : 'Route Report';
+    var rs=document.getElementById('rp-report-sub'); if(rs) rs.textContent = isAr ? 'تُعرض فقط القيم القادمة من مخرجات المحرك/النموذج. لا يوجد تقييم كلي. لا يوجد ترتيب للسيناريوهات.' : 'Values shown only from engine/model outputs. No aggregate score. No recommended scenario.';
     document.querySelectorAll('.rp-caveat-text').forEach(function(el){ el.textContent = isAr ? 'بذرة واحدة، نافذة 81 ثانية. الفروق ليست ذات دلالة إحصائية.' : 'Single seed, 81 s window. Differences are not statistically meaningful.'; });
+    document.querySelectorAll('.rp-pdf-label').forEach(function(el){ el.textContent = isAr ? 'تحميل PDF' : 'Download PDF'; });
+    document.querySelectorAll('.rp-new-sim-label').forEach(function(el){ el.textContent = isAr ? 'بدء محاكاة جديدة' : 'Start new simulation'; });
 }
 function setLanguage(lang) {
     currentLang = lang;
@@ -5165,12 +5168,14 @@ function rpRenderReportPage(){
       +'</div>';
   }
   if(sel && base){
-    var selLabel = (sel && (sel.name || sel.presetId)) ? (String(sel.name || sel.presetId) + ' ('+sel.mpr+'%)') : ('MPR '+(sel?sel.mpr:'')+'%');
+    var presetName = (sel && (sel.name || sel.presetId)) ? String(sel.name || sel.presetId).replace(/\s*\(MPR.*?\)\s*/i,'').trim() : ('P'+(sel?sel.mpr:''));
+    var mprLabel = (sel && sel.mpr!=null) ? (sel.mpr+'% MPR') : '';
+    function kTitle(en, ar){ return (isAr ? ar : en) + ' ' + (isAr ? ('عند ' + (sel?sel.mpr:'') + '% MPR ('+_rpEsc(presetName)+')') : ('at '+(sel?sel.mpr:'')+'% MPR ('+_rpEsc(presetName)+')')); }
     kpis.innerHTML = ''
-      + kpi('Avg speed ('+_rpEsc(selLabel)+')', sel.speedKmh, base.speedKmh, 'km/h', 2, 'higher')
-      + kpi('Flow ('+_rpEsc(selLabel)+')', sel.flowVehH, base.flowVehH, 'veh/h', 1, 'higher')
-      + kpi('Capacity per lane ('+_rpEsc(selLabel)+')', sel.capacityVehHPerLane, base.capacityVehHPerLane, 'veh/h/lane', 0, 'higher')
-      + kpi('Min TTC ('+_rpEsc(selLabel)+')', sel.minTTCs, base.minTTCs, 's', 2, 'higher');
+      + kpi(kTitle('Avg speed','متوسط السرعة'), sel.speedKmh, base.speedKmh, 'km/h', 2, 'higher')
+      + kpi(kTitle('Flow','التدفق'), sel.flowVehH, base.flowVehH, 'veh/h', 1, 'higher')
+      + kpi(kTitle('Capacity per lane','السعة لكل حارة'), sel.capacityVehHPerLane, base.capacityVehHPerLane, 'veh/h/lane', 0, 'higher')
+      + kpi(kTitle('Min TTC','أقل TTC'), sel.minTTCs, base.minTTCs, 's', 2, 'higher');
   } else {
     kpis.innerHTML = '<div class="text-sm text-slate-500">Run "Run all 9 presets" to populate KPI cards.</div>';
   }
@@ -5443,8 +5448,29 @@ function rpDownloadPDF(){
       y = chartY + 36;
     }
 
+    // Chart images (V4 P0.3)
+    try{
+      var canvases = Array.prototype.slice.call(document.querySelectorAll('#rp-report-charts canvas'));
+      if(canvases.length){
+        doc.addPage(); y=40;
+        doc.setFontSize(10); doc.text('Charts (from 9-preset run)',40,y); y+=12;
+        doc.setFontSize(8); doc.text('Single seed, 81 s window. Differences are not statistically meaningful.',40,y); y+=10;
+        canvases.forEach(function(cv, i){
+          try{
+            var img = cv.toDataURL('image/png');
+            var w = 515, h = Math.min(220, (cv.height/cv.width)*w);
+            if(y + h + 20 > 780){ doc.addPage(); y=40; }
+            doc.addImage(img, 'PNG', 40, y, w, h);
+            y += h + 12;
+          }catch(e){}
+        });
+      }
+    }catch(e){}
+
     if(y>700){ doc.addPage(); y=40; }
     doc.setFontSize(10); doc.text('Assumptions / References',40,y); y+=12; doc.setFontSize(7);
+    doc.text('Run ID: '+(run.runId||'')+' | Seed: '+(run.seed!=null?run.seed:'')+' | Date: '+new Date().toISOString().slice(0,10)+' | Calibration: '+(_calActive?'calibrated (user file)':'not calibrated'),40,y); y+=10;
+    doc.text('Single seed, 81 s window. Differences are not statistically meaningful.',40,y); y+=10;
     (c.assumptions||[]).forEach(function(a){ var line='- '+a.field+': '+a.value+' '+(a.unit||'')+' ['+a.status+'] source='+a.source; var lines=doc.splitTextToSize(line,515); doc.text(lines,40,y); y+=lines.length*9; if(y>760){doc.addPage(); y=40;} });
     y+=4;
     var refs=['OSRM routing/geometry','Nominatim/OSM geocoding','SAE_EngineRuns (IDM/MOBIL, seeded) - engine values','A1 headway capacity model (assumed constants)','Emissions index (assumed model)'];
@@ -5459,6 +5485,9 @@ function rpPrintReport(){
   if(!run||!c){ rpSetStatus('Run the engine on a route first.', true); return; }
   var meta=(typeof a7Meta==='function')?a7Meta():{};
   var disc=(typeof a7Disclaimer==='function')?a7Disclaimer():'Simulation model. Parameters are assumed unless a source is shown. Not field-validated.';
+  var chartImgs = [];
+  try{ Array.prototype.slice.call(document.querySelectorAll('#rp-report-charts canvas')).forEach(function(cv){ try{ chartImgs.push(cv.toDataURL('image/png')); }catch(e){} }); }catch(e){}
+  var chartImgsHtml = chartImgs.length ? ('<h3>Charts (from 9-preset run)</h3><div class="muted">Single seed, 81 s window. Differences are not statistically meaningful.</div>' + chartImgs.map(function(src){ return '<div style="margin:8px 0;page-break-inside:avoid"><img src="'+src+'" style="width:100%;max-width:720px;border:1px solid #ddd"/></div>'; }).join('')) : '';
   var w=window.open('','_blank');
   if(!w){ rpSetStatus('Popup blocked. Allow popups to print report.', true); return; }
   var rows = [
@@ -5509,8 +5538,11 @@ function rpPrintReport(){
     +'<div class="box" style="border-color:#d97706;background:#fffbeb"><b>Simulation limit (explicit):</b> Engine run is the standard Ring Road scenario. The route supplies length, lanes and speed limit only.</div>'
     +'<table><tbody>'+rows.map(function(rw){return '<tr><th>'+_rpEsc(rw[0])+'</th><td>'+_rpEsc(String(rw[1]))+'</td></tr>';}).join('')+'</tbody></table>'
     +cmpHtml
+    +chartImgsHtml
     +'<h3>Assumptions</h3><ul>'+assumptions+'</ul>'
     +'<h3>Calculation trace</h3><pre style="white-space:pre-wrap;font-size:11px;border:1px solid #ddd;padding:8px">'+_rpEsc((document.getElementById('rp-trace')||{}).textContent||'')+'</pre>'
+    +'<p class="muted">Run ID: '+_rpEsc(String(run.runId||''))+' | Seed: '+_rpEsc(String(run.seed!=null?run.seed:''))+' | Date: '+_rpEsc(new Date().toISOString().slice(0,10))+' | Calibration: '+_rpEsc(_calActive?('calibrated (user file) - '+(_calActive.name||'file')):'not calibrated')+'</p>'
+    +'<p class="muted">Single seed, 81 s window. Differences are not statistically meaningful.</p>'
     +'<p class="muted">Sources: geocoding Nominatim/OSM; routing OSRM; map © OpenStreetMap contributors. Engine: SAE_Sim (seeded). Capacity: A1 headway model. Emissions index: assumed model.</p>'
     +'<script>window.onload=function(){window.print();}</script></body></html>';
   w.document.open(); w.document.write(html); w.document.close();
@@ -5543,9 +5575,11 @@ function _rpStepComplete(step){
   return false;
 }
 function _rpStepHint(step){
-  if(step==='route') return _rpRouteComplete() ? '' : 'Finish the route first (plan a route or use the standard Ring Road scenario).';
-  if(step==='scenarios') return _rpScenariosComplete() ? '' : 'Choose an AV share or preset first.';
-  if(step==='run') return _rpRunComplete() ? '' : 'Run the engine first to generate results.';
+  var isAr = (typeof currentLang!=='undefined' && currentLang==='ar');
+  if(step==='route') return _rpRouteComplete() ? '' : (isAr ? 'أكمل المسار أولاً (خطط مسارًا أو استخدم سيناريو الطريق الدائري القياسي).' : 'Finish the route first (plan a route or use the standard Ring Road scenario).');
+  if(step==='scenarios') return _rpScenariosComplete() ? '' : (isAr ? 'اختر نسبة AV أو preset أولاً.' : 'Choose an AV share or preset first.');
+  if(step==='run') return _rpRunComplete() ? '' : (isAr ? 'شغّل المحرك أولاً لإنشاء النتائج.' : 'Run the engine first to generate results.');
+  if(step==='report') return _rpRunComplete() ? '' : (isAr ? 'شغّل جميع الـ9 presets أولاً.' : 'Run all 9 presets first.');
   return '';
 }
 function rpUpdateStepNav(){
