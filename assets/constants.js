@@ -25,6 +25,14 @@
   var K = {
     version: '2026.12.08',
 
+    /* A3/A12: one place for version, date, licence and repository. */
+    meta: {
+      version: '1.0.0',
+      buildDate: '2026-12-08',
+      license: 'ISC',
+      repo: 'https://github.com/engahmedabdoualyan-max/SAE'
+    },
+
     capacity: {
       referenceBandLow: c(1800, 'veh/h/lane', 'assumed conventional-traffic reference band', 'assumed'),
       referenceBandHigh: c(3200, 'veh/h/lane', 'assumed full-AV reference band', 'assumed'),

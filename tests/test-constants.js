@@ -84,6 +84,19 @@ async function run() {
     assert.ok(m[1].includes(high), `meth_s4e must contain ${high}`);
   });
 
+  await test('A3: open-data wording replaces protected/proprietary text everywhere', () => {
+    assert.ok(K.meta && K.meta.version && K.meta.buildDate && K.meta.license && K.meta.repo);
+    const files = ['index.html', 'assets/app.js', ...fs.readdirSync(path.join(repo, 'locales')).map((f) => 'locales/' + f)];
+    const bad = /protected|pending publication|proprietary|all rights reserved/i;
+    for (const f of files) {
+      const s = read(f);
+      assert.ok(!bad.test(s), `${f} still contains closed wording`);
+    }
+    const idx = read('index.html');
+    assert.ok(idx.includes('id="open-data-meta"'));
+    assert.ok(idx.includes('Open data and code'));
+  });
+
   return results;
 }
 

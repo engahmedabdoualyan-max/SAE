@@ -1018,7 +1018,7 @@
     "r4": "PTV Group. (2026). \"VISSIM 2026 User Manual - Wiedemann 99 Car-Following Model.\"",
     "r5": "DLR Institute of Transportation Systems. (2026). \"SUMO Documentation - Car-Following Models.\"",
     "r6": "Aimsun. (2026). \"Aimsun Next 26 User Guide - Microscopic Traffic Simulation.\"",
-"ft": "Proprietary Research Platform Powered by Fimtosoft. All Rights Reserved.",
+"ft": "Open Research Platform. Code under ISC licence. Powered by Fimtosoft.",
     "fc": "Copyright 2026 SAE AutoSim Hub. Built for the research community.",
     "mpr": "AV Market Penetration Rate (MPR)",
     "mprd": "Adjust the slider to set the proportion of autonomous vehicles in the traffic stream.",
@@ -1524,8 +1524,8 @@
     "carbon_red": "Carbon Emissions Reduction achieved via AV platooning.",
     "ksa_express": "Saudi Arabia Expressways",
     "grade_lbl": "Grade Incline",
-    "prop_band": "Proprietary Research Platform",
-    "prop_band_d": "Powered by Fimtosoft. All empirical data and traffic physics parameters are protected pending official journal publication.",
+    "prop_band": "Open Research Platform",
+    "prop_band_d": "Open data and code. Parameters are assumed unless a source is shown.",
     "rr_corridor": "Qalyub to Adly Mansour Hub",
     "rr_twoway": "Two-Way Dynamic Flow",
     "rr_livecat": "Traffic conditions (illustrative)",
@@ -1726,6 +1726,7 @@
         });
         try { if (typeof refreshRingRoadLabels === 'function') refreshRingRoadLabels(); } catch (e) {}
         try { if (typeof renderParameterRegister === 'function') renderParameterRegister(); } catch (e) {}
+        try { if (typeof renderOpenDataMeta === 'function') renderOpenDataMeta(); } catch (e) {}
         updateDisplay();
         try { if (typeof updateURL === 'function') updateURL(); } catch (e) {}
     }
@@ -3087,7 +3088,7 @@ function generatePDFReport() {
     doc.setFontSize(8);
     doc.setTextColor(120);
     doc.text('Reference (illustrative): SAE J3016, HCM 6th Ed., Wiedemann 99, FHWA Road Weather Mgmt / HCM weather factors, USDOT BCA (2022)', 20, y);
-    doc.text('Proprietary Research Platform Powered by Fimtosoft. All Rights Reserved. (c) 2026', pageWidth / 2, y + 5, { align: 'center' });
+    doc.text('Open Research Platform. Code under ISC licence. (c) 2026 SAE AutoSim Hub contributors', pageWidth / 2, y + 5, { align: 'center' });
     doc.save('SAE_AutoSim_Report_' + new Date().toISOString().split('T')[0] + '.pdf');
     showToast('PDF report downloaded successfully');
 }
@@ -3441,6 +3442,17 @@ function refreshUnits() {
         document.getElementById('iw-speed-wz').textContent = fmtKmh(WORKZONE.speedLimit);
     if (window._lastHV && document.getElementById('iw-hv-speed'))
         document.getElementById('iw-hv-speed').textContent = fmtKmh(window._lastHV);
+}
+
+// ─── 4a. OPEN DATA META (A3/A12, generated from assets/constants.js) ───
+function renderOpenDataMeta() {
+    var el = document.getElementById('open-data-meta');
+    if (!el || !SAE_K || !SAE_K.meta) return;
+    var m = SAE_K.meta;
+    el.innerHTML = t('od_version') + ' ' + m.version + ' · ' + m.buildDate + ' · '
+        + t('od_license') + ' ' + m.license + ' · '
+        + t('od_repo') + ': <a class="underline text-cyan-300" href="' + m.repo + '" target="_blank" rel="noopener">'
+        + m.repo.replace(/^https?:\/\//, '') + '</a>';
 }
 
 // ─── 4b. PARAMETER REGISTER (A2, generated from assets/constants.js) ───
