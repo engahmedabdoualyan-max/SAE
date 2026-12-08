@@ -152,6 +152,21 @@ async function run() {
     assert.ok(/SAE_EngineRuns\.clear\(\)/.test(app));
   });
 
+  await test('A11: runScenarios is deterministic for same seeds and inputs', () => {
+    const a = R.runScenarios({ seeds: 2, baseSeed: R.baseSeed, mprSteps: [0, 100], canvas: canvas });
+    const b = R.runScenarios({ seeds: 2, baseSeed: R.baseSeed, mprSteps: [0, 100], canvas: canvas });
+    assert.equal(a.summary.length, 2);
+    assert.equal(a.runs.length, 4);
+    assert.equal(a.meta.seeds, 2);
+    assert.deepStrictEqual(Array.from(a.meta.mprSteps), [0, 100]);
+    assert.equal(a.csv, b.csv);
+    assert.equal(a.json, b.json);
+    assert.ok(a.csv.includes('ci95_low'));
+    assert.ok(a.csv.includes('run_ids'));
+    assert.ok(a.json.includes('_disclaimer'));
+    assert.ok(a.json.includes('"version"'));
+  });
+
   await test('A11: aggregate + CSV carry mean, 95% interval and run metadata', () => {
     const mk = (id, flow) => ({
       runId: id, seed: 1, mpr: 0,

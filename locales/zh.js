@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['zh'] = {
+    "scenario_export_btn": "运行场景并导出（MPR 0–100，10 个种子）",
     "sae_mix_title": "SAE 等级构成（自动驾驶占比）",
     "sae_mix_hint": "各占比分配 MPR 设定的自动驾驶渗透率；加权时数值会归一化到 100%。",
     "engine_run": "引擎运行",

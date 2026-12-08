@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['de'] = {
+    "scenario_export_btn": "Szenarien ausführen und exportieren (MPR 0–100, 10 Seeds)",
     "sae_mix_title": "SAE-Level-Mix (AV-Anteile)",
     "sae_mix_hint": "Die Anteile verteilen die vom MPR gesetzte AV-Durchdringung; Werte werden für die Gewichtung auf 100 % normalisiert.",
     "engine_run": "Engine-Lauf",

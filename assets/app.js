@@ -1139,6 +1139,7 @@
     "fc": "Copyright 2026 SAE AutoSim Hub. Built for the research community.",
     "mpr": "AV Market Penetration Rate (MPR)",
     "mprd": "Adjust the slider to set the proportion of autonomous vehicles in the traffic stream.",
+    "scenario_export_btn": "Run scenarios and export (MPR 0–100, 10 seeds)",
     "sae_mix_title": "SAE level mix (AV shares)",
     "sae_mix_hint": "Shares distribute the AV penetration set by MPR; values are normalised to 100% for weighting.",
     "engine_run": "Engine run",
@@ -2903,6 +2904,83 @@ function renderSSAMHotspots() {
     }
     ssamLastRenderTime = Date.now();
 }
+// ══════════════════ A11: SCENARIO EXPORT (MPR 0..100, 10 seeds) ══════════════════
+var _scenarioExportRunning = false;
+function runScenarioExport() {
+  if (_scenarioExportRunning) return;
+  var R = window.SAE_EngineRuns;
+  if (!R || typeof R.run !== 'function') {
+    var st = document.getElementById('scenario-export-status');
+    if (st) st.textContent = 'Engine not loaded.';
+    return;
+  }
+  _scenarioExportRunning = true;
+  var btn = document.getElementById('scenario-export-btn');
+  var status = document.getElementById('scenario-export-status');
+  if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+  var seeds = Math.max(1, (R._test && R.baseSeed != null) ? 10 : 10);
+  var base = R.baseSeed || 20260824;
+  var step = R.step || 10;
+  var steps = [];
+  for (var m = 0; m <= 100; m += step) steps.push(m);
+  var summary = [];
+  var runs = [];
+  var si = 0, ki = 0, group = [];
+
+  function finish() {
+    var meta = {
+      version: R.version || '1.0.0',
+      buildDate: (window.SAE_CONSTANTS && SAE_CONSTANTS.meta && SAE_CONSTANTS.meta.buildDate) || '2026-12-08',
+      commit: (typeof R.getCommitId === 'function') ? R.getCommitId() : 'unknown',
+      engine: 'IDM engine (fullIntegration.js), headless',
+      paramSet: 'FLEET profiles in assets/app.js (assumed unless marked otherwise)',
+      saeMix: (typeof SAE_MIX !== 'undefined' && SAE_MIX) ? JSON.parse(JSON.stringify(SAE_MIX)) : null,
+      seeds: 10,
+      baseSeed: base,
+      mprSteps: steps,
+      warmupSteps: (window.SAE_CONSTANTS && SAE_CONSTANTS.engineRuns && SAE_CONSTANTS.engineRuns.warmupSteps.value) || 900,
+      measureSteps: (window.SAE_CONSTANTS && SAE_CONSTANTS.engineRuns && SAE_CONSTANTS.engineRuns.measureSteps.value) || 1800,
+      sampleEvery: (window.SAE_CONSTANTS && SAE_CONSTANTS.engineRuns && SAE_CONSTANTS.engineRuns.sampleEvery.value) || 4,
+      thresholds: (window.SAE_CONSTANTS && SAE_CONSTANTS.safety) ? {
+        ttcS: SAE_CONSTANTS.safety.ttcConflict.value,
+        petS: SAE_CONSTANTS.safety.petConflict.value,
+        source: SAE_CONSTANTS.safety.ttcConflict.source
+      } : { ttcS: 1.5, petS: 3.0, source: 'assumed' },
+      determinism: 'No wall-clock timestamp is written; same seeds + version + inputs => same output.'
+    };
+    var result = { meta: meta, summary: summary, runs: runs };
+    // Use engineRuns formatters if present (keeps one source of truth).
+    if (R._test && typeof R._test.scenarioCsv === 'function') result.csv = R._test.scenarioCsv(result);
+    else result.csv = JSON.stringify(result);
+    if (R._test && typeof R._test.scenarioJson === 'function') result.json = R._test.scenarioJson(result);
+    else result.json = JSON.stringify(result, null, 2);
+    _dl('sae_scenarios_mpr0-100_10seeds.csv', result.csv);
+    _dl('sae_scenarios_mpr0-100_10seeds.json', result.json);
+    if (status) status.textContent = 'Done: ' + runs.length + ' runs (11 MPR steps × 10 seeds).';
+    if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+    _scenarioExportRunning = false;
+  }
+
+  function tick() {
+    if (si >= steps.length) { finish(); return; }
+    var mpr = steps[si];
+    try {
+      var r = R.run(mpr, base + ki, { force: true, quiet: true });
+      if (r) { group.push(r); runs.push(r); }
+    } catch (e) { console.error('scenario run failed', mpr, ki, e); }
+    ki++;
+    if (status) status.textContent = 'Running MPR ' + mpr + '% — seed ' + ki + '/10 (' + (si * 10 + ki) + '/110)…';
+    if (ki >= 10) {
+      // Aggregate this MPR.
+      if (R._test && typeof R._test.aggregate === 'function') summary.push(R._test.aggregate(mpr, group));
+      group = []; ki = 0; si++;
+    }
+    setTimeout(tick, 0);
+  }
+  if (status) status.textContent = 'Starting 11 MPR steps × 10 seeds…';
+  setTimeout(tick, 0);
+}
+
 // ══════════════════ EXPORT & SHARE STATE ENGINE ══════════════════
 function _dl(name, text) {
   text = a7Stamp(text, name);

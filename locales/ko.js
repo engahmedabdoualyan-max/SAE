@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ko'] = {
+    "scenario_export_btn": "시나리오 실행 및 내보내기 (MPR 0–100, 10개 시드)",
     "sae_mix_title": "SAE 레벨 구성 (AV 비중)",
     "sae_mix_hint": "비중은 MPR이 정한 AV 보급률을 배분합니다. 가중치 계산 시 100%로 정규화됩니다.",
     "engine_run": "엔진 실행",

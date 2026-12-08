@@ -1,5 +1,6 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ru'] = {
+    "scenario_export_btn": "Запустить сценарии и экспортировать (MPR 0–100, 10 сидов)",
     "sae_mix_title": "Смесь уровней SAE (доли АТС)",
     "sae_mix_hint": "Доли распределяют проникновение АТС, заданное MPR; значения нормируются к 100 % для взвешивания.",
     "engine_run": "Прогон движка",

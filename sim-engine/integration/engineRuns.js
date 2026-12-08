@@ -364,8 +364,13 @@
     host.style.cssText = 'position:absolute;left:-10000px;top:-10000px;width:816px;height:360px;overflow:hidden;pointer-events:none';
     var canvas = document.createElement('canvas');
     canvas.width = 800; canvas.height = 320;
+    canvas.style = canvas.style || {};
     host.appendChild(canvas);
     document.body.appendChild(host);
+    if (!canvas.parentElement) canvas.parentElement = { clientWidth: 816 };
+    if (typeof canvas.getContext !== 'function') {
+      canvas.getContext = function () { return root.__sae2dStub || null; };
+    }
     return { canvas: canvas, host: host };
   }
 
@@ -389,6 +394,7 @@
       if (typeof inst.loadTemplate === 'function') inst.loadTemplate('ring');
       if (typeof inst.setSaeMix === 'function') inst.setSaeMix(getSaeMix());
       if (typeof inst.restart === 'function') inst.restart(seed);
+      if (typeof inst.setTrails === 'function') inst.setTrails(false);
       for (var w = 0; w < WARMUP; w++) inst.tick(1);
       var frames = [];
       var typeSpeed = {};
@@ -592,12 +598,16 @@
     var summary = [];
     var runs = [];
     var steps = [];
-    for (var m = 0; m <= 100; m += STEP) steps.push(m);
+    if (Array.isArray(opts.mprSteps) && opts.mprSteps.length) {
+      for (var mi = 0; mi < opts.mprSteps.length; mi++) steps.push(stepOf(opts.mprSteps[mi]));
+    } else {
+      for (var m = 0; m <= 100; m += STEP) steps.push(m);
+    }
     for (var si = 0; si < steps.length; si++) {
       var mpr = steps[si];
       var group = [];
       for (var k = 0; k < seeds; k++) {
-        var r = run(mpr, base + k, { force: true, quiet: true });
+        var r = run(mpr, base + k, { force: true, quiet: true, canvas: opts.canvas });
         if (r) { group.push(r); runs.push(r); }
       }
       summary.push(aggregate(mpr, group));
@@ -609,7 +619,8 @@
         buildDate: BUILD_DATE,
         commit: getCommitId(),
         engine: 'IDM engine (fullIntegration.js), headless',
-        paramSet: 'FLEET profiles in assets/app.js (assumed)',
+        paramSet: 'FLEET profiles in assets/app.js (assumed unless marked otherwise)',
+        saeMix: getSaeMix(),
         seeds: seeds,
         baseSeed: base,
         mprSteps: steps,
