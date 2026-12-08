@@ -202,7 +202,7 @@ TRANSLATIONS['ja'] = {
     "nav_compare": "AV比較",
     "nav_country": "国",
     "rr_title": "カイロ環状道路シミュレーター",
-    "rr_desc": "Qalyub インターチェンジから Dar Al Salam 隘路を経て Adly Mansour ハブへ至る 32 km 双方向走廊。模擬（例示）交通条件と勾配微視シミュレーションを搭載。",
+    "rr_desc": "全長 __CORRIDOR_LENGTH__ の双方向走廊。Qalyub インターチェンジから Dar Al Salam 隘路を経て Adly Mansour ハブへ至り、模擬（例示）交通条件と勾配微視シミュレーションを搭載。長さは地図化された中心線形状から算出。",
     "rr_scenA": "シナリオA:現在のベースライン",
     "rr_scenB": "シナリオB:管理されたAV専用路",
     "rr_leg_ramp": "オンランプ",

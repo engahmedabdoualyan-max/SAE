@@ -202,7 +202,7 @@ TRANSLATIONS['hi'] = {
     "nav_compare": "एवी तुलना",
     "nav_country": "देश",
     "rr_title": "काहिरा रिंग रोड सिमुलेटर",
-    "rr_desc": "Qalyub interchange se Dar Al Salam bottleneck hote hue Adly Mansour hub tak 32 km dwi-disha corridor, simulated (illustrative) traffic conditions aur incline micro-simulation ke sath.",
+    "rr_desc": "__CORRIDOR_LENGTH__ dwi-disha corridor Qalyub interchange se Dar Al Salam bottleneck hote hue Adly Mansour hub tak, simulated (illustrative) traffic conditions, incline micro-simulation ke sath; length mapped centerline geometry se computed.",
     "rr_scenA": "परिदृश्य A: वर्तमान आधाररेखा",
     "rr_scenB": "परिदृश्य B: प्रबंधित AV गलियारा",
     "rr_leg_ramp": "ऑन-रैंप",

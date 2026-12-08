@@ -4,6 +4,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const vm = require('node:vm');
 const path = require('node:path');
 const { load } = require('./helpers/appCapacity.js');
 const K = require('../assets/constants.js');
@@ -98,6 +99,32 @@ async function run() {
     assert.ok(!/\bliveTraffic\b/.test(app), 'liveTraffic identifier remains');
     assert.ok(!/startLiveTrafficFeed|updateLiveTelemetry/.test(app));
     assert.ok(/var simulatedTraffic =/.test(app));
+  });
+
+  await test('A5: corridor length is computed from RING_CENTERLINE_REAL (39.98 km)', () => {
+    const src = read('assets/app.js');
+    function fn(name) {
+      const i = src.indexOf('function ' + name + '(');
+      assert.ok(i >= 0, name + ' missing');
+      let j = src.indexOf('{', i), depth = 0;
+      for (let k = j; k < src.length; k++) {
+        if (src[k] === '{') depth++;
+        else if (src[k] === '}') { depth--; if (depth === 0) return src.slice(i, k + 1); }
+      }
+      throw new Error('unbalanced ' + name);
+    }
+    const arr = src.match(/var RING_CENTERLINE_REAL = (\[[\s\S]*?\]);/);
+    assert.ok(arr, 'RING_CENTERLINE_REAL missing');
+    const pts = vm.runInNewContext('(' + arr[1] + ')');
+    const sandbox = { Math, RING_CENTERLINE_REAL: pts, RING_ROAD_COORDS: [] };
+    vm.runInNewContext('var _corridorLengthKm=null;\n' + fn('corridorLengthKm') + '\n' + fn('corridorLengthLabel') +
+      '\nthis.__len=corridorLengthKm();this.__label=corridorLengthLabel();', sandbox);
+    assert.equal(sandbox.__label, '39.98 km');
+    const moved = pts.map((p) => [p[0], p[1] * 1.05]);
+    const sandbox2 = { Math, RING_CENTERLINE_REAL: moved, RING_ROAD_COORDS: [] };
+    vm.runInNewContext('var _corridorLengthKm=null;\n' + fn('corridorLengthKm') + '\nthis.__len=corridorLengthKm();', sandbox2);
+    assert.notEqual(sandbox2.__len, sandbox.__len, 'changing geometry must change length');
+    assert.ok(!/32 km|etc\. as applicable/i.test(src));
   });
 
   await test('A3: open-data wording replaces protected/proprietary text everywhere', () => {

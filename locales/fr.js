@@ -226,7 +226,7 @@ TRANSLATIONS['fr'] = {
     "nav_compare": "Comparaison VA",
     "nav_country": "Pays",
     "rr_title": "Simulateur de la rocade du Caire",
-    "rr_desc": "Corridor bidirectionnel de 32 km de l'échangeur Qalyub via le goulot Dar Al Salam jusqu'au hub Adly Mansour, avec des conditions de trafic simulées (illustratives) et une micro-simulation de pente.",
+    "rr_desc": "Corridor bidirectionnel de __CORRIDOR_LENGTH__ de l'échangeur Qalyub via le goulot Dar Al Salam jusqu'au hub Adly Mansour, avec des conditions de trafic simulées (illustratives), une micro-simulation de pente et une longueur calculée à partir de la géométrie de la ligne médiane cartographiée.",
     "rr_scenA": "Scenario A: reference actuelle",
     "rr_scenB": "Scenario B: corridor VA gere",
     "rr_leg_ramp": "Bretelle entree",

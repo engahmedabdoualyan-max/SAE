@@ -226,7 +226,7 @@ TRANSLATIONS['de'] = {
     "nav_compare": "AV-Vergleich",
     "nav_country": "Länder",
     "rr_title": "Simulator Cairo Ring Road",
-    "rr_desc": "32 km zweiseitiger Korridor von der Qalyub-Auffahrt über den Dar-Al-Salam-Engpass zum Adly-Mansour-Hub mit simulierten (illustrativen) Verkehrsbedingungen und Steigungs-Mikrosimulation.",
+    "rr_desc": "__CORRIDOR_LENGTH__ zweiseitiger Korridor von der Qalyub-Auffahrt über den Dar-Al-Salam-Engpass zum Adly-Mansour-Hub mit simulierten (illustrativen) Verkehrsbedingungen, Steigungs-Mikrosimulation; die Länge wird aus der kartierten Mittellinien-Geometrie berechnet.",
     "rr_scenA": "Szenario A: Aktueller Basiszustand",
     "rr_scenB": "Szenario B: Gesteuerter AV-Korridor",
     "rr_leg_ramp": "Auffahrt",

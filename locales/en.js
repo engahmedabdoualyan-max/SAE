@@ -233,7 +233,7 @@ TRANSLATIONS['en'] = {
     "nav_compare": "AV Compare",
     "nav_country": "Countries",
     "rr_title": "Cairo Ring Road Simulator",
-    "rr_desc": "32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation.",
+    "rr_desc": "__CORRIDOR_LENGTH__ two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions, incline-grade micro-simulation, and a length computed from the mapped centerline geometry.",
     "rr_scenA": "Scenario A: Current Baseline",
     "rr_scenB": "Scenario B: Managed AV Corridor",
     "rr_leg_ramp": "On-Ramp",

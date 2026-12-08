@@ -202,7 +202,7 @@ TRANSLATIONS['ko'] = {
     "nav_compare": "AV 비교",
     "nav_country": "국가",
     "rr_title": "카이로 링 로드 시뮬레이터",
-    "rr_desc": "Qalyub 분기점에서 Dar Al Salam 병목을 거쳐 Adly Mansour 허브에 이르는 32 km 양방향 회랑. 모의(예시) 교통 조건과 경사 미시 시뮬레이션을 제공합니다.",
+    "rr_desc": "총 길이 __CORRIDOR_LENGTH__의 양방향 회랑. Qalyub 분기점에서 Dar Al Salam 병목을 거쳐 Adly Mansour 허브에 이르며, 모의(예시) 교통 조건과 경사 미시 시뮬레이션을 제공합니다. 길이는 매핑된 중심선 형상에서 계산됩니다.",
     "rr_scenA": "시나리오 A:현재 기준선",
     "rr_scenB": "시나리오 B:관리형 AV 전용도로",
     "rr_leg_ramp": "진입 ramp",

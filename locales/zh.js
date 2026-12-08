@@ -226,7 +226,7 @@ TRANSLATIONS['zh'] = {
     "nav_compare": "自动驾驶对比",
     "nav_country": "国家",
     "rr_title": "开罗环路仿真器",
-    "rr_desc": "从 Qalyub 互通立交经 Dar Al Salam 瓶颈至 Adly Mansour 枢纽的 32 公里双向走廊，配备模拟（示意）交通条件与坡度微观仿真。",
+    "rr_desc": "长度为 __CORRIDOR_LENGTH__ 的双向走廊，从 Qalyub 互通立交经 Dar Al Salam 瓶颈至 Adly Mansour 枢纽，配备模拟（示意）交通条件与坡度微观仿真；长度由测绘中心线几何计算。",
     "rr_scenA": "情景 A:当前基线",
     "rr_scenB": "情景 B:受管自动驾驶走廊",
     "rr_leg_ramp": "入口匝道",

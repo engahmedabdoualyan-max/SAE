@@ -1467,7 +1467,7 @@
     "nav_compare": "AV Compare",
     "nav_country": "Countries",
     "rr_title": "Cairo Ring Road Simulator",
-    "rr_desc": "32 km two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions and incline-grade micro-simulation.",
+    "rr_desc": "__CORRIDOR_LENGTH__ two-way corridor from Qalyub Interchange through the Dar Al Salam bottleneck to the Adly Mansour Intermodal Hub, with simulated (illustrative) traffic conditions, incline-grade micro-simulation, and a length computed from the mapped centerline geometry.",
     "rr_scenA": "Scenario A: Current Baseline",
     "rr_scenB": "Scenario B: Managed AV Corridor",
     "rr_leg_ramp": "On-Ramp",
@@ -1717,6 +1717,7 @@
         document.querySelectorAll('[data-key]').forEach(function(el) {
             var key = el.getAttribute('data-key');
             var txt = t(key);
+            if (txt.indexOf('__CORRIDOR_LENGTH__') !== -1) txt = txt.split('__CORRIDOR_LENGTH__').join(corridorLengthLabel());
             if (el.tagName === 'INPUT') return;
             if (txt.includes('<')) {
                 el.innerHTML = txt;
@@ -1727,6 +1728,7 @@
         try { if (typeof refreshRingRoadLabels === 'function') refreshRingRoadLabels(); } catch (e) {}
         try { if (typeof renderParameterRegister === 'function') renderParameterRegister(); } catch (e) {}
         try { if (typeof renderOpenDataMeta === 'function') renderOpenDataMeta(); } catch (e) {}
+        try { if (typeof renderCorridorLength === 'function') renderCorridorLength(); } catch (e) {}
         updateDisplay();
         try { if (typeof updateURL === 'function') updateURL(); } catch (e) {}
     }
@@ -3442,6 +3444,32 @@ function refreshUnits() {
         document.getElementById('iw-speed-wz').textContent = fmtKmh(WORKZONE.speedLimit);
     if (window._lastHV && document.getElementById('iw-hv-speed'))
         document.getElementById('iw-hv-speed').textContent = fmtKmh(window._lastHV);
+}
+
+// ─── 3c. CORRIDOR LENGTH (A5, computed from geometry; one value) ───
+var _corridorLengthKm = null;
+function corridorLengthKm() {
+    if (_corridorLengthKm != null) return _corridorLengthKm;
+    var pts = (typeof RING_CENTERLINE_REAL !== 'undefined' && RING_CENTERLINE_REAL && RING_CENTERLINE_REAL.length > 10)
+        ? RING_CENTERLINE_REAL
+        : ((typeof RING_ROAD_COORDS !== 'undefined' && RING_ROAD_COORDS) ? RING_ROAD_COORDS.map(function (p) { return [p.lat, p.lng]; }) : []);
+    var toR = Math.PI / 180, R = 6371.0088, oneWay = 0;
+    for (var i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i];
+        var dLat = (b[0] - a[0]) * toR, dLng = (b[1] - a[1]) * toR;
+        var s = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+              + Math.cos(a[0] * toR) * Math.cos(b[0] * toR) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        oneWay += 2 * R * Math.asin(Math.sqrt(s));
+    }
+    _corridorLengthKm = Math.round(oneWay * 2 * 100) / 100;
+    return _corridorLengthKm;
+}
+function corridorLengthLabel() {
+    return corridorLengthKm().toFixed(2) + ' km';
+}
+function renderCorridorLength() {
+    var label = corridorLengthLabel();
+    document.querySelectorAll('.corridor-length').forEach(function (el) { el.textContent = label; });
 }
 
 // ─── 4a. OPEN DATA META (A3/A12, generated from assets/constants.js) ───
