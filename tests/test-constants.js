@@ -168,6 +168,13 @@ async function run() {
     assert.ok(idx.includes('Open data and code'));
   });
 
+  await test('A14: no dead google.maps fallback remains', () => {
+    const app = read('assets/app.js');
+    assert.ok(!/google\.maps|new google\.maps|googleapis/.test(app), 'google maps reference remains');
+    assert.ok(/L\.map\(/.test(app), 'Leaflet map init missing');
+    assert.ok(/loadRingRoadMap/.test(app));
+  });
+
   await test('A12: version/build date/commit appear in footer meta and every export stamp', () => {
     const app = read('assets/app.js');
     assert.ok(/a7MetaLine\(\)/.test(app));

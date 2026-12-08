@@ -2096,7 +2096,7 @@ window.addEventListener('load', function() {
             });
             updateFleetTable(mprValue);
             setTimeout(initSim, 500);
-            loadGoogleMaps();
+            loadRingRoadMap();
             if (typeof fleetOnLevel === 'function') fleetOnLevel();
             renderCountryHub();
             setTimeout(function() {
@@ -2299,8 +2299,9 @@ function initRingRoadMap() {
   }
 }
 
-function loadGoogleMaps() {
-  // Replaced Google Maps (billing/key issues) with Leaflet + OpenStreetMap (free).
+function loadGoogleMaps(){ return loadRingRoadMap(); }
+function loadRingRoadMap() {
+  // Leaflet + OpenStreetMap (no external map API key/billing).
   if (typeof L !== 'undefined') { initRingRoadMap(); return; }
   var el = document.getElementById('ringroad-map');
   if (el) el.innerHTML = '<div class="h-full flex items-center justify-center text-slate-200 text-sm p-6 text-center">Map library (Leaflet/OSM) not loaded. Please allow unpkg.com or host Leaflet locally.</div>';
@@ -3987,18 +3988,7 @@ function focusBlackSpot(i) {
         rrMap.setView(latlng, Math.max(rrMap.getZoom ? rrMap.getZoom() : 12, 13));
         return;
     }
-    // Legacy Google fallback (if ever present)
-    if (typeof google !== 'undefined' && google.maps) {
-        var ll = new google.maps.LatLng(p[0], p[1]);
-        if (!_bsMarker) {
-            _bsMarker = new google.maps.Marker({ map: rrMap, zIndex: 999 });
-            _bsIW = new google.maps.InfoWindow();
-        }
-        _bsMarker.setPosition(ll);
-        _bsIW.setContent(content);
-        _bsIW.open(rrMap, _bsMarker);
-        rrMap.panTo(ll);
-    }
+    // No map fallback: Leaflet/OSM is the only supported map runtime.
 }
 
 // ─── 9. CASE INTERCHANGES + LEGEND ───
@@ -4153,7 +4143,8 @@ Object.assign(RingRoadOverlay.prototype, {
                              : offsetPath(cor.coords, 0.006, 0.006));
         this.vehicles_.forEach(function (v) {
             var pt = pointAtDist(v.dir === 'B' ? pathB : pathA, v.dist);
-            var px = proj.fromLatLngToDivPixel(new google.maps.LatLng(pt.lat, pt.lng));
+            if (!proj || typeof proj.fromLatLngToDivPixel !== 'function') return;
+            var px = proj.fromLatLngToDivPixel({ lat: function(){return pt.lat;}, lng: function(){return pt.lng;} });
             if (!px) return;
             var isAV = (B && v.dir === 'B') || v.type === 'av';
             var w = 13, hh = 6.5;
