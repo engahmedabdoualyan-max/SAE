@@ -484,7 +484,7 @@ TRANSLATIONS['en'] = {
     "iw_overtake": "Overtaking Frequency",
     "iw_lane_need": "Climbing Lane Needed",
     "iw_ref": "Reference: HCM Ch.19, MUTCD Ch.6, AASHTO Green Book",
-    "rp_title": "Simulation Replay",
+    "rp_title": "Route Planner",
     "rp_desc": "Record and replay simulation scenarios for analysis",
     "rp_record": "Record",
     "rp_stop": "Stop",

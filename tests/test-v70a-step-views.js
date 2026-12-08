@@ -34,7 +34,8 @@ async function run(){
     assert.match(app, /rp-view-scenarios/);
     assert.match(app, /rp-view-run/);
     assert.match(app, /rp-sec-report/);
-    assert.match(app, /classList\.toggle\('hidden', s!==step\)/);
+    assert.match(app, /classList\.toggle\('hidden', !active\)/);
+    assert.match(app, /removeProperty\('display'\)/);
   });
 
   await test('rpGoStep applies view and report nav has no dead Next', () => {

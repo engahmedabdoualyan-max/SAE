@@ -336,6 +336,11 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### V70a — Run view blocker (nested hidden view)
 - **Before:** `#rp-view-run` was nested inside `#rp-view-scenarios`, so when scenarios view was hidden the Run view stayed hidden (Run buttons/Next unusable).
 - **After:** Closed scenarios view before Run view so each step view toggles independently; added regression test.
+- **Commit:** `4ed197a`
+
+### V71a / N4 — Run step visible + wizard actions
+- **Before:** Run step could remain hidden (stuck hidden class/ancestor effect); blocked Next gave no in-place action; rp_title locale still said "Simulation Replay".
+- **After:** `_rpApplyStepView` forces active view visible (removes `hidden` class/attr/display) and hides only sibling step views/navs. Blocked Next hint includes action buttons (Run engine now / Run all 9 presets now / Use standard Ring Road scenario). Fixed `rp_title` locale to Route Planner (EN/AR duplicate removed). Added structural test + manual Playwright offsetWidth check script.
 - **Commit:** (this commit)
 
 ## G1b geocoder hardening

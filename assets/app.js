@@ -5595,7 +5595,20 @@ function rpUpdateStepNav(){
       }
     }
     if(hint){
-      hint.textContent = (!complete && idx < _rpStepOrder.length - 1) ? _rpStepHint(step) : '';
+      if(!complete && idx < _rpStepOrder.length - 1){
+        var isAr = (typeof currentLang!=='undefined' && currentLang==='ar');
+        var msg = _rpStepHint(step);
+        var action = '';
+        if(step==='run'){
+          action = ' <button type="button" data-call-click="rpRunEngine" class="ml-2 underline font-semibold">'+(isAr?'شغّل المحرك الآن':'Run engine now')+'</button>'
+                 + ' <button type="button" data-call-click="rpRunAllPresets" class="ml-2 underline font-semibold">'+(isAr?'شغّل الـ9 presets الآن':'Run all 9 presets now')+'</button>';
+        } else if(step==='route'){
+          action = ' <button type="button" data-call-click="rpUseStandardRingRoad" class="ml-2 underline font-semibold">'+(isAr?'استخدم الطريق الدائري القياسي':'Use standard Ring Road scenario')+'</button>';
+        }
+        hint.innerHTML = '<span>'+msg+'</span>' + action;
+      } else {
+        hint.textContent = '';
+      }
     }
   });
 }
@@ -5620,13 +5633,20 @@ function _rpApplyStepView(){
     var ids = viewMap[s] || [];
     ids.forEach(function(id){
       var el=document.getElementById(id);
-      if(el) el.classList.toggle('hidden', s!==step);
+      if(el){
+        var active = (s===step);
+        el.classList.toggle('hidden', !active);
+        // force visibility for active view (guard against stuck hidden attr/style)
+        if(active){ el.style.removeProperty('display'); el.removeAttribute('hidden'); }
+      }
     });
   });
   // nav bars
   document.querySelectorAll('[data-rp-stage-nav]').forEach(function(el){
     var s = el.getAttribute('data-rp-stage-nav');
-    el.classList.toggle('hidden', s!==step);
+    var active = (s===step);
+    el.classList.toggle('hidden', !active);
+    if(active){ el.style.removeProperty('display'); el.removeAttribute('hidden'); }
   });
 }
 function rpGoStep(step){
