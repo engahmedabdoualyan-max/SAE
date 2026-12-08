@@ -45,7 +45,8 @@ function load() {
   vm.runInContext(
     head + '\n;this.__exposed = { capacityFor, capacityAtMPR:' +
       ' (typeof capacityAtMPR === "function" ? capacityAtMPR : null), ' +
-      'FLEET, L0_ALL, AV_PROFILES, weightedFleetParams, emissionsIndex };',
+      'FLEET, L0_ALL, AV_PROFILES, weightedFleetParams, emissionsIndex, ' +
+      'SAE_MIX, saeMixWeights, saeMixTotal, capacityFor };',
     sandbox,
     { filename: file },
   );

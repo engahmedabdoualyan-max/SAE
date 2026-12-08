@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ru'] = {
+    "sae_mix_title": "Смесь уровней SAE (доли АТС)",
+    "sae_mix_hint": "Доли распределяют проникновение АТС, заданное MPR; значения нормируются к 100 % для взвешивания.",
     "engine_run": "Прогон движка",
     "engine_flow": "Поток",
     "engine_density": "Плотность",

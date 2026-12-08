@@ -143,6 +143,7 @@
     var mpr = window.mprValue !== undefined ? window.mprValue : 30;
 
     advancedSim = window.SAE_Sim.init(canvas, getFleet(), getCorridors(), mpr, updateAdvKPIs);
+    if (window.SAE_MIX && advancedSim.setSaeMix) advancedSim.setSaeMix(window.SAE_MIX);
     advancedSim.start();
     advPaused = false;
     updateAdvKPIs({ los: '-', avgSpeed: 0, vc: '0.00', delay: '0', queue: 0, vehicleCount: 0 });

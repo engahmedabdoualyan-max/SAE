@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ko'] = {
+    "sae_mix_title": "SAE 레벨 구성 (AV 비중)",
+    "sae_mix_hint": "비중은 MPR이 정한 AV 보급률을 배분합니다. 가중치 계산 시 100%로 정규화됩니다.",
     "engine_run": "엔진 실행",
     "engine_flow": "교통량",
     "engine_density": "밀도",

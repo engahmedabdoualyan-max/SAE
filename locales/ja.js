@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ja'] = {
+    "sae_mix_title": "SAE レベル構成（AV シェア）",
+    "sae_mix_hint": "シェアは MPR が設定する AV 普及率を配分します。重み付けでは 100% に正規化されます。",
     "engine_run": "エンジン実行",
     "engine_flow": "流率",
     "engine_density": "密度",

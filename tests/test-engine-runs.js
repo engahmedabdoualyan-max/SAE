@@ -67,13 +67,13 @@ function loadEngine() {
   vm.createContext(sandbox);
   vm.runInContext(read('sim-engine/integration/fullIntegration.js'), sandbox, { filename: 'fullIntegration.js' });
   vm.runInContext(read('sim-engine/integration/engineRuns.js'), sandbox, { filename: 'engineRuns.js' });
-  return { R: sandbox.SAE_EngineRuns, canvas };
+  return { R: sandbox.SAE_EngineRuns, canvas, sandbox };
 }
 
 async function run() {
   console.log('\n=== tests/test-engine-runs.js — A8/A9 engine-fed dashboard ===');
 
-  const { R, canvas } = loadEngine();
+  const { R, canvas, sandbox } = loadEngine();
 
   await test('A9: trajectory TTC below 0.6 s is counted, no fixed floor', () => {
     const frames = [0, 1].map((t) => ({
@@ -113,6 +113,43 @@ async function run() {
     assert.ok(Math.abs(ef.CO2 - 185) < 1e-6, `CO2 ${ef.CO2}`);
     const bus = R._test.emissionFactors('bus', 50);
     assert.ok(bus.CO2 > ef.CO2);
+  });
+
+  await test('A10: SAE mix weights capacity (100% L1 differs from 100% L5)', () => {
+    const h = load();
+    h.SAE_MIX.L1 = 100; h.SAE_MIX.L2 = 0; h.SAE_MIX.L3 = 0; h.SAE_MIX.L4 = 0; h.SAE_MIX.L5 = 0;
+    const l1 = h.capacityFor(100).C;
+    assert.deepEqual(Array.from(h.saeMixWeights()), [1, 0, 0, 0, 0]);
+    h.SAE_MIX.L1 = 0; h.SAE_MIX.L5 = 100;
+    const l5 = h.capacityFor(100).C;
+    assert.deepEqual(Array.from(h.saeMixWeights()), [0, 0, 0, 0, 1]);
+    assert.notEqual(l1, l5, `L1 ${l1} vs L5 ${l5}`);
+  });
+
+  await test('A10: engine spawns only the selected SAE level', () => {
+    const sim = sandbox.SAE_Sim;
+    function types(mix) {
+      const inst = sim.createInstance(canvas, sandbox.FLEET, sandbox.CORRIDORS, 100, () => {});
+      inst.setSaeMix(mix);
+      inst.restart(1);
+      for (let i = 0; i < 900; i++) inst.tick(1);
+      const av = inst.getVehicles().filter((v) => v.isAv);
+      const keys = [...new Set(av.map((v) => v.typeKey))];
+      inst.destroy();
+      return keys;
+    }
+    assert.deepEqual(types({ L1: 100, L2: 0, L3: 0, L4: 0, L5: 0 }), ['av_l1']);
+    assert.deepEqual(types({ L1: 0, L2: 0, L3: 0, L4: 0, L5: 100 }), ['av_l5']);
+  });
+
+  await test('A10: mix UI is wired to app state and engine cache', () => {
+    const idx = read('index.html');
+    for (let i = 1; i <= 5; i++) assert.ok(idx.includes(`data-sae-mix="L${i}"`));
+    assert.ok(idx.includes('id="sae-mix-sum"'));
+    const app = read('assets/app.js');
+    assert.ok(/var SAE_MIX = \{ L1: 20/.test(app));
+    assert.ok(/saeMixWeights\(\)/.test(app));
+    assert.ok(/SAE_EngineRuns\.clear\(\)/.test(app));
   });
 
   await test('A11: aggregate + CSV carry mean, 95% interval and run metadata', () => {

@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['hi'] = {
+    "sae_mix_title": "SAE स्तर मिश्रण (AV हिस्से)",
+    "sae_mix_hint": "हिस्से MPR द्वारा तय AV प्रवेश को वितरित करते हैं; भार के लिए मान 100% पर सामान्यीकृत होते हैं।",
     "engine_run": "इंजन रन",
     "engine_flow": "प्रवाह",
     "engine_density": "घनत्व",

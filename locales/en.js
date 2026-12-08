@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['en'] = {
+    "sae_mix_title": "SAE level mix (AV shares)",
+    "sae_mix_hint": "Shares distribute the AV penetration set by MPR; values are normalised to 100% for weighting.",
     "t": "SAE AutoSim Hub",
     "m": "To assist traffic simulation researchers worldwide, with a special focus on Arab Countries.",
     "ls": "Language",

@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['zh'] = {
+    "sae_mix_title": "SAE 等级构成（自动驾驶占比）",
+    "sae_mix_hint": "各占比分配 MPR 设定的自动驾驶渗透率；加权时数值会归一化到 100%。",
     "engine_run": "引擎运行",
     "engine_flow": "流量",
     "engine_density": "密度",

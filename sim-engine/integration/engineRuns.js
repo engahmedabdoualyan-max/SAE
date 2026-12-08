@@ -498,6 +498,12 @@
     return null;
   }
 
+  function clear() {
+    CACHE = {};
+    PENDING = {};
+    SCENARIO = null;
+  }
+
   function precompute() {
     var steps = [];
     for (var m = 0; m <= 100; m += STEP) steps.push(m);
@@ -634,6 +640,7 @@
     get: get,
     ensure: ensure,
     run: run,
+    clear: clear,
     precompute: precompute,
     runScenarios: runScenarios,
     getCommitId: getCommitId,

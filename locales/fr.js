@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['fr'] = {
+    "sae_mix_title": "Mix des niveaux SAE (parts AV)",
+    "sae_mix_hint": "Les parts répartissent la pénétration AV fixée par le MPR ; les valeurs sont normalisées à 100 % pour la pondération.",
     "engine_run": "Exécution moteur",
     "engine_flow": "Débit",
     "engine_density": "Densité",

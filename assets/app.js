@@ -588,6 +588,54 @@
         if (typeof airPCEmult !== 'undefined' && airPCEmult > 1) pce *= airPCEmult;
         return pce;
     }
+    // ── A10: SAE level mix (L1..L5 shares, normalised to 100 %) ──
+    // The shares only distribute the AV part of the fleet; MPR still sets the
+    // total AV penetration, so 100 % L1 and 100 % L5 are different fleets.
+    var SAE_MIX = { L1: 20, L2: 20, L3: 20, L4: 20, L5: 20 };
+    function saeMixWeights(mix) {
+        var src = mix || SAE_MIX;
+        var raw = [], total = 0;
+        for (var i = 1; i <= 5; i++) {
+            var v = Math.max(0, Math.min(100, Number(src['L' + i]) || 0));
+            raw.push(v); total += v;
+        }
+        if (total <= 0) { raw = [1, 1, 1, 1, 1]; total = 5; }
+        return raw.map(function (v) { return v / total; });
+    }
+    function saeMixTotal(mix) {
+        var src = mix || SAE_MIX, total = 0;
+        for (var i = 1; i <= 5; i++) total += Math.max(0, Math.min(100, Number(src['L' + i]) || 0));
+        return total;
+    }
+    function updateSaeMixDisplay() {
+        var el = document.getElementById('sae-mix-sum');
+        if (!el) return;
+        var total = saeMixTotal(SAE_MIX);
+        el.textContent = total + '%';
+        el.className = 'text-xs font-mono ' + (total === 100 ? 'text-cyan-300' : 'text-amber-300');
+        el.title = total === 100 ? '' : 'Shares will be normalised';
+    }
+    function updateSaeMixFromInputs() {
+        var inputs = document.querySelectorAll('[data-sae-mix]');
+        for (var i = 0; i < inputs.length; i++) {
+            var key = inputs[i].getAttribute('data-sae-mix');
+            var v = Math.max(0, Math.min(100, Number(inputs[i].value) || 0));
+            inputs[i].value = v;
+            if (key && SAE_MIX[key] != null) SAE_MIX[key] = v;
+        }
+        updateSaeMixDisplay();
+        if (typeof SAE_EngineRuns !== 'undefined' && SAE_EngineRuns) {
+            if (typeof SAE_EngineRuns.clear === 'function') SAE_EngineRuns.clear();
+            if (typeof SAE_EngineRuns.ensure === 'function') SAE_EngineRuns.ensure(mprValue);
+        }
+        if (typeof SAE_Sim !== 'undefined' && SAE_Sim && typeof SAE_Sim.setSaeMix === 'function') {
+            SAE_Sim.setSaeMix(SAE_MIX);
+        }
+        updateFleetTable(mprValue);
+        updateDisplay();
+        if (typeof updateAllModules === 'function') updateAllModules(mprValue);
+    }
+
     // ── ONE capacity function for the whole hub (A1) ──
     // Capacity is derived from the weighted headway h = tau + (len+gap)/v,
     // i.e. C = 3600/h * fHV (veh/h/lane). The former linear 1,800 + 1,400×MPR
@@ -614,8 +662,9 @@
             weighted.len += w * p.len;
         });
         if (m > 0) {
-            AV_PROFILES.forEach(function (p) {
-                var w = m * (1 / AV_PROFILES.length);
+            var avMix = saeMixWeights();
+            AV_PROFILES.forEach(function (p, ai) {
+                var w = m * avMix[ai];
                 weighted.tau += tauFactor * w * p.cf.reaction;
                 weighted.safety += w * p.cf.safety;
                 weighted.accel += w * p.cf.accel;
@@ -1090,6 +1139,8 @@
     "fc": "Copyright 2026 SAE AutoSim Hub. Built for the research community.",
     "mpr": "AV Market Penetration Rate (MPR)",
     "mprd": "Adjust the slider to set the proportion of autonomous vehicles in the traffic stream.",
+    "sae_mix_title": "SAE level mix (AV shares)",
+    "sae_mix_hint": "Shares distribute the AV penetration set by MPR; values are normalised to 100% for weighting.",
     "engine_run": "Engine run",
     "engine_flow": "Flow",
     "engine_density": "Density",
@@ -1867,6 +1918,10 @@ function setLanguage(lang) {
         document.getElementById('mpr-val').textContent = mprValue + '%';
         updateFleetTable(mprValue);
         updateDisplay();
+        // Keep the SAE level mix and any running example sim in sync.
+        if (typeof SAE_Sim !== 'undefined' && SAE_Sim && typeof SAE_Sim.setSaeMix === 'function') {
+            try { SAE_Sim.setSaeMix(SAE_MIX); } catch (e) {}
+        }
         // Keep ring-road scenario/map/metrics in sync with the main slider.
         try { if (typeof updateRingRoadStyle === 'function') updateRingRoadStyle(mprValue); } catch (e) {}
         if (typeof updateAllModules === 'function') updateAllModules(mprValue);
@@ -2973,6 +3028,7 @@ document.addEventListener('DOMContentLoaded', function() {
              * the slider reaches them. */
             SAE_EngineRuns.ensure(mprValue);
         }
+        try { updateSaeMixDisplay(); } catch (e) {}
     } catch (e) {}
     // Set initial MPR from slider if exists
     var initialMPR = 10; // default

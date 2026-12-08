@@ -1,5 +1,7 @@
 window.TRANSLATIONS = window.TRANSLATIONS || {};
 TRANSLATIONS['ar'] = {
+    "sae_mix_title": "مزيج مستويات SAE (حصص المركبات الذاتية)",
+    "sae_mix_hint": "توزّع الحصص نسبة اختراق المركبات الذاتية التي يحددها MPR؛ وتُطبّع القيم إلى 100% للترجيح.",
     "engine_run": "تشغيل المحرك",
     "engine_flow": "التدفق",
     "engine_density": "الكثافة",
