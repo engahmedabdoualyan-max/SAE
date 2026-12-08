@@ -1787,6 +1787,30 @@
                         </label>
                     </div>
                     <div class="mt-1 text-[10px] text-slate-400">Labels: OSM tag when available, otherwise assumed; weather/direction are user input unless noted.</div>
+
+                    <div class="mt-4 border-t border-slate-100 pt-3">
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="text-xs font-semibold text-slate-700">R3 — Traffic data (baseline inputs)</div>
+                        <div class="flex items-center gap-2 text-[11px]">
+                          <label class="inline-flex items-center gap-1"><input type="radio" name="rp-traffic-mode" value="auto" checked data-call-change="rpTrafficModeChanged"> Automatic (derived)</label>
+                          <label class="inline-flex items-center gap-1"><input type="radio" name="rp-traffic-mode" value="manual" data-call-change="rpTrafficModeChanged"> Manual (user input)</label>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="block"><span class="text-slate-500">Traffic density (veh/km/lane)</span><input id="rp-density" data-call-change="rpRenderBaselineSummary" type="number" step="0.1" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500">Peak hour volume (veh/h)</span><input id="rp-volume" data-call-change="rpRenderBaselineSummary" type="number" step="1" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500">Current avg speed (km/h)</span><input id="rp-avg-speed" data-call-change="rpRenderBaselineSummary" type="number" step="0.1" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500">Current travel time (min)</span><input id="rp-travel-time" data-call-change="rpRenderBaselineSummary" type="number" step="0.1" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500">Accident rate (per million km)</span><input id="rp-accident" data-call-change="rpRenderBaselineSummary" type="number" step="0.01" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500">CO2 (g/km)</span><input id="rp-co2" data-call-change="rpRenderBaselineSummary" type="number" step="0.1" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                        <label class="block"><span class="text-slate-500">Fuel (L/100km)</span><input id="rp-fuel" data-call-change="rpRenderBaselineSummary" type="number" step="0.01" class="mt-1 w-full border border-slate-200 rounded px-2 py-1"></label>
+                      </div>
+                      <div class="mt-2 flex items-center gap-2">
+                        <button type="button" data-call-click="rpDeriveTrafficDefaults" class="px-2 py-1 rounded border border-slate-200 bg-white text-xs font-semibold">Recompute derived defaults</button>
+                        <span id="rp-traffic-source" class="text-[10px] text-slate-500">Source: assumed (derived from road type/lanes/speed) — not measured.</span>
+                      </div>
+                      <div id="rp-baseline-summary" class="mt-2 p-2 bg-slate-50 border border-slate-200 rounded text-[11px] text-slate-600">Baseline Summary (0% AV): —</div>
+                    </div>
                     <div class="mt-3 flex flex-wrap gap-2">
                         <button data-call-click="rpRunEngine" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition"><i class="fas fa-play mr-1"></i><span data-key="rp_run">Run engine on route</span></button>
                         <span id="rp-run-status" class="text-xs text-slate-500 self-center"></span>

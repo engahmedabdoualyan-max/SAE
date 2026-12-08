@@ -3830,16 +3830,38 @@ function _rpEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/<
 function rpSetStatus(msg, isErr){ var el=document.getElementById('rp-status'); if(el){ el.textContent=msg||''; el.className='text-xs min-h-[1.25rem] '+(isErr?'text-red-600':'text-slate-500'); } }
 
 async function _rpGeocode(q){
+  // G1: cache + rate limit + Photon fallback. (Nominatim usage policy: max 1 req/s)
+  _rpState.geoCache = _rpState.geoCache || {};
+  var key = String(q||'').trim().toLowerCase();
+  if(!key) throw new Error('Empty place name');
+  if(_rpState.geoCache[key]) return _rpState.geoCache[key];
   var now=Date.now();
   var wait=1000 - (now - (_rpState.lastGeocodeAt||0));
   if(wait>0) await new Promise(function(res){ setTimeout(res, wait); });
   _rpState.lastGeocodeAt=Date.now();
-  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
-  var resp=await fetch(url,{headers:{'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')}});
-  if(!resp.ok) throw new Error('Nominatim HTTP '+resp.status);
-  var arr=await resp.json();
-  if(!arr || !arr.length) throw new Error('No result for: '+q);
-  return { lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q };
+  var headers = {'Accept':'application/json','Accept-Language': (document.documentElement.lang||'en')};
+  // Try Nominatim
+  try{
+    var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
+    var resp=await fetch(url,{headers:headers});
+    if(!resp.ok) throw new Error('Nominatim HTTP '+resp.status);
+    var arr=await resp.json();
+    if(arr && arr.length){
+      var out={ lat:+arr[0].lat, lon:+arr[0].lon, display:arr[0].display_name||q, source:'Nominatim/OSM' };
+      _rpState.geoCache[key]=out; return out;
+    }
+  }catch(e){ console.warn('Nominatim failed, trying Photon', e); }
+  // Fallback: Photon (Komoot)
+  var purl='https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q);
+  var presp=await fetch(purl,{headers:{'Accept':'application/json'}});
+  if(!presp.ok) throw new Error('Geocoding failed (Nominatim/Photon).');
+  var pj=await presp.json();
+  var feat=pj && pj.features && pj.features[0];
+  if(!feat || !feat.geometry || !feat.geometry.coordinates) throw new Error('No result for: '+q);
+  var props=feat.properties||{};
+  var display=[props.name,props.city,props.state,props.country].filter(Boolean).join(', ') || q;
+  var out2={ lat:+feat.geometry.coordinates[1], lon:+feat.geometry.coordinates[0], display:display, source:'Photon/OSM' };
+  _rpState.geoCache[key]=out2; return out2;
 }
 async function _rpFetchOsmTags(latlngs){
   // Best-effort: read OSM tags (lanes/maxspeed) near middle of route via Overpass.
@@ -4222,6 +4244,7 @@ function rpBuildCorridor(){
     source:{geometry:'OSRM route geometry + haversine length', routing:'OSRM public demo', geocoding:'Nominatim/OpenStreetMap'}
   };
   rpRenderCorridor();
+  if(_rpTrafficMode()==='auto') rpDeriveTrafficDefaults(); else rpRenderBaselineSummary();
   rpRenderRefs();
 }
 function rpRenderCorridor(){
@@ -4431,12 +4454,15 @@ function _rpRunEngineOnCorridor(){
   var conflictRate = rearEndRate != null ? rearEndRate : ((run && run.safety && isFinite(+run.safety.conflictRatePerHour)) ? +run.safety.conflictRatePerHour : ((run && run.summary && isFinite(+run.summary.conflictsPerHourMean)) ? +run.summary.conflictsPerHourMean : null));
   var ttcMin = (run && run.safety && isFinite(+run.safety.ttcMin)) ? +run.safety.ttcMin : null;
   var missingReason = !run ? 'Engine unavailable (SAE_EngineRuns not loaded)' : null;
+  var traffic = (typeof _rpTrafficData==='function') ? _rpTrafficData() : null;
   var result = {
     runId: run ? run.runId : ('route-seed'+seed+'-mpr'+mpr),
     seed: seed,
     mpr: mpr,
     preset:{id:preset.id,name:preset.name,mix:mix,note:preset.note},
     corridor:c,
+    inputs:{ roadType:c.roadType, direction:c.direction, weather:c.weather, lanes:c.lanes, speedKmh:c.speedKmh, sourceLabels:{roadType:(c.assumptions[2]||{}).source, direction:(c.assumptions[3]||{}).source, weather:(c.assumptions[4]||{}).source, lanes:(c.assumptions[0]||{}).source, speed:(c.assumptions[1]||{}).source} },
+    traffic: traffic,
     usedOsmImport:usedOsmImport,
     engine:{
       source: run ? 'SAE_EngineRuns (fullIntegration IDM engine)' : missingReason,
@@ -4540,6 +4566,77 @@ function rpRenderTrace(run){
   el.textContent = lines.join('\n');
 }
 
+
+function _rpTrafficMode(){
+  var el=document.querySelector('input[name="rp-traffic-mode"]:checked');
+  return el ? el.value : 'auto';
+}
+function rpTrafficModeChanged(){
+  var mode=_rpTrafficMode();
+  var ids=['rp-density','rp-volume','rp-avg-speed','rp-travel-time','rp-accident','rp-co2','rp-fuel'];
+  ids.forEach(function(id){ var el=document.getElementById(id); if(el){ el.readOnly = (mode==='auto'); el.classList.toggle('bg-slate-50', mode==='auto'); } });
+  var src=document.getElementById('rp-traffic-source');
+  if(src) src.textContent = mode==='manual' ? 'Source: user input (manual). Values will be exported as user input.' : 'Source: assumed (derived from road type/lanes/speed) — not measured.';
+  if(mode==='auto') rpDeriveTrafficDefaults();
+  else rpRenderBaselineSummary();
+}
+function rpDeriveTrafficDefaults(){
+  var mode=_rpTrafficMode();
+  var c=_rpState.corridor || {};
+  var roadType=(c.roadType)||((document.getElementById('rp-roadtype')||{}).value)||'urban';
+  var lanes = isFinite(+c.lanes) ? +c.lanes : (+((document.getElementById('rp-lanes')||{}).value)||2);
+  var speed = isFinite(+c.speedKmh) ? +c.speedKmh : (+((document.getElementById('rp-speed')||{}).value)||60);
+  var lenKm = (c && isFinite(+c.lengthKm)) ? +c.lengthKm : null;
+  // Assumed defaults (no local measurement). Clearly labeled.
+  var densityByRoad = { highway:18, urban:25, rural:12 }; // assumed veh/km/lane
+  var accByRoad = { highway:0.20, urban:0.60, rural:0.40 }; // assumed per million veh-km (placeholder, no local data)
+  var co2ByRoad = { highway:170, urban:220, rural:180 }; // assumed g/km (placeholder)
+  var fuelByRoad = { highway:7.2, urban:9.5, rural:7.8 }; // assumed L/100km (placeholder)
+  var density = densityByRoad[roadType] != null ? densityByRoad[roadType] : 20;
+  var avgSpeed = Math.max(5, speed * 0.85); // assumed derived factor
+  var volume = Math.round(density * avgSpeed * Math.max(1,lanes)); // derived q=k*v*lanes (approx)
+  var travelTime = (lenKm!=null && avgSpeed>0) ? (lenKm/avgSpeed*60) : null;
+  var accident = accByRoad[roadType] != null ? accByRoad[roadType] : 0.3;
+  var co2 = co2ByRoad[roadType] != null ? co2ByRoad[roadType] : 190;
+  var fuel = fuelByRoad[roadType] != null ? fuelByRoad[roadType] : 8.0;
+  var setV = function(id,v){ var el=document.getElementById(id); if(!el) return; if(mode==='manual') return; el.value = (v==null||!isFinite(+v)) ? '' : (Math.round(+v*100)/100); };
+  setV('rp-density', density);
+  setV('rp-volume', volume);
+  setV('rp-avg-speed', avgSpeed);
+  setV('rp-travel-time', travelTime);
+  setV('rp-accident', accident);
+  setV('rp-co2', co2);
+  setV('rp-fuel', fuel);
+  rpRenderBaselineSummary();
+}
+function _rpTrafficData(){
+  var mode=_rpTrafficMode();
+  function g(id){ var el=document.getElementById(id); var v=el?parseFloat(el.value):NaN; return isFinite(v)?v:null; }
+  return {
+    mode: mode,
+    source: mode==='manual' ? 'user input' : 'assumed (derived/default; not measured)',
+    densityVehKmLane: g('rp-density'),
+    peakHourVolumeVehH: g('rp-volume'),
+    avgSpeedKmh: g('rp-avg-speed'),
+    travelTimeMin: g('rp-travel-time'),
+    accidentRatePerMillionKm: g('rp-accident'),
+    co2gPerKm: g('rp-co2'),
+    fuelLPer100km: g('rp-fuel')
+  };
+}
+function rpRenderBaselineSummary(){
+  var t=_rpTrafficData();
+  var el=document.getElementById('rp-baseline-summary');
+  if(!el) return;
+  function f(v,u){ return (v==null||!isFinite(+v)) ? 'missing' : ((+v).toFixed(2)+' '+u); }
+  el.innerHTML = '<b>Baseline Summary (0% AV)</b> <span class="text-slate-400">['+_rpEsc(t.source)+']</span><br>'
+    + 'Travel time: <b>'+f(t.travelTimeMin,'min')+'</b> · '
+    + 'Speed: <b>'+f(t.avgSpeedKmh,'km/h')+'</b> · '
+    + 'Accident rate: <b>'+f(t.accidentRatePerMillionKm,'/million km')+'</b> · '
+    + 'CO2: <b>'+f(t.co2gPerKm,'g/km')+'</b> · '
+    + 'Fuel: <b>'+f(t.fuelLPer100km,'L/100km')+'</b>';
+}
+
 function rpRenderRefs(run){
   var body=document.getElementById('rp-refs-body'); if(!body) return;
   var c = run && run.corridor ? run.corridor : (_rpState.corridor||null);
@@ -4595,6 +4692,13 @@ function rpPrintReport(){
     ['Direction', (c.direction||'two-way')+' ('+((c.assumptions&&c.assumptions[3]&&c.assumptions[3].source)||'user input')+')'],
     ['Weather', (c.weather||'clear')+' ('+((c.assumptions&&c.assumptions[4]&&c.assumptions[4].source)||'user input')+'; recorded, engine scenario unchanged)'],
     ['Grade', c.gradePct+' % (assumed)'],
+    ['Traffic density', (run.traffic&&run.traffic.densityVehKmLane!=null?run.traffic.densityVehKmLane+' veh/km/lane':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
+    ['Peak hour volume', (run.traffic&&run.traffic.peakHourVolumeVehH!=null?run.traffic.peakHourVolumeVehH+' veh/h':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
+    ['Current avg speed (input)', (run.traffic&&run.traffic.avgSpeedKmh!=null?run.traffic.avgSpeedKmh+' km/h':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
+    ['Current travel time', (run.traffic&&run.traffic.travelTimeMin!=null?run.traffic.travelTimeMin+' min':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
+    ['Accident rate', (run.traffic&&run.traffic.accidentRatePerMillionKm!=null?run.traffic.accidentRatePerMillionKm+' /million km':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
+    ['CO2 (input)', (run.traffic&&run.traffic.co2gPerKm!=null?run.traffic.co2gPerKm+' g/km':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
+    ['Fuel (input)', (run.traffic&&run.traffic.fuelLPer100km!=null?run.traffic.fuelLPer100km+' L/100km':'MISSING')+' ['+(run.traffic?run.traffic.source:'')+']'],
     ['Avg speed (engine)', run.results.avgSpeedKmh==null?'MISSING (engine value unavailable)':(+run.results.avgSpeedKmh).toFixed(3)+' km/h'],
     ['Flow (engine)', run.results.flowVehH==null?'MISSING (engine value unavailable)':(+run.results.flowVehH).toFixed(3)+' veh/h'],
     ['Vehicle count (engine)', (run.results.vehicleCount==null?'MISSING (engine value unavailable)':String((+run.results.vehicleCount).toFixed ? (+run.results.vehicleCount).toFixed(1) : run.results.vehicleCount)) + ' (Short engine window, not a rate estimate)'],

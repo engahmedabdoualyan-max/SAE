@@ -201,6 +201,16 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 ### R2 — Route inputs (road type, direction, weather) with source labels
 - **Before:** Route had only lanes/speed fallback inputs.
 - **After:** Added editable road type, direction, weather fields; defaults derived from OSM highway tag when present else assumed. Weather recorded as user input and passed into run record/trace/export (engine remains standard Ring Road scenario; weather not modeled by engine, labeled honestly). Each field shows source label in corridor/trace/report/JSON.
+- **Commit:** `1ce1a82`
+
+### R3 — Traffic data block (Manual/Automatic) + Baseline summary
+- **Before:** No traffic baseline inputs.
+- **After:** Added traffic data block (density, peak hour volume, avg speed, travel time, accident rate, CO2, fuel) with Manual (user input) / Automatic (assumed derived from road type/lanes/speed; not measured) modes, source labels, baseline summary (0% AV), and wiring into run/trace/export/print.
+- **Commit:** (this commit)
+
+### G1 — Geocode cache + Photon fallback
+- **Before:** Nominatim only, no cache/fallback.
+- **After:** Added in-memory cache, 1 req/s rate limit kept, Photon fallback when Nominatim fails/no result; source stored.
 - **Commit:** (this commit)
 
 ## R1 Route Planner map picking

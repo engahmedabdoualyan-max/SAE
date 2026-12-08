@@ -27,6 +27,7 @@ const FILES = [
   'test-calibration-upload.js',
   'test-route-planner-r1.js',
   'test-route-planner-r2.js',
+  'test-route-planner-r3.js',
 ];
 
 async function main() {
