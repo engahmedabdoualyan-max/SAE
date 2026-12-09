@@ -5178,9 +5178,9 @@ function rpRunAllPresets(){
         try{ rpUpdateStepNav(); }catch(e){}
         _rpRunIndicator(false);
         _rpBatchWatchdogStop();
-      }catch(e){ _rpBatchWatchdogStop(); _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+      }catch(e){ _rpBatchWatchdogStop(); _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); var rst2=document.getElementById('rp-run-status'); if(rst2) rst2.textContent='Run all presets failed. Press Run again to retry.'; }
     }, 30);
-  }catch(e){ _rpBatchWatchdogStop(); _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); }
+  }catch(e){ _rpBatchWatchdogStop(); _rpRunIndicator(false); rpSetStatus('Run all presets failed: '+(e&&e.message?e.message:e), true); _rpStepMsg('Run all presets failed: '+(e&&e.message?e.message:e), true); var rst3=document.getElementById('rp-run-status'); if(rst3) rst3.textContent='Run all presets failed. Press Run again to retry.'; }
 }
 function rpReportTab(tab){
   tab = tab || 'overview';
@@ -5402,6 +5402,7 @@ function rpRenderComparison(){
   var el=document.getElementById('rp-compare'); if(!el) return;
   var cmp=_rpState.compare;
   if(!cmp || !cmp.rows || !cmp.rows.length){ el.innerHTML='No comparison yet.'; return; }
+  var isAr = (typeof currentLang!=='undefined' && currentLang==='ar');
   var showBaseline = !(document.getElementById('rp-show-baseline')) || document.getElementById('rp-show-baseline').checked;
   var base = cmp.rows[0];
   function fmt(v,d){ return (v==null||!isFinite(+v)) ? 'missing' : (+v).toFixed(d==null?2:d); }

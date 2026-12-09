@@ -61,6 +61,14 @@ async function run(){
     assert.match(runAll, /150000/);
   });
 
+  await test('V75a: rpRenderComparison declares isAr (batch no longer throws isAr is not defined)', () => {
+    const appSrc = read('assets/app.js');
+    const fn = appSrc.slice(appSrc.indexOf('function rpRenderComparison'), appSrc.indexOf('function rpExportResult'));
+    assert.match(fn, /var isAr = \(typeof currentLang/);
+    assert.match(fn, /currentLang===\x27ar\x27\);/);
+    assert.match(fn, /isAr\?/);
+  });
+
   await test('V75a: _rpRunEngineOnCorridor fallback guards route geometry', () => {
     const appSrc = read('assets/app.js');
     const fn = appSrc.slice(appSrc.indexOf('function _rpRunEngineOnCorridor'), appSrc.indexOf('function _rpRunIndicator'));
