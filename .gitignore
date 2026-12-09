@@ -8,3 +8,4 @@ SAE/
 *.db
 *.sqlite
 backend/_smoke*
+.vercel

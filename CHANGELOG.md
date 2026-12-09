@@ -348,6 +348,12 @@ Result at this revision: **15/15 files passed, 111/111 tests passed**.
 - **After:** Fixed `rp_title` to Route Planner in EN/AR app dict + locales; added missing keys to app dict; made comparison-table MPR column sticky; added test scanning visible text for raw locale-like keys (excluding intentional file-name tokens).
 - **Commit:** `6689a2e`
 
+### V76a — Fix `isAr is not defined` in batch path (rpRenderComparison) + failure label reset
+- **Before:** Run all 9 presets failed with `Run all presets failed: isAr is not defined`; status/batch label stuck.
+- **After:** Declared `var isAr` in `rpRenderComparison`; batch catch resets `#rp-run-status` label to error text; watchdog retained.
+- **Live (headless Chromium): batch now completes — "All 9 presets done.", 9 rows, → Report opens, no page errors; PDF downloads OK.**
+- **Commit:** `85dbd1e`
+
 ### V75a — Batch run hang + error handling + watchdog; PDF/V75b-V75d fixes finalized
 - **Before:** "Run all 9 presets" on standard Ring Road scenario stalled at "Running all presets..." (live headless repro: no completion within 300s; TypeError from missing latlngs previously).
 - **After:** Fallbacks for no-OSRM-geometry route (`rpBuildOsmXmlFromRoute` -> null -> synthetic corridor; run fallback), batch error surfacing + spinner stop, watchdog (150s) forcing status error + re-enable, V75b/V75d PDF fixes (no bare `ssam`; run ID/seed/cal/single-seed; `_rpPdfChartDescriptors` with xTitle/yTitle/unit/model).
